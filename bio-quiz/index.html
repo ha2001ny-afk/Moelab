@@ -225,6 +225,10 @@ button.ghost2.lic.on{background:var(--vio2);border-color:var(--vio);color:#0B7A7
 .licc a.tg svg{fill:#229ED9}.licc a.wa svg{fill:#25D366}
 /* app lock */
 #lockBtn svg{fill:var(--title);stroke:var(--title)}
+#fsBtn svg{fill:none;stroke:var(--title)}
+#fsBtn.on{background:var(--vio2);border-color:var(--vio)}
+.ch.full{border-style:dashed;border-color:var(--mint)}
+#chsPick small{opacity:.7;font-weight:500}
 #lockScreen{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:radial-gradient(70vw 60vh at 50% 0%,#E3F8F1,transparent 70%),linear-gradient(160deg,#F3FAFD,#EEF2FF);}
 #lockScreen.hidden{display:none}
 .lkcard{width:min(440px,100%);background:#fff;border:1.5px solid var(--mint);border-radius:26px;padding:30px 24px;text-align:center;box-shadow:0 30px 80px rgba(49,46,129,.18);display:grid;gap:12px}
@@ -314,7 +318,7 @@ header.top{gap:clamp(14px,2vw,26px);margin-bottom:clamp(22px,3vw,40px)}
   <header class="top">
     <div class="slide" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#F2FBF8" stroke="#0D9488" stroke-width="8"/><circle cx="50" cy="50" r="16" fill="#0D9488"/><circle cx="68" cy="66" r="17" fill="#4338CA"/><circle cx="57" cy="57" r="7" fill="#2DB7A9" opacity=".9"/></svg></div>
     <div><h1>اختبارات مادة <em>الأحياء</em></h1><p>السادس العلمي · اختر الفصل</p></div>
-    <div class="topbtns"><button id="lockBtn" class="ghost2 lic hidden" title="قفل الاختبارات حتى لا يستخدمها غيرك"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>قفل</span></button><button id="licBtn" class="ghost2 lic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7a4 4 0 1 1-3.9 4.9L4 19v-3h3v-3h3l1.1-1.1A4 4 0 0 1 15 7z"/><circle cx="16" cy="10" r="1"/></svg><span id="licLbl">تفعيل الاشتراك</span></button><button id="toClasses" class="ghost2">قوائم الطلبة</button><button id="toBank">بنك الأسئلة</button></div>
+    <div class="topbtns"><button id="fsBtn" class="ghost2 lic hidden" title="ملء الشاشة"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path id="fsIco" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fsLbl">ملء الشاشة</span></button><button id="lockBtn" class="ghost2 lic hidden" title="قفل الاختبارات حتى لا يستخدمها غيرك"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span>قفل</span></button><button id="licBtn" class="ghost2 lic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7a4 4 0 1 1-3.9 4.9L4 19v-3h3v-3h3l1.1-1.1A4 4 0 0 1 15 7z"/><circle cx="16" cy="10" r="1"/></svg><span id="licLbl">تفعيل الاشتراك</span></button><button id="toClasses" class="ghost2">قوائم الطلبة</button><button id="toBank">بنك الأسئلة</button></div>
   </header>
   <div class="chs" id="chs"></div>
 </section>
@@ -323,6 +327,11 @@ header.top{gap:clamp(14px,2vw,26px);margin-bottom:clamp(22px,3vw,40px)}
 <section id="setup" class="hidden">
   <div class="chbar"><button id="toHome">→ الفصول</button><span class="cur" id="chName"></span></div>
 
+  <div class="panel hidden" id="chsPanel">
+    <h2>الفصول المشمولة بالاختبار <small id="chsCount"></small></h2>
+    <div class="chips" id="chsPick"></div>
+    <div class="row" style="margin-top:10px"><button id="chsAll">كل الفصول</button><button id="chsNone">إلغاء الكل</button></div>
+  </div>
   <div class="panel">
     <h2>شكل الاختبار</h2>
     <div class="modes" id="modes"></div>
@@ -627,6 +636,7 @@ const TIER={mcq:0,kind:0,fill:0,loc:1,def:1,cmp:2,ta:2};
 const COLORS=["#E11D48","#4338CA","#0D9488","#D97706","#7C3AED","#0284C7"];
 const LET=["أ","ب","ج","د"];
 const ORD=["","الأول","الثاني","الثالث","الرابع","الخامس"];
+const chLbl=n=>n===0?"اختبار شامل":"الفصل "+ORD[n];
 const BANKS={1:BANK1};
 const GEN="عام";
 const ICON={
@@ -743,7 +753,10 @@ const saveD=()=>{if(!LS.set("bq3-data",D))toast("تعذّر الحفظ على ه
 
 /* ================= question access ================= */
 function builtin(ch){return (BANKS[ch]||[]).map((r,i)=>({id:`b${ch}-${i}`,ch,t:r[0],sec:r[1],q:r[2],ok:r[3],bad:[r[4],r[5],r[6]],src:r[7],kind:"b"}))}
+const ALLCH=[1,2,3,4,5];
+function selChs(){const a=(Array.isArray(S.chs)?S.chs:ALLCH).filter(n=>ALLCH.includes(n)&&!isLocked(n));return a}
 function allQ(ch,withDel){
+  if(ch===0)return selChs().flatMap(n=>allQ(n,withDel));
   const b=builtin(ch).map(q=>D.edits[q.id]?Object.assign({},q,D.edits[q.id],{edited:1}):q).map(q=>D.del[q.id]?Object.assign(q,{deleted:1}):q);
   const c=D.custom.filter(x=>x.ch===ch).map(x=>Object.assign({},x,{kind:"c"}));
   return b.concat(c).filter(q=>withDel||!q.deleted);
@@ -760,14 +773,24 @@ function drawHome(){
   lkBadge();const sub=LIC.ok;
   $("chs").innerHTML=CH.map(c=>{const lk=isLocked(c.n),n=lk?LOCK_COUNT[c.n]:allQ(c.n).length;
     return `<button class="ch ${lk?"locked":""}" data-ch="${c.n}" ${n||lk?"":"disabled"}>${lk?'<span class="lockic" aria-label="مقفل"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke-width="2.4"/></svg></span>':""}<svg viewBox="0 0 84 84" aria-hidden="true">${ICON[c.n]}</svg><div><div class="n">الفصل ${ORD[c.n]}${!LOCK_COUNT[c.n]&&!sub?' <span class="free">مجاني</span>':""}</div><h3>${c.name}</h3><div class="d">${c.d}</div><span class="c">${lk?"مقفل · "+n+" سؤال":n?n+" سؤال":"قريباً"}</span></div></button>`}).join("");
+  const nAll=ALLCH.filter(n=>!isLocked(n)).reduce((a,n)=>a+allQ(n).length,0),lkN=ALLCH.filter(n=>isLocked(n)).length;
+  $("chs").insertAdjacentHTML("beforeend",`<button class="ch full" data-ch="0"><svg viewBox="0 0 84 84" aria-hidden="true"><g fill="none" stroke-width="3.5" stroke-linejoin="round"><rect x="14" y="22" width="44" height="50" rx="7" fill="#fff" stroke="var(--ind)"/><rect x="22" y="15" width="44" height="50" rx="7" fill="#fff" stroke="var(--ind)"/><rect x="30" y="8" width="44" height="50" rx="7" fill="var(--vio2)" stroke="var(--vio)"/></g><path d="M40 33l7 7 13-14" fill="none" stroke="var(--vio)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><div class="n">كل الفصول</div><h3>اختبار شامل</h3><div class="d">المادة بالكامل، أو اختار الفصول اللي تريدها</div><span class="c">${nAll} سؤال${lkN?" · "+lkN+" فصول مقفلة":""}</span></div></button>`);
 }
-$("chs").addEventListener("click",e=>{const b=e.target.closest(".ch");if(!b||b.disabled)return;if(isLocked(+b.dataset.ch))return lkModal(true);S.ch=+b.dataset.ch;saveS();openSetup()});
+$("chs").addEventListener("click",e=>{const b=e.target.closest(".ch");if(!b||b.disabled)return;const n=+b.dataset.ch;if(n&&isLocked(n))return lkModal(true);S.ch=n;saveS();openSetup()});
 $("toHome").onclick=()=>{show("home");drawHome()};
 $("home2").onclick=()=>{show("home");drawHome()};
 $("toBank").onclick=()=>openBank();
 
 /* ================= setup ================= */
-function openSetup(){if(isLocked(S.ch)){S.ch=1;saveS()}Q=allQ(S.ch);show("setup");loadForm()}
+function openSetup(){if(S.ch!==0&&isLocked(S.ch)){S.ch=1;saveS()}Q=allQ(S.ch);show("setup");loadForm()}
+function drawChsPick(){
+  const sel=new Set(selChs());
+  $("chsPick").innerHTML=CH.map(c=>{const lk=isLocked(c.n);return `<button data-pc="${c.n}" class="${sel.has(c.n)?"sel":""}" ${lk?"disabled":""}>${lk?"🔒 ":""}الفصل ${ORD[c.n]}: ${c.name} <small>(${lk?"مقفل":allQ(c.n).length})</small></button>`}).join("");
+  const n=Q.length;$("chsCount").textContent=sel.size?`${sel.size} فصول · ${n} سؤال`:"اختار فصل واحد على الأقل";}
+function setChs(a){S.chs=a;saveS();Q=allQ(0);drawChsPick();drawTypes();total()}
+$("chsPick").addEventListener("click",e=>{const b=e.target.closest("[data-pc]");if(!b||b.disabled)return;const n=+b.dataset.pc,cur=selChs();setChs(cur.includes(n)?cur.filter(x=>x!==n):cur.concat(n).sort())});
+$("chsAll").onclick=()=>setChs(ALLCH.slice());
+$("chsNone").onclick=()=>setChs([]);
 function drawModes(){
   $("modes").innerHTML=Object.entries(MODES).map(([k,m])=>`<button class="mode ${S.mode===k?"sel":""}" data-m="${k}"><svg viewBox="0 0 56 56" aria-hidden="true">${m.icon}</svg><div><b>${m.name}</b><span>${m.d}</span></div></button>`).join("");
 }
@@ -891,7 +914,8 @@ $("opts2").addEventListener("input",e=>{const id=e.target.id,v=e.target.value;
   saveS()});
 
 function loadForm(){
-  const c=chOf(S.ch);$("chName").textContent=`الفصل ${ORD[c.n]}: ${c.name}`;
+  const full=S.ch===0,c=full?{n:0,name:"اختبار شامل",subs:null}:chOf(S.ch);$("chName").textContent=full?"اختبار شامل: كل المادة أو فصول تختارها":`الفصل ${ORD[c.n]}: ${c.name}`;
+  $("chsPanel").classList.toggle("hidden",!full);if(full)drawChsPick();
   drawModes();
   $("tname").value=S.titles[S.mode]||"";$("tname").placeholder=MODES[S.mode].name;
   $("pGroups").classList.toggle("hidden",S.mode==="star"||S.mode==="roulette");$("pStudent").classList.toggle("hidden",S.mode!=="star");
@@ -954,7 +978,7 @@ const MODE=()=>M[G.mode];
 function startPlay(){
   if(!total())return;
   S.time=Math.max(3,S.time||10);saveS();
-  $("ptitle").textContent=testTitle();$("pmode").textContent=MODES[S.mode].name+" · الفصل "+ORD[S.ch]+((S.mode==="roulette"||S.mode==="star")&&S.cls&&clsOf(S.cls)?" · "+clsTitle(clsOf(S.cls)):"");
+  $("ptitle").textContent=testTitle();$("pmode").textContent=MODES[S.mode].name+" · "+(S.ch===0?"اختبار شامل ("+selChs().map(n=>ORD[n]).join("، ")+")":chLbl(S.ch))+((S.mode==="roulette"||S.mode==="star")&&S.cls&&clsOf(S.cls)?" · "+clsTitle(clsOf(S.cls)):"");
   $("lifes").classList.add("hidden");$("ladder").classList.add("hidden");$("walk").classList.add("hidden");
   $("gridView").classList.add("hidden");$("wheelView").classList.add("hidden");$("winlay").classList.add("hidden");$("stage").classList.remove("hidden");$("reveal").classList.remove("hidden");
   $("teams").innerHTML="";show("play");M[S.mode].start();
@@ -1209,7 +1233,7 @@ function showStarResults(){
   $("sMsg").textContent=G.result==="top"?`${G.name} هو الطالب الشاطر!`:G.result==="walk"?`${G.name} انسحب واحتفظ بدرجته`:`${G.name} وقف عند السؤال ${G.i+1}`;
   const key="g"+S.ch;const lb=(D.lb[key]||[]).concat([{n:G.name,p:G.won,of:G.full,d:new Date().toISOString().slice(0,10),me:1}]).sort((a,b)=>b.p/(b.of||1)-a.p/(a.of||1)||b.p-a.p).slice(0,10);
   const show10=lb.map(x=>Object.assign({},x));lb.forEach(x=>delete x.me);D.lb[key]=lb;saveD();
-  $("lbHint").textContent=`الفصل ${ORD[S.ch]} · محفوظة على هذا الجهاز`;
+  $("lbHint").textContent=`${chLbl(S.ch)} · محفوظة على هذا الجهاز`;
   $("lb").innerHTML=show10.map((x,i)=>`<div style="${x.me?"border-color:var(--vio);background:var(--vio2)":""}"><b>${i+1}</b><span>${esc(x.n)} <span class="note">${esc(x.d)}</span></span><b dir="ltr">${+x.p} / ${+x.of||"?"}</b></div>`).join("");
   drawReview();
 }
@@ -1219,7 +1243,7 @@ let BV={ch:2,sec:"all",t:"all",show:"all",q:"",lim:40};
 function chOpts(sel){return CH.map(c=>`<option value="${c.n}" ${c.n===sel?"selected":""}>الفصل ${ORD[c.n]}: ${c.name}${isLocked(c.n)?" (مقفل)":""}</option>`).join("")}
 function secOpts(ch,sel,withAll){return (withAll?`<option value="all">كل الأقسام</option>`:"")+secsOf(ch).map(s=>`<option value="${esc(s[0])}" ${s[0]===sel?"selected":""}>${esc(s[1])}</option>`).join("")}
 function typeOpts(sel,withAll){return (withAll?`<option value="all">كل الأنواع</option>`:"")+Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===sel?"selected":""}>${v}</option>`).join("")}
-function openBank(){BV.ch=isLocked(S.ch||1)?1:(S.ch||1);show("bank");drawBankFilters();drawBank()}
+function openBank(){BV.ch=(!S.ch||isLocked(S.ch))?1:S.ch;show("bank");drawBankFilters();drawBank()}
 $("bankHome").onclick=()=>{show("home");drawHome()};
 function drawBankFilters(){$("fCh").innerHTML=chOpts(BV.ch);$("fSec").innerHTML=secOpts(BV.ch,BV.sec,1);$("fSec").value=BV.sec;$("fType").innerHTML=typeOpts(BV.t,1);$("fType").value=BV.t;$("fShow").value=BV.show}
 $("fCh").onchange=e=>{BV.ch=+e.target.value;BV.sec="all";BV.lim=40;drawBankFilters();drawBank()};
@@ -1354,6 +1378,14 @@ function lockTry(){const v=$("lockInput").value.replace(/\s+/g,""),k=savedKey(),
   else{$("lockMsg").textContent="الكود غير صحيح";o.classList.remove("shake");void o.offsetWidth;o.classList.add("shake");$("lockInput").value=""}}
 $("lockGo").onclick=lockTry;$("lockInput").addEventListener("keydown",e=>{if(e.key==="Enter")lockTry()});
 function lockCheck(){if(savedKey()&&(lsG("bio_locked")==="1"||(lsG("bio_autolock")==="1"&&ssG("bio_unlocked")!=="1")))lockShow()}
+
+/* ================= ملء الشاشة ================= */
+(function(){const d=document,el=d.documentElement,b=$("fsBtn");
+  const can=d.fullscreenEnabled||d.webkitFullscreenEnabled;if(!can)return;b.classList.remove("hidden");
+  const on=()=>!!(d.fullscreenElement||d.webkitFullscreenElement);
+  const upd=()=>{const f=on();$("fsLbl").textContent=f?"خروج من ملء الشاشة":"ملء الشاشة";$("fsIco").setAttribute("d",f?"M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5":"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");b.classList.toggle("on",f)};
+  b.onclick=()=>{try{if(on())(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>toast("المتصفح ما سمح بملء الشاشة"))}}catch(e){toast("المتصفح ما سمح بملء الشاشة")}};
+  d.addEventListener("fullscreenchange",upd);d.addEventListener("webkitfullscreenchange",upd);upd();})();
 
 /* ================= keyboard ================= */
 document.addEventListener("keydown",e=>{
