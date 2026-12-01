@@ -1,0 +1,35 @@
+name: تحديث خريطة صلاحيات المحاكيات
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'portal.html'
+      - 'portal_test.html'
+      - 'portal_pen.html'
+      - 'biology.html'
+      - 'biology_en.html'
+      - 'tools/build-exp-map.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build experiments map
+        run: node tools/build-exp-map.mjs
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add functions/exp-map.js
+          git commit -m "تحديث خريطة صلاحيات المحاكيات [skip ci]" || echo "no changes"
+          git pull --rebase origin main
+          git push origin HEAD:main
