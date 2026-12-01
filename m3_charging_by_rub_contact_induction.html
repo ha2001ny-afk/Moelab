@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>شحن المادة بالكهربائية</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081429;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;z-index:5;direction:ltr}
+.ib{width:42px;height:42px;border-radius:50%;border:1px solid rgba(160,190,230,.16);background:rgba(8,20,41,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a3b3cc;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s,box-shadow .2s,transform .12s}
+.ib:hover{color:#eaf0fa;border-color:rgba(127,211,255,.4)}
+.ib:active{transform:scale(.92)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{color:#081429;background:#7fd3ff;border-color:#7fd3ff;box-shadow:0 0 18px rgba(127,211,255,.55)}
+#modes{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:4px;padding:4px;border-radius:26px;background:rgba(8,20,41,.5);border:1px solid rgba(160,190,230,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:5}
+#modes button{height:36px;border:0;border-radius:20px;background:transparent;color:#a3b3cc;font:600 14px system-ui,sans-serif;display:flex;align-items:center;gap:6px;padding:0 14px;cursor:pointer;transition:.2s}
+#modes button svg{width:18px;height:18px}
+#modes button:hover{color:#eaf0fa}
+#modes button[aria-pressed=true]{background:#7fd3ff;color:#081429;box-shadow:0 0 16px rgba(127,211,255,.45)}
+@media (max-width:620px){
+  #modes{top:auto;bottom:max(14px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%)}
+  #modes button{padding:0 12px;font-size:13px}
+}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(8,20,41,.85);color:#eaf0fa;font:500 14px system-ui;padding:9px 16px;border-radius:20px;transition:.3s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button class="ib" id="bView" aria-pressed="false" aria-label="إظهار الشحنات"><svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4.5"/><circle cx="17" cy="12" r="4.5"/><path d="M5 12h4M7 10v4M15 12h4"/></svg></button>
+  <button class="ib" id="bSound" aria-pressed="true" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button class="ib" id="bReset" aria-label="إعادة"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+  <button class="ib" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="modes">
+  <button data-m="0" aria-pressed="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="6" ry="7"/><path d="M12 17l-1 2h2zM12 19c0 2 1 2 1 3"/></svg>الدلك</button>
+  <button data-m="1" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2L7 16M12 2l5 14"/><circle cx="7" cy="18" r="3"/><circle cx="17" cy="18" r="3"/></svg>التماس</button>
+  <button data-m="2" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="14" cy="9" r="5"/><path d="M14 14v6M10 20h8M3 3l5 5"/></svg>الحث</button>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{
+'use strict';
+/* ================= constants (SI) ================= */
+const K=8.9875e9,FPE0=1.11265e-10,G=9.81;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,S=1000,OX=0,OY=0;
+const cam={k:1,tx:0,ty:0};
+const st={mode:0,show:false,sound:true,time:0};
+const P=(x,y)=>[OX+x*S,OY-y*S];
+const toW=(bx,by)=>[(bx-OX)/S,(OY-by)/S];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const WORLD=[{w:0.74,h:0.78},{w:0.5,h:0.7},{w:0.62,h:0.66}];
+
+/* ================= layout & backdrop ================= */
+let bg=null,vign=null,spr={};
+function layout(){
+  W=innerWidth;H=innerHeight;dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  const wd=WORLD[st.mode],narrow=W<=620,top=narrow?64:70,bot=narrow?78:22;
+  S=Math.min(W*0.98/wd.w,(H-top-bot)/(wd.h+0.09));
+  OX=W/2;OY=H-bot-0.07*S;
+  if(narrow)OY=Math.min(OY,top+(H-top-bot)/2+wd.h*S/2);
+  buildBG();buildVignette();if(!spr.wool)buildCloths();
+  cam.k=1;cam.tx=0;cam.ty=0;
+}
+function buildBG(){
+  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;
+  const g=bg.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const back=OY-0.05*S,front=OY+0.04*S,lip=front+Math.max(10,0.025*S);
+  let gr=g.createRadialGradient(W*0.5,back*0.2,10,W*0.5,back*0.45,Math.max(W,H)*0.9);
+  gr.addColorStop(0,'#1d3d6e');gr.addColorStop(0.45,'#10264a');gr.addColorStop(1,'#081429');
+  g.fillStyle=gr;g.fillRect(0,0,W,back+2);
+  g.strokeStyle='rgba(160,190,230,0.045)';const pw=Math.max(140,W/7);
+  for(let x=(W/2)%pw;x<W;x+=pw){g.beginPath();g.moveTo(x+.5,0);g.lineTo(x+.5,back);g.stroke();}
+  gr=g.createRadialGradient(W*0.5,-H*0.1,0,W*0.5,-H*0.1,H*0.95);gr.addColorStop(0,'rgba(170,205,255,0.15)');gr.addColorStop(1,'rgba(170,205,255,0)');
+  g.fillStyle=gr;g.fillRect(0,0,W,back);
+  gr=g.createLinearGradient(0,back-30,0,back);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,0.45)');g.fillStyle=gr;g.fillRect(0,back-30,W,30);
+  gr=g.createLinearGradient(0,back,0,front);gr.addColorStop(0,'#0b0f17');gr.addColorStop(1,'#1b2433');g.fillStyle=gr;g.fillRect(0,back,W,front-back);
+  g.save();g.translate(W/2,OY);g.scale(1,0.18);gr=g.createRadialGradient(0,0,0,0,0,W*0.5);gr.addColorStop(0,'rgba(150,185,235,0.18)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,W*0.5,0,7);g.fill();g.restore();
+  for(let i=0;i<W*(front-back)/90;i++){g.fillStyle=`rgba(200,215,240,${rnd(0.01,0.05)})`;g.fillRect(rnd(0,W),rnd(back,front),1,1);}
+  gr=g.createLinearGradient(0,front,0,lip);gr.addColorStop(0,'#3a4558');gr.addColorStop(0.15,'#1b2230');gr.addColorStop(1,'#0a0e15');
+  g.fillStyle=gr;g.fillRect(0,front,W,lip-front);g.fillStyle='rgba(210,225,255,0.28)';g.fillRect(0,front,W,1);
+  g.fillStyle='#04070c';g.fillRect(0,lip,W,H-lip);
+}
+function buildVignette(){
+  vign=document.createElement('canvas');vign.width=cv.width;vign.height=cv.height;
+  const g=vign.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const gr=g.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.35,W/2,H*0.5,Math.max(W,H)*0.85);
+  gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,0.5)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+}
+function buildCloths(){
+  for(const type of ['wool','silk']){
+    const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
+    const n=26,o=[];for(let i=0;i<n;i++){const a=i/n*6.283,r=N*0.42*(1+0.06*Math.sin(a*5+1)+rnd(-0.03,0.03));o.push([N/2+Math.cos(a)*r,N/2+Math.sin(a)*r*0.92]);}
+    const path=()=>{g.beginPath();o.forEach((p,i)=>{const q=o[(i+1)%n],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;i?g.quadraticCurveTo(p[0],p[1],mx,my):g.moveTo(mx,my);});g.closePath();};
+    g.save();g.shadowColor='rgba(0,0,0,0.5)';g.shadowBlur=14;g.shadowOffsetY=6;path();g.fillStyle=type==='wool'?'#7d2228':'#e9dcc0';g.fill();g.restore();
+    g.save();path();g.clip();
+    if(type==='wool'){
+      for(let y=0;y<N+6;y+=6)for(let x=0;x<N+9;x+=9){const s=rnd(0.85,1.15);g.lineWidth=3;
+        g.strokeStyle=`rgba(${190*s|0},${70*s|0},${72*s|0},0.8)`;g.beginPath();g.moveTo(x-4,y-3);g.quadraticCurveTo(x-1,y+1,x,y+3);g.stroke();
+        g.strokeStyle=`rgba(${140*s|0},${42*s|0},${48*s|0},0.85)`;g.beginPath();g.moveTo(x+4,y-3);g.quadraticCurveTo(x+1,y+1,x,y+3);g.stroke();}
+      for(let i=0;i<900;i++){const x=rnd(0,N),y=rnd(0,N),a=rnd(0,6.28);g.strokeStyle=`rgba(235,150,150,${rnd(0.05,0.2)})`;g.lineWidth=0.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*5,y+Math.sin(a)*5);g.stroke();}
+      for(let i=0;i<4;i++){const y=rnd(40,210),gr=g.createLinearGradient(0,y-18,0,y+18);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(0.5,'rgba(0,0,0,0.28)');gr.addColorStop(1,'rgba(255,200,200,0.06)');g.fillStyle=gr;g.fillRect(0,y-18,N,36);}
+    }else{
+      for(let i=0;i<7;i++){const y0=rnd(10,240),amp=rnd(10,30),th=rnd(14,34),gr=g.createLinearGradient(0,y0-th,0,y0+th);
+        gr.addColorStop(0,'rgba(120,95,60,0)');gr.addColorStop(0.45,'rgba(120,95,60,0.28)');gr.addColorStop(0.55,'rgba(255,255,250,0.75)');gr.addColorStop(1,'rgba(255,255,250,0)');
+        g.fillStyle=gr;g.beginPath();g.moveTo(0,y0-th);for(let x=0;x<=N;x+=8)g.lineTo(x,y0-th+Math.sin(x/40+i)*amp);for(let x=N;x>=0;x-=8)g.lineTo(x,y0+th+Math.sin(x/40+i)*amp);g.fill();}
+    }
+    g.restore();g.strokeStyle=type==='wool'?'rgba(210,100,100,0.5)':'rgba(255,250,235,0.6)';g.lineWidth=1.2;path();g.stroke();
+    spr[type]=c;
+  }
+}
+
+/* ================= shared drawing helpers ================= */
+function cyl(a,b,rp,stops,cap){
+  const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+  const gr=ctx.createLinearGradient(mx-nx*rp,my-ny*rp,mx+nx*rp,my+ny*rp);stops.forEach(([o,c])=>gr.addColorStop(o,c));
+  ctx.strokeStyle=gr;ctx.lineWidth=rp*2;ctx.lineCap=cap||'round';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+}
+const METAL=[[0,'#3d4757'],[0.35,'#d9e2ee'],[0.55,'#8c98aa'],[1,'#2a313d']];
+const GLASS=[[0,'rgba(150,215,200,0.6)'],[0.12,'rgba(205,240,232,0.25)'],[0.3,'rgba(255,255,255,0.8)'],[0.38,'rgba(220,245,240,0.14)'],[0.75,'rgba(190,230,220,0.1)'],[0.9,'rgba(140,200,190,0.4)'],[1,'rgba(110,170,160,0.65)']];
+const RUBBER=[[0,'#050507'],[0.3,'#3a3e48'],[0.42,'#22252c'],[0.85,'#0b0c10'],[1,'#030304']];
+function glyph(x,y,r,pos,a){
+  ctx.globalAlpha=a==null?1:a;ctx.fillStyle=pos?'#ffb36b':'#7fd3ff';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.strokeStyle='#081429';ctx.lineWidth=Math.max(1.2,r*0.36);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x-r*0.55,y);ctx.lineTo(x+r*0.55,y);if(pos){ctx.moveTo(x,y-r*0.55);ctx.lineTo(x,y+r*0.55);}ctx.stroke();ctx.globalAlpha=1;
+}
+function glow(pos){ctx.shadowColor=pos?'rgba(255,179,107,0.9)':'rgba(127,211,255,0.9)';ctx.shadowBlur=8;}
+const GR=()=>Math.max(3,0.0042*S);
+function stand(postX,armTo,topY){ // retort stand: base, post, arm and boss head
+  const b0=P(postX-0.07,0),b1=P(postX+0.07,0),bh=0.014*S;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+  const gr=ctx.createLinearGradient(0,b0[1]-bh,0,b0[1]);gr.addColorStop(0,'#3a4252');gr.addColorStop(1,'#151a22');ctx.fillStyle=gr;
+  ctx.beginPath();ctx.moveTo(b0[0]+6,b0[1]-bh);ctx.lineTo(b1[0]-6,b1[1]-bh);ctx.lineTo(b1[0],b1[1]);ctx.lineTo(b0[0],b0[1]);ctx.closePath();ctx.fill();ctx.restore();
+  cyl(P(postX,0.012),P(postX,topY+0.04),0.0065*S,METAL,'butt');
+  cyl(P(armTo,topY),P(postX+0.01*Math.sign(postX-armTo),topY),0.0045*S,METAL,'round');
+  const p=P(postX,topY);const g2=ctx.createLinearGradient(p[0]-0.014*S,0,p[0]+0.014*S,0);g2.addColorStop(0,'#1f252f');g2.addColorStop(0.4,'#5b6678');g2.addColorStop(1,'#1a1f28');
+  ctx.fillStyle=g2;ctx.fillRect(p[0]-0.013*S,p[1]-0.016*S,0.026*S,0.032*S);
+  ctx.fillStyle='#202631';ctx.beginPath();ctx.arc(p[0]+(postX>armTo?0.02:-0.02)*S,p[1]-0.004*S,0.006*S,0,7);ctx.fill();
+}
+function drawCloth(c,size){
+  const img=spr[c.type];
+  if(c.drag!=null){const w=size*S;ctx.save();ctx.translate(...P(c.x,c.y));ctx.rotate(c.ang||0);ctx.drawImage(img,-w/2,-w/2,w,w*1.04);ctx.restore();}
+  else{let p=P(c.rx,c.ry);if(c.back<1&&c.from){const t=1-Math.pow(1-c.back,3);p=[c.from[0]+(p[0]-c.from[0])*t,c.from[1]+(p[1]-c.from[1])*t];}
+    const w=size*1.25*S;ctx.save();ctx.translate(p[0],p[1]);ctx.scale(1,0.32);ctx.drawImage(img,-w/2,-w/2,w,w);ctx.restore();}
+}
+function clothScreen(c){if(c.drag!=null)return P(c.x,c.y);let p=P(c.rx,c.ry);if(c.back<1&&c.from){const t=1-Math.pow(1-c.back,3);p=[c.from[0]+(p[0]-c.from[0])*t,c.from[1]+(p[1]-c.from[1])*t];}return p;}
+function drawClothCharges(c,qref){
+  const n=Math.min(16,Math.round(Math.abs(c.q)/qref*16));if(!n)return;
+  const p=clothScreen(c),r=GR(),flat=c.drag!=null?1:0.32;
+  ctx.save();glow(c.q>0);for(let i=0;i<n;i++){const a=i*2.399,rr=Math.sqrt((i+0.5)/16)*0.034*S;glyph(p[0]+Math.cos(a)*rr,p[1]+Math.sin(a)*rr*flat,r,c.q>0);}ctx.restore();
+}
+function pulse(x,y,col){
+  const t=(st.time%1.6)/1.6;
+  for(const o of [0,0.5]){const tt=(t+o)%1;ctx.strokeStyle=`rgba(${col||'127,211,255'},${0.7*(1-tt)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,10+tt*38,0,7);ctx.stroke();}
+}
+function arrow(x0,y0,x1,y1,col,w){
+  const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<4)return;const ux=dx/L,uy=dy/L,hl=Math.min(L*0.45,w*4);
+  ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.shadowColor=col;ctx.shadowBlur=10;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1-ux*hl*0.8,y1-uy*hl*0.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-ux*hl-uy*hl*0.55,y1-uy*hl+ux*hl*0.55);ctx.lineTo(x1-ux*hl+uy*hl*0.55,y1-uy*hl-ux*hl*0.55);ctx.closePath();ctx.fill();ctx.restore();
+}
+function distSeg(px,py,ax,ay,bx,by){const vx=bx-ax,vy=by-ay,L2=vx*vx+vy*vy;let t=((px-ax)*vx+(py-ay)*vy)/L2;t=clamp(t,0,1);const cx=ax+vx*t,cy=ay+vy*t;return [Math.hypot(px-cx,py-cy),t,cx,cy];}
+
+/* ================= a charged rod (glass or rubber) ================= */
+const ROD={L:0.22,r:0.0075,n:11};
+function makeRod(type,x,y,ux,uy){const l=Math.hypot(ux,uy);return {type,x,y,ux:ux/l,uy:uy/l,q:new Float64Array(ROD.n),drag:null,sign:type==='glass'?1:-1,best:type==='glass'?'silk':'wool'};}
+function rodSeg(r,k){const s=(k+0.5)*ROD.L/ROD.n;return [r.x+r.ux*s,r.y+r.uy*s];}
+function rodQ(r){let s=0;for(const q of r.q)s+=q;return s;}
+function drawRod(r){
+  const a=P(r.x,r.y),b=P(r.x+r.ux*ROD.L,r.y+r.uy*ROD.L);
+  // shadow on bench
+  const sa=P(r.x+r.y*0.3,0),sb=P(r.x+r.ux*ROD.L+(r.y+r.uy*ROD.L)*0.3,0);
+  ctx.save();ctx.strokeStyle=`rgba(0,0,0,${0.25*Math.exp(-r.y/0.3)})`;ctx.lineWidth=0.012*S;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sa[0],sa[1]+0.01*S);ctx.lineTo(sb[0],sb[1]+0.01*S);ctx.stroke();ctx.restore();
+  cyl(a,b,ROD.r*S,r.type==='glass'?GLASS:RUBBER,'round');
+  if(r.type==='glass'){ctx.strokeStyle='rgba(200,245,235,0.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(a[0],a[1],ROD.r*S*0.9,0,7);ctx.stroke();}
+}
+function drawRodCharges(r,qseg){
+  const rr=Math.max(3,ROD.r*S*0.6);ctx.save();
+  for(let k=0;k<ROD.n;k++){const q=r.q[k],n=Math.min(3,Math.round(Math.abs(q)/qseg*3));if(!n)continue;glow(q>0);
+    for(let j=0;j<n;j++){const s=(k+(j+0.5)/n)*ROD.L/ROD.n,o=(j%2?1:-1)*0.3*ROD.r;const p=P(r.x+r.ux*s-r.uy*o,r.y+r.uy*s+r.ux*o);glyph(p[0],p[1],rr,q>0);}}
+  ctx.restore();
+}
+function rubRod(c,r,dt,qseg){ // cloth c rubbing along rod r
+  const [d,t]=distSeg(c.x,c.y,r.x,r.y,r.x+r.ux*ROD.L,r.y+r.uy*ROD.L);
+  if(d>0.028){c.ls=null;return 0;}
+  const s=t*ROD.L;let mv=0;
+  if(c.ls!=null){const ds=Math.abs(s-c.ls);mv=ds;const lam=r.best===c.type?0.22:0.7;
+    for(let k=0;k<ROD.n;k++){const sk=(k+0.5)*ROD.L/ROD.n,w=Math.max(0,1-Math.abs(sk-s)/0.035);if(!w)continue;
+      const dq=(qseg-Math.abs(r.q[k]))*(1-Math.exp(-ds*w/lam))*r.sign;r.q[k]+=dq;c.q-=dq;}}
+  c.ls=s;return mv/dt;
+}
+
+/* ================= audio ================= */
+let AC=null,rubG=null,master=null,noiseBuf=null;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noiseBuf.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=0.6*b+0.4*w;d[i]=w*0.6+b*0.4;}
+  master=AC.createGain();master.gain.value=st.sound?1:0;master.connect(AC.destination);
+  const src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=0.6;
+  rubG=AC.createGain();rubG.gain.value=0;src.connect(bp);bp.connect(rubG);rubG.connect(master);src.start();}catch(e){AC=null;}}
+function tick(vol,fq){if(!AC||!st.sound)return;const t=AC.currentTime,src=AC.createBufferSource();src.buffer=noiseBuf;
+  const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq||rnd(2500,5000);bp.Q.value=1.2;
+  const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);src.connect(bp);bp.connect(g);g.connect(master);src.start(t,Math.random()*1.5,0.08);}
+
+/* =====================================================================
+   MODE A — charging by rubbing: balloon + wool  (Fig. 14)
+   ===================================================================== */
+const A={};
+const BAL={rx:0.1,ry:0.12,n:28,qmax:22e-9,mw:0.003,mi:0.011};
+function initA(){
+  A.pv=[0.0,0.66];A.thread=0.27;A.Lc=A.thread+BAL.ry+0.012;A.phi=0;A.w=0;A.held=0;
+  A.q=new Float64Array(BAL.n);
+  A.wool={type:'wool',rx:-0.24,ry:0.006,x:0,y:0,q:0,drag:null,back:1,ls:null,ang:0};
+  A.touch=false;A.attracted=false;
+}
+function balC(phi){return [A.pv[0]+A.Lc*Math.sin(phi),A.pv[1]-A.Lc*Math.cos(phi)];}
+function balSite(i,phi){const a=i/BAL.n*6.283,lx=Math.cos(a)*BAL.rx,ly=Math.sin(a)*BAL.ry,c=Math.cos(phi),s=Math.sin(phi),C=balC(phi);return [C[0]+c*lx-s*ly,C[1]+s*lx+c*ly];}
+function woolPts(){const c=A.wool;if(c.drag==null)return [];const o=[];for(let i=0;i<5;i++){const a=i*1.2566;o.push([c.x+Math.cos(a)*0.015*(i?1:0),c.y+Math.sin(a)*0.015*(i?1:0)]);}return o;}
+function balLocal(x,y,phi){const C=balC(phi),dx=x-C[0],dy=y-C[1],c=Math.cos(-phi),s=Math.sin(-phi);return [c*dx-s*dy,s*dx+c*dy];}
+function stepA(dt){
+  const n=Math.ceil(dt/(1/240)),h=dt/n,wp=woolPts(),qw=A.wool.q/5;
+  let rubbed=0;
+  // rubbing: wool pressed on balloon surface and moving
+  if(A.wool.drag!=null){
+    const [lx,ly]=balLocal(A.wool.x,A.wool.y,A.phi),nn=Math.hypot(lx/BAL.rx,ly/BAL.ry);
+    if(nn<1.22){
+      A.held=0.15;const ang=Math.atan2(ly/BAL.ry,lx/BAL.rx);
+      if(A.lastAng!=null){let da=Math.abs(ang-A.lastAng);if(da>Math.PI)da=6.283-da;const ds=da*0.11;rubbed=ds;
+        for(let i=0;i<BAL.n;i++){const a=i/BAL.n*6.283;let d=Math.abs(a-((ang+6.283)%6.283));if(d>Math.PI)d=6.283-d;const w=Math.max(0,1-d/0.55);if(!w)continue;
+          const dq=-(BAL.qmax+A.q[i])*(1-Math.exp(-ds*w/0.25));A.q[i]+=dq;A.wool.q-=dq;}}
+      A.lastAng=ang;A.touch=true;
+    }else{A.lastAng=null;A.touch=false;}
+  }else{A.lastAng=null;A.touch=false;}
+  let tau=0;
+  for(let s=0;s<n;s++){
+    tau=0;
+    if(wp.length&&qw)for(let i=0;i<BAL.n;i++){const q=A.q[i];if(!q)continue;const p=balSite(i,A.phi);
+      for(const w of wp){const dx=p[0]-w[0],dy=p[1]-w[1],r2=dx*dx+dy*dy+4e-4,f=K*q*qw/(r2*Math.sqrt(r2));
+        tau+=(p[0]-A.pv[0])*f*dy-(p[1]-A.pv[1])*f*dx;}}
+    const I=BAL.mi*A.Lc*A.Lc;
+    let acc=(tau-BAL.mw*G*A.Lc*Math.sin(A.phi))/I-0.5*A.w;
+    if(A.held>0)A.w*=Math.exp(-h*30);
+    const pPrev=A.phi;A.w+=acc*h;A.phi+=A.w*h;A.phi=clamp(A.phi,-1.2,1.2);
+    // balloon cannot pass through the wool held in the hand
+    if(A.wool.drag!=null&&!A.touch){const [lx,ly]=balLocal(A.wool.x,A.wool.y,A.phi);if(Math.hypot(lx/BAL.rx,ly/BAL.ry)<1.18){A.phi=pPrev;if(Math.abs(A.w)>0.3)tick(0.08,500);A.w=0;A.attracted=true;}}
+  }
+  A.tau=tau;
+  const lk=Math.exp(-dt/400);for(let i=0;i<BAL.n;i++)A.q[i]*=lk;A.wool.q*=lk;
+  A.held=Math.max(0,A.held-dt);
+  return rubbed/dt;
+}
+function balQ(){let s=0;for(const q of A.q)s+=q;return s;}
+function drawA(){
+  stand(0.28,A.pv[0]-0.01,A.pv[1]);
+  const C=balC(A.phi),c=P(...C),rx=BAL.rx*S,ry=BAL.ry*S;
+  // shadow
+  const sh=P(C[0]+0.05,0);ctx.save();ctx.translate(sh[0],sh[1]+0.012*S);ctx.scale(1,0.14);const sg=ctx.createRadialGradient(0,0,0,0,0,rx*1.3);sg.addColorStop(0,'rgba(0,0,0,0.4)');sg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,rx*1.3,0,7);ctx.fill();ctx.restore();
+  // thread
+  const knot=balSite(Math.round(BAL.n*0.25),A.phi),kp=P(knot[0],knot[1]),pv=P(...A.pv);
+  ctx.strokeStyle='rgba(236,228,206,0.9)';ctx.lineWidth=Math.max(1,0.0012*S);ctx.beginPath();ctx.moveTo(pv[0],pv[1]);ctx.lineTo(kp[0],kp[1]-0.012*S*Math.cos(A.phi));ctx.stroke();
+  ctx.save();ctx.translate(c[0],c[1]);ctx.rotate(-A.phi);
+  // knot
+  ctx.fillStyle='#c4561a';ctx.beginPath();ctx.moveTo(-0.008*S,-ry+2);ctx.lineTo(0.008*S,-ry+2);ctx.lineTo(0.004*S,-ry-0.012*S);ctx.lineTo(-0.004*S,-ry-0.012*S);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#d86a24';ctx.beginPath();ctx.ellipse(0,-ry-0.013*S,0.006*S,0.003*S,0,0,7);ctx.fill();
+  // latex body
+  let gr=ctx.createRadialGradient(-rx*0.35,-ry*0.35,rx*0.05,0,0,ry*1.1);
+  gr.addColorStop(0,'#ffd08a');gr.addColorStop(0.25,'#ff9d3a');gr.addColorStop(0.7,'#e7671a');gr.addColorStop(1,'#9c3a0c');
+  ctx.globalAlpha=0.96;ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,7);ctx.fill();ctx.globalAlpha=1;
+  gr=ctx.createRadialGradient(rx*0.45,ry*0.5,0,rx*0.45,ry*0.5,rx*0.9);gr.addColorStop(0,'rgba(255,190,120,0.35)');gr.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.75)';ctx.beginPath();ctx.ellipse(-rx*0.42,-ry*0.45,rx*0.13,ry*0.07,-0.7,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.25)';ctx.beginPath();ctx.ellipse(-rx*0.2,-ry*0.6,rx*0.05,ry*0.03,-0.5,0,7);ctx.fill();
+  ctx.restore();
+  // wool at rest (drawn under) or in hand (drawn over)
+  if(A.wool.drag==null)drawCloth(A.wool,0.1);
+  if(st.show){
+    ctx.save();const r=GR();
+    for(let i=0;i<BAL.n;i++){const q=A.q[i],nq=Math.min(3,Math.round(Math.abs(q)/BAL.qmax*3));if(!nq)continue;glow(q>0);
+      for(let j=0;j<nq;j++){const a=(i+(j+0.5)/nq)/BAL.n*6.283,sc=0.86-0.1*(j%2);const lx=Math.cos(a)*BAL.rx*sc,ly=Math.sin(a)*BAL.ry*sc,co=Math.cos(A.phi),si=Math.sin(A.phi);const p=P(C[0]+co*lx-si*ly,C[1]+si*lx+co*ly);glyph(p[0],p[1],r,q>0);}}
+    ctx.restore();
+  }
+  if(A.wool.drag!=null)drawCloth(A.wool,0.1);
+  if(st.show){drawClothCharges(A.wool,BAL.qmax*8);
+    if(A.wool.drag!=null&&Math.abs(A.tau)>1e-5){const F=A.tau/A.Lc;const len=clamp(Math.log10(Math.abs(F)/1e-4)*0.03,0.015,0.1)*Math.sign(F);
+      const a=P(C[0],C[1]),b=P(C[0]+Math.cos(A.phi)*len,C[1]+Math.sin(A.phi)*len);arrow(a[0],a[1],b[0],b[1],'#ffd27a',Math.max(2.5,0.004*S));}}
+  // guidance
+  if(A.wool.drag==null){const p=clothScreen(A.wool);if(Math.abs(balQ())<20e-9)pulse(p[0],p[1],'255,210,122');else if(!A.attracted)pulse(p[0],p[1],'255,210,122');}
+}
+
+/* =====================================================================
+   MODE B — charging by contact: two pith balls + glass rod + silk (Fig. 15)
+   ===================================================================== */
+const B={};
+const PITH={a:0.012,m:1.0e-4,l:0.27};
+const QSEG_B=14e-9;
+function initB(){
+  B.pv=[0.05,0.6];
+  B.balls=[{phi:-0.045,w:0,q:0,drag:null},{phi:0.045,w:0,q:0,drag:null}];
+  B.rod=makeRod('glass',-0.07,0.26,-0.78,0.62);
+  B.silk={type:'silk',rx:-0.17,ry:0.006,x:0,y:0,q:0,drag:null,back:1,ls:null,ang:0};
+  B.contactFlash=0;
+}
+function ballPos(b){return [B.pv[0]+PITH.l*Math.sin(b.phi),B.pv[1]-PITH.l*Math.cos(b.phi)];}
+const FE=new Float64Array(5);
+function fieldB(px,py,skip){ // field + gradient tensor from rod segments and the other ball
+  let Ex=0,Ey=0,a=0,b=0,c=0;const e2=1.6e-5;
+  const add=(x,y,q)=>{if(!q)return;const dx=px-x,dy=py-y,s2=dx*dx+dy*dy+e2,s=Math.sqrt(s2),f=K*q/(s2*s),g=3*f/s2;Ex+=f*dx;Ey+=f*dy;a+=f-g*dx*dx;b+=f-g*dy*dy;c-=g*dx*dy;};
+  const r=B.rod;for(let k=0;k<ROD.n;k++){const p=rodSeg(r,k);add(p[0],p[1],r.q[k]);}
+  B.balls.forEach((o,i)=>{if(i!==skip){const p=ballPos(o);add(p[0],p[1],o.q);}});
+  FE[0]=Ex;FE[1]=Ey;FE[2]=a;FE[3]=b;FE[4]=c;
+}
+function stepB(dt){
+  const n=Math.ceil(dt/(1/240)),h=dt/n,al=4*Math.PI*8.854e-12*PITH.a**3,r=B.rod;
+  for(let s=0;s<n;s++){
+    const F=B.balls.map((bl,i)=>{const p=ballPos(bl);fieldB(p[0],p[1],i);
+      return [bl.q*FE[0]+al*(FE[2]*FE[0]+FE[4]*FE[1]),bl.q*FE[1]+al*(FE[4]*FE[0]+FE[3]*FE[1])];});
+    B.F=F;
+    B.balls.forEach((bl,i)=>{
+      if(bl.drag!=null)return;
+      const t=[Math.cos(bl.phi),Math.sin(bl.phi)],Ft=F[i][0]*t[0]+F[i][1]*t[1];
+      const acc=(Ft-PITH.m*G*Math.sin(bl.phi))/(PITH.m*PITH.l)-0.9*bl.w;
+      bl.w+=clamp(acc,-400,400)*h;bl.phi+=bl.w*h;bl.phi=clamp(bl.phi,-1.45,1.45);
+    });
+    // ball-ball contact: collision + charge sharing (identical conducting spheres share equally)
+    const [b0,b1]=B.balls,p0=ballPos(b0),p1=ballPos(b1),d=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);
+    if(d<2*PITH.a){
+      const avg=(b0.q+b1.q)/2,k=1-Math.exp(-h/0.004);
+      if(Math.abs(b0.q-b1.q)>1e-11&&Math.abs(b0.q-avg)*k>2e-12&&B.contactFlash<=0){B.contactFlash=0.25;tick(0.12,3200);}
+      b0.q+=(avg-b0.q)*k;b1.q+=(avg-b1.q)*k;
+      const ov=(2*PITH.a-d)/PITH.l,sgn=b0.phi<b1.phi?1:-1;
+      if(b0.drag==null)b0.phi-=sgn*ov*(b1.drag==null?0.5:1);if(b1.drag==null)b1.phi+=sgn*ov*(b0.drag==null?0.5:1);
+      const rel=(b1.w-b0.w)*sgn;if(rel<0){const m=(b0.w+b1.w)/2;b0.w=m;b1.w=m;}
+    }
+    // ball-rod contact
+    B.balls.forEach(bl=>{
+      const p=ballPos(bl),[dd,t,cx,cy]=distSeg(p[0],p[1],r.x,r.y,r.x+r.ux*ROD.L,r.y+r.uy*ROD.L);
+      if(dd<PITH.a+ROD.r){
+        if(!bl.tk){ // a brief touch: the conducting ball takes part of the charge at the touched spot of the insulating rod
+          const k0=clamp(Math.round(t*ROD.n-0.5),0,ROD.n-1);let tot=0;
+          for(let k=Math.max(0,k0-1);k<=Math.min(ROD.n-1,k0+1);k++){const dq=r.q[k]*(k===k0?0.3:0.15);bl.q+=dq;r.q[k]-=dq;tot+=dq;}
+          bl.tk=0.35;if(Math.abs(tot)>2e-11)tick(0.12,3600);
+        }
+        // push the ball out of the rod
+        const nx=(p[0]-cx)/(dd||1),ny=(p[1]-cy)/(dd||1),push=PITH.a+ROD.r-dd,tp=[Math.cos(bl.phi),Math.sin(bl.phi)];
+        if(bl.drag==null){bl.phi+=(nx*tp[0]+ny*tp[1])*push/PITH.l;if((bl.w*(nx*tp[0]+ny*tp[1]))<0)bl.w*=-0.2;}
+      }
+      if(bl.tk)bl.tk=Math.max(0,bl.tk-h);
+    });
+  }
+  const lk=Math.exp(-dt/400);B.balls.forEach(b=>b.q*=lk);for(let k=0;k<ROD.n;k++)r.q[k]*=lk;B.silk.q*=lk;
+  B.contactFlash-=dt;
+  let sp=0;if(B.silk.drag!=null)sp=rubRod(B.silk,r,dt,QSEG_B);
+  return sp;
+}
+function drawB(){
+  stand(0.21,B.pv[0]-0.012,B.pv[1]);
+  const pv=P(...B.pv);
+  // hook
+  ctx.fillStyle='#2a303b';ctx.beginPath();ctx.arc(pv[0],pv[1]+0.004*S,0.006*S,0,7);ctx.fill();
+  B.balls.forEach(bl=>{const p=P(...ballPos(bl));ctx.strokeStyle='rgba(236,228,206,0.9)';ctx.lineWidth=Math.max(1,0.0011*S);ctx.beginPath();ctx.moveTo(pv[0],pv[1]+0.006*S);ctx.lineTo(p[0],p[1]);ctx.stroke();});
+  B.balls.forEach(bl=>{const q=ballPos(bl),p=P(...q),r=PITH.a*S;
+    const sh=P(q[0]+q[1]*0.25,0);ctx.fillStyle=`rgba(0,0,0,${0.3*Math.exp(-q[1]/0.4)})`;ctx.beginPath();ctx.ellipse(sh[0],sh[1]+0.01*S,r*1.3,r*0.3,0,0,7);ctx.fill();
+    const gr=ctx.createRadialGradient(p[0]-r*0.35,p[1]-r*0.4,r*0.1,p[0],p[1],r);gr.addColorStop(0,'#fffbe8');gr.addColorStop(0.5,'#f1e6bf');gr.addColorStop(1,'#a8976a');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();
+    ctx.fillStyle='rgba(120,100,60,0.12)';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(p[0]+Math.cos(i*2.4)*r*0.5,p[1]+Math.sin(i*2.4)*r*0.5,r*0.12,0,7);ctx.fill();}
+  });
+  if(B.silk.drag==null)drawCloth(B.silk,0.1);
+  drawRod(B.rod);
+  if(st.show){
+    drawRodCharges(B.rod,QSEG_B);
+    B.balls.forEach((bl,i)=>{const n=Math.min(5,Math.round(Math.abs(bl.q)/3e-9*2.5+(Math.abs(bl.q)>4e-10?0.5:0)));const c=P(...ballPos(bl)),r=Math.max(2.6,0.0028*S);
+      ctx.save();glow(bl.q>0);for(let j=0;j<n;j++){const a=j*2.4+0.5;glyph(c[0]+Math.cos(a)*PITH.a*S*0.5*(j?1:0),c[1]+Math.sin(a)*PITH.a*S*0.5*(j?1:0),r,bl.q>0);}ctx.restore();
+      if(B.F){const F=B.F[i],t=[Math.cos(bl.phi),Math.sin(bl.phi)],Fe=Math.hypot(F[0],F[1]);if(Fe>2e-5){const len=clamp(0.015+0.03*Math.log10(Fe/2e-5),0.015,0.09);
+        arrow(c[0],c[1],c[0]+F[0]/Fe*len*S,c[1]-F[1]/Fe*len*S,'#ffd27a',Math.max(2.2,0.0035*S));}}
+    });
+  }
+  if(B.silk.drag!=null)drawCloth(B.silk,0.1);
+  if(st.show)drawClothCharges(B.silk,QSEG_B*6);
+  // guidance
+  const rq=Math.abs(rodQ(B.rod)),bq=Math.abs(B.balls[0].q)+Math.abs(B.balls[1].q);
+  if(B.silk.drag==null&&B.rod.drag==null){
+    if(rq<5e-9&&bq<1e-9){const p=clothScreen(B.silk);pulse(p[0],p[1],'255,210,122');}
+    else if(bq<1e-9){const p=P(B.rod.x,B.rod.y);pulse(p[0],p[1]);}
+  }
+}
+
+/* =====================================================================
+   MODE C — charging by induction: metal sphere, rubber rod, wool, earth lead (Fig. 16)
+   ===================================================================== */
+const C={};
+const SPH={R:0.055,x:0.06,y:0.235};
+const QSEG_C=8e-9,NB=56;
+function initC(){
+  C.rod=makeRod('rubber',-0.12,0.36,-0.8,0.6);
+  C.wool={type:'wool',rx:-0.23,ry:0.006,x:0,y:0,q:0,drag:null,back:1,ls:null,ang:0};
+  C.Q0=0;C.term=[0.22,0.0];C.clipRest=[0.19,0.012];C.clip={x:0.19,y:0.012,drag:null,on:false,back:1};
+  C.sig=new Float64Array(NB);C.flow=[];C.prevQ=0;C.stage=0;
+}
+function sigmaAt(px,py,Qnet){ // surface density at a point on the sphere (image-charge solution, isolated sphere of net charge Qnet)
+  let s=0,qimg=0;const r=C.rod,R=SPH.R;
+  for(let k=0;k<ROD.n;k++){const q=r.q[k];if(!q)continue;const p=rodSeg(r,k),d=Math.hypot(p[0]-SPH.x,p[1]-SPH.y);if(d<=R)continue;
+    const dist=Math.hypot(px-p[0],py-p[1]);s+=-q*(d*d-R*R)/(4*Math.PI*R*dist*dist*dist);qimg+=-q*R/d;}
+  return s+(Qnet-qimg)/(4*Math.PI*R*R);
+}
+function groundTarget(){let qimg=0;const r=C.rod,R=SPH.R;for(let k=0;k<ROD.n;k++){const q=r.q[k];if(!q)continue;const p=rodSeg(r,k),d=Math.hypot(p[0]-SPH.x,p[1]-SPH.y);if(d>R)qimg+=-q*R/d;}return qimg;}
+function stepC(dt){
+  const r=C.rod;
+  // earth lead
+  const cl=C.clip,dc=Math.hypot(cl.x-SPH.x,cl.y-SPH.y);
+  const grounded=dc<SPH.R+0.012;
+  if(grounded){const tgt=groundTarget();C.Q0+=(tgt-C.Q0)*(1-Math.exp(-dt/0.35));}
+  // rod touching the sphere: contact transfer from the touching segment
+  const [dd,t]=distSeg(SPH.x,SPH.y,r.x,r.y,r.x+r.ux*ROD.L,r.y+r.uy*ROD.L);
+  if(dd<SPH.R+ROD.r+0.0005){const k=clamp(Math.round(t*ROD.n-0.5),0,ROD.n-1),dq=r.q[k]*0.6*(1-Math.exp(-dt/0.05));C.Q0+=dq;r.q[k]-=dq;if(Math.abs(dq)>1e-10&&Math.random()<0.2)tick(0.08,3800);}
+  // electron flow along the earth wire (visual particles)
+  const dQ=C.Q0-C.prevQ;C.prevQ=C.Q0;
+  if(grounded&&Math.abs(dQ)>0){C.acc=(C.acc||0)+Math.abs(dQ)/0.8e-9;while(C.acc>=1){C.acc-=1;C.flow.push({t:dQ>0?0:1,dir:dQ>0?1:-1,v:rnd(0.7,1.1)});}}
+  for(const f of C.flow)f.t+=f.dir*f.v*dt*1.6;C.flow=C.flow.filter(f=>f.t>=0&&f.t<=1);
+  // smooth displayed surface density
+  const k=1-Math.exp(-dt*10);
+  for(let i=0;i<NB;i++){const a=i/NB*6.283,px=SPH.x+Math.cos(a)*SPH.R,py=SPH.y+Math.sin(a)*SPH.R;C.sig[i]+=(sigmaAt(px,py,C.Q0)-C.sig[i])*k;}
+  const lk=Math.exp(-dt/600);for(let j=0;j<ROD.n;j++)r.q[j]*=lk;C.Q0*=lk;C.wool.q*=lk;
+  C.grounded=grounded;
+  let sp=0;if(C.wool.drag!=null)sp=rubRod(C.wool,r,dt,QSEG_C);
+  return sp;
+}
+function wirePts(){
+  const a=P(C.term[0],C.term[1]+0.03),b=P(C.clip.x,C.clip.y),mx=(a[0]+b[0])/2,my=Math.max(a[1],b[1])+0.04*S+Math.abs(a[0]-b[0])*0.15;
+  return [a,[mx,my],b];
+}
+function bez(p,t){const u=1-t;return [u*u*p[0][0]+2*u*t*p[1][0]+t*t*p[2][0],u*u*p[0][1]+2*u*t*p[1][1]+t*t*p[2][1]];}
+function drawC(){
+  // insulating stand under the sphere
+  const base0=P(SPH.x-0.05,0),hb=0.012*S;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;
+  let gr=ctx.createLinearGradient(0,base0[1]-hb,0,base0[1]);gr.addColorStop(0,'#2d323b');gr.addColorStop(1,'#0f1218');ctx.fillStyle=gr;
+  ctx.beginPath();ctx.ellipse(P(SPH.x,0)[0],base0[1]-hb*0.5,0.05*S,hb*0.9,0,0,7);ctx.fill();ctx.restore();
+  cyl(P(SPH.x,0.01),P(SPH.x,SPH.y-SPH.R+0.004),0.007*S,[[0,'rgba(170,200,230,0.35)'],[0.3,'rgba(255,255,255,0.7)'],[0.45,'rgba(200,220,240,0.15)'],[1,'rgba(120,150,190,0.45)']],'butt');
+  // earth terminal post
+  const tp=P(C.term[0],C.term[1]);
+  ctx.fillStyle='#1a1f27';ctx.fillRect(tp[0]-0.022*S,tp[1]-0.008*S,0.044*S,0.008*S);
+  cyl(P(C.term[0],0.006),P(C.term[0],0.03),0.006*S,[[0,'#6b4b1a'],[0.35,'#f3d38a'],[0.6,'#b8892e'],[1,'#5a3e12']],'butt');
+  // ground symbol on the terminal plate
+  const gx=tp[0]+0.032*S,gy=tp[1]-0.006*S,u=0.006*S;ctx.strokeStyle='rgba(200,215,235,0.6)';ctx.lineWidth=1.5;ctx.beginPath();
+  ctx.moveTo(gx,gy-u*1.6);ctx.lineTo(gx,gy-u*0.6);ctx.moveTo(gx-u,gy-u*0.6);ctx.lineTo(gx+u,gy-u*0.6);ctx.moveTo(gx-u*0.65,gy-u*0.1);ctx.lineTo(gx+u*0.65,gy-u*0.1);ctx.moveTo(gx-u*0.3,gy+u*0.4);ctx.lineTo(gx+u*0.3,gy+u*0.4);ctx.stroke();
+  // sphere (polished metal)
+  const c=P(SPH.x,SPH.y),R=SPH.R*S;
+  const sh=P(SPH.x+0.03,0);ctx.fillStyle='rgba(0,0,0,0.25)';ctx.beginPath();ctx.ellipse(sh[0],sh[1]+0.012*S,R*1.1,R*0.18,0,0,7);ctx.fill();
+  gr=ctx.createRadialGradient(c[0]-R*0.35,c[1]-R*0.4,R*0.05,c[0],c[1],R);
+  gr.addColorStop(0,'#ffffff');gr.addColorStop(0.18,'#dfe7f2');gr.addColorStop(0.55,'#8a97ab');gr.addColorStop(0.85,'#3b4555');gr.addColorStop(1,'#1c222c');
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(c[0],c[1],R,0,7);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(c[0],c[1],R,0,7);ctx.clip();
+  ctx.fillStyle='rgba(20,30,50,0.35)';ctx.fillRect(c[0]-R,c[1]+R*0.15,R*2,R*0.08);
+  gr=ctx.createLinearGradient(0,c[1]+R*0.2,0,c[1]+R);gr.addColorStop(0,'rgba(30,40,55,0.5)');gr.addColorStop(1,'rgba(80,100,130,0.25)');ctx.fillStyle=gr;ctx.fillRect(c[0]-R,c[1]+R*0.2,R*2,R);
+  ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(c[0],c[1],R-0.5,0,7);ctx.stroke();
+  // earth wire + alligator clip
+  const wp=wirePts();
+  ctx.strokeStyle='#1d6b3a';ctx.lineWidth=Math.max(2.5,0.0035*S);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...wp[0]);ctx.quadraticCurveTo(...wp[1],...wp[2]);ctx.stroke();
+  ctx.strokeStyle='rgba(140,230,170,0.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(wp[0][0]-1,wp[0][1]-1);ctx.quadraticCurveTo(wp[1][0]-1,wp[1][1]-1,wp[2][0]-1,wp[2][1]-1);ctx.stroke();
+  const cp=wp[2],ang=Math.atan2(cp[1]-wp[1][1],cp[0]-wp[1][0]);
+  ctx.save();ctx.translate(cp[0],cp[1]);ctx.rotate(ang);const cl=0.03*S,cw=0.009*S;
+  gr=ctx.createLinearGradient(0,-cw,0,cw);gr.addColorStop(0,'#2fae5c');gr.addColorStop(0.5,'#1f7a3f');gr.addColorStop(1,'#0f3f20');
+  ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(-cl,-cw*0.8);ctx.lineTo(-cl*0.2,-cw);ctx.lineTo(0,-cw*0.25);ctx.lineTo(0,cw*0.25);ctx.lineTo(-cl*0.2,cw);ctx.lineTo(-cl,cw*0.8);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#cfd6df';ctx.beginPath();ctx.moveTo(-cl*0.2,-cw*0.55);ctx.lineTo(cl*0.25,-cw*0.12);ctx.lineTo(cl*0.25,cw*0.12);ctx.lineTo(-cl*0.2,cw*0.55);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // wool + rod
+  if(C.wool.drag==null)drawCloth(C.wool,0.1);
+  drawRod(C.rod);
+  if(st.show){
+    drawRodCharges(C.rod,QSEG_C);
+    // sphere surface charge (density → number of glyphs)
+    const r=Math.max(2.6,0.0034*S),sref=1.2e-5;
+    ctx.save();
+    for(let i=0;i<NB;i++){const s=C.sig[i];if(Math.abs(s)<2.5e-7)continue;const n=clamp(Math.ceil(3*Math.sqrt(Math.abs(s)/sref)-0.2),1,3);glow(s>0);const a=(i+0.5)/NB*6.283;
+      for(let j=0;j<n;j++){const rr=SPH.R-0.0055-j*0.0085,p=P(SPH.x+Math.cos(a)*rr,SPH.y+Math.sin(a)*rr);glyph(p[0],p[1],r,s>0);}}
+    ctx.restore();
+    // electrons travelling along the earth wire
+    ctx.save();glow(false);for(const f of C.flow){const p=bez(wp,f.t);glyph(p[0],p[1],r*0.9,false);}ctx.restore();
+  }
+  if(C.wool.drag!=null)drawCloth(C.wool,0.1);
+  if(st.show)drawClothCharges(C.wool,QSEG_C*6);
+  // guidance: wool → rod near sphere → earth lead on → lead off → rod away
+  const rq=Math.abs(rodQ(C.rod)),[dd]=distSeg(SPH.x,SPH.y,C.rod.x,C.rod.y,C.rod.x+C.rod.ux*ROD.L,C.rod.y+C.rod.uy*ROD.L),near=dd<SPH.R+0.06;
+  if(C.wool.drag==null&&C.rod.drag==null&&C.clip.drag==null){
+    if(rq<10e-9&&Math.abs(C.Q0)<1e-9){const p=clothScreen(C.wool);pulse(p[0],p[1],'255,210,122');}
+    else if(!near&&Math.abs(C.Q0)<1e-9){const p=P(C.rod.x,C.rod.y);pulse(p[0],p[1]);}
+    else if(near&&!C.grounded&&Math.abs(C.Q0)<2e-9){const p=P(C.clip.x,C.clip.y);pulse(p[0],p[1],'120,230,160');}
+    else if(near&&C.grounded&&Math.abs(C.Q0-groundTarget())<Math.abs(groundTarget())*0.1){const p=P(C.clip.x,C.clip.y);pulse(p[0],p[1],'120,230,160');}
+    else if(near&&!C.grounded&&Math.abs(C.Q0)>2e-9){const p=P(C.rod.x,C.rod.y);pulse(p[0],p[1]);}
+  }
+}
+
+/* ================= mode plumbing ================= */
+const MODES=[{init:initA,step:stepA,draw:drawA},{init:initB,step:stepB,draw:drawB},{init:initC,step:stepC,draw:drawC}];
+function curCloth(){return st.mode===0?A.wool:st.mode===1?B.silk:C.wool;}
+function curRod(){return st.mode===1?B.rod:st.mode===2?C.rod:null;}
+function setMode(m){
+  st.mode=m;MODES[m].init();layout();
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===m));
+  if(m===2&&!st.show){st.show=true;bView.setAttribute('aria-pressed',true);}
+}
+
+/* ================= interaction ================= */
+const ptrs=new Map();let pinch=null,pan=null,lastTap=0;
+function base(e){return [(e.clientX-cam.tx)/cam.k,(e.clientY-cam.ty)/cam.k];}
+function clampCam(){cam.k=clamp(cam.k,1,4);cam.tx=Math.min(0,Math.max(W*(1-cam.k),cam.tx));cam.ty=Math.min(0,Math.max(H*(1-cam.k),cam.ty));}
+function pick(bx,by){
+  const c=curCloth(),cp=clothScreen(c);
+  if(c.drag==null&&Math.abs(bx-cp[0])<0.07*S&&Math.abs(by-cp[1])<0.035*S)return {k:'cloth'};
+  if(st.mode===2){const p=P(C.clip.x,C.clip.y);if(Math.hypot(bx-p[0],by-p[1])<Math.max(22,0.03*S))return {k:'clip'};}
+  const r=curRod();
+  if(r){const a=P(r.x,r.y),b=P(r.x+r.ux*ROD.L,r.y+r.uy*ROD.L);if(distSeg(bx,by,a[0],a[1],b[0],b[1])[0]<ROD.r*S+12)return {k:'rod',a};}
+  if(st.mode===1)for(let i=0;i<2;i++){const p=P(...ballPos(B.balls[i]));if(Math.hypot(bx-p[0],by-p[1])<PITH.a*S+14)return {k:'ball',i};}
+  return null;
+}
+let grab=null;
+cv.addEventListener('pointerdown',e=>{
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){grab=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k,tx:cam.tx,ty:cam.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};pan=null;return;}
+  const [bx,by]=base(e),h=pick(bx,by),[wx,wy]=toW(bx,by);
+  if(h){
+    grab={...h,id:e.pointerId};
+    if(h.k==='cloth'){const c=curCloth();c.drag=e.pointerId;c.x=wx;c.y=wy;c.ls=null;tick(0.04,1200);}
+    else if(h.k==='rod'){const r=curRod();r.drag=e.pointerId;grab.ox=wx-r.x;grab.oy=wy-r.y;tick(0.05,1400);}
+    else if(h.k==='clip'){C.clip.drag=e.pointerId;grab.ox=wx-C.clip.x;grab.oy=wy-C.clip.y;tick(0.05,2200);}
+    else if(h.k==='ball'){B.balls[h.i].drag=e.pointerId;}
+    return;
+  }
+  pan={x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty,t:performance.now()};
+});
+cv.addEventListener('pointermove',e=>{
+  const [bx,by]=base(e);
+  if(!ptrs.has(e.pointerId)){cv.style.cursor=pick(bx,by)?'grab':'default';return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,k=clamp(pinch.k*d/pinch.d,1,4);
+    cam.tx=cx-(pinch.cx-pinch.tx)*k/pinch.k;cam.ty=cy-(pinch.cy-pinch.ty)*k/pinch.k;cam.k=k;clampCam();return;}
+  if(grab&&grab.id===e.pointerId){
+    const [wx,wy]=toW(bx,by),wd=WORLD[st.mode].w/2;
+    if(grab.k==='cloth'){const c=curCloth();c.ang+=((wx-c.x)*8-c.ang)*0.3;c.x=clamp(wx,-wd,wd);c.y=clamp(wy,0.02,WORLD[st.mode].h);}
+    else if(grab.k==='rod'){const r=curRod();let nx=wx-grab.ox,ny=wy-grab.oy;
+      ny=Math.max(ny,ROD.r+0.003);ny=Math.max(ny,-r.uy*ROD.L+ROD.r);nx=clamp(nx,-wd+0.02,wd-0.02);
+      if(st.mode===2){ // the rod cannot enter the sphere
+        const [dd,t,cx,cy]=distSeg(SPH.x,SPH.y,nx,ny,nx+r.ux*ROD.L,ny+r.uy*ROD.L),m=SPH.R+ROD.r;
+        if(dd<m){const ux=(cx-SPH.x)/(dd||1),uy=(cy-SPH.y)/(dd||1);nx+=ux*(m-dd);ny+=uy*(m-dd);}}
+      if(st.mode===1){B.balls.forEach(bl=>{if(bl.drag!=null)return;});}
+      r.x=nx;r.y=ny;}
+    else if(grab.k==='clip'){C.clip.x=clamp(wx-grab.ox,-wd,wd);C.clip.y=clamp(wy-grab.oy,0.008,0.5);
+      const d=Math.hypot(C.clip.x-SPH.x,C.clip.y-SPH.y);if(d<SPH.R+0.006){C.clip.x=SPH.x+(C.clip.x-SPH.x)/d*(SPH.R+0.006);C.clip.y=SPH.y+(C.clip.y-SPH.y)/d*(SPH.R+0.006);}}
+    else if(grab.k==='ball'){const bl=B.balls[grab.i],ph=clamp(Math.atan2(wx-B.pv[0],-(wy-B.pv[1])),-1.4,1.4);bl.w=(ph-bl.phi)*30;bl.phi=ph;}
+    return;
+  }
+  if(pan){cam.tx=pan.tx+e.clientX-pan.x;cam.ty=pan.ty+e.clientY-pan.y;clampCam();}
+});
+function up(e){
+  if(pan&&ptrs.size===1){const now=performance.now(),mv=Math.hypot(e.clientX-pan.x,e.clientY-pan.y);
+    if(mv<8&&now-pan.t<300){if(now-lastTap<320){cam.k=1;cam.tx=0;cam.ty=0;lastTap=0;}else lastTap=now;}}
+  ptrs.delete(e.pointerId);
+  if(grab&&grab.id===e.pointerId){
+    if(grab.k==='cloth'){const c=curCloth();c.drag=null;c.back=0;c.from=P(c.x,c.y);c.ls=null;}
+    else if(grab.k==='rod'){curRod().drag=null;}
+    else if(grab.k==='clip'){C.clip.drag=null;const d=Math.hypot(C.clip.x-SPH.x,C.clip.y-SPH.y);
+      if(d<SPH.R+0.02){C.clip.x=SPH.x+(C.clip.x-SPH.x)/d*(SPH.R+0.004);C.clip.y=SPH.y+(C.clip.y-SPH.y)/d*(SPH.R+0.004);tick(0.12,2600);}
+      else{C.clip.x=C.clipRest[0];C.clip.y=C.clipRest[1];tick(0.06,1800);}}
+    else if(grab.k==='ball'){B.balls[grab.i].drag=null;B.balls[grab.i].w*=0.3;}
+    grab=null;
+  }
+  if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null;
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const k0=cam.k,k=clamp(k0*Math.exp(-e.deltaY*0.0015),1,4);
+  cam.tx=e.clientX-(e.clientX-cam.tx)*k/k0;cam.ty=e.clientY-(e.clientY-cam.ty)*k/k0;cam.k=k;clampCam();},{passive:false});
+
+const bView=document.getElementById('bView'),bSound=document.getElementById('bSound');
+bView.onclick=()=>{st.show=!st.show;bView.setAttribute('aria-pressed',st.show);};
+bSound.onclick=()=>{st.sound=!st.sound;bSound.setAttribute('aria-pressed',st.sound);bSound.querySelector('.w').style.opacity=st.sound?1:0.15;if(master)master.gain.value=st.sound?1:0;};
+document.getElementById('bReset').onclick=()=>{MODES[st.mode].init();tick(0.06,1500);};
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{if(+b.dataset.m!==st.mode){setMode(+b.dataset.m);tick(0.05,1600);}});
+const toast=document.getElementById('toast');
+function showToast(t){toast.textContent=t;toast.classList.add('on');clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.classList.remove('on'),1800);}
+document.getElementById('bFull').onclick=()=>{const d=document,el=d.documentElement;
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>showToast('ملء الشاشة غير متاح هنا'));}catch(_){showToast('ملء الشاشة غير متاح هنا');}}else showToast('ملء الشاشة غير متاح هنا');};
+addEventListener('resize',()=>{clearTimeout(layout.t);layout.t=setTimeout(layout,120);});
+
+/* ================= loop ================= */
+let last=performance.now(),fps=60,fc=0,ft=0;
+function frame(now){
+  let dt=(now-last)/1000;last=now;if(dt>1/20)dt=1/20;if(dt<=0)dt=1/60;st.time+=dt;
+  const c=curCloth();if(c.drag==null&&c.back<1)c.back=Math.min(1,c.back+dt*3);
+  const sp=MODES[st.mode].step(dt);
+  if(AC)rubG.gain.setTargetAtTime(Math.min(0.3,(sp||0)*0.9),AC.currentTime,0.03);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#081429';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(dpr*cam.k,0,0,dpr*cam.k,dpr*cam.tx,dpr*cam.ty);
+  ctx.drawImage(bg,0,0,W,H);
+  MODES[st.mode].draw();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(vign,0,0,W,H);
+  fc++;ft+=dt;if(ft>1){fps=fc/ft;fc=0;ft=0;}
+  requestAnimationFrame(frame);
+}
+window.__sim={st,A,B,C,P,setMode,get fps(){return fps;},balQ,rodQ,groundTarget,SPH};
+initA();initB();initC();layout();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
