@@ -58,6 +58,10 @@ header.top p{margin:2px 0 0;color:var(--mute);font-size:clamp(15px,1.6vw,19px)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .chips button{background:#fff;border:1.5px solid var(--line);color:var(--ink);font-weight:500}
 .chips button.sel{background:var(--vio);color:#fff;border-color:var(--vio)}
+.chips button small{opacity:.7;font-weight:500}
+.tps .tpg{flex-basis:100%;display:flex;gap:10px;align-items:center;font-weight:800;color:var(--title);margin-top:8px}
+.tps .tpg button{min-height:34px;padding:4px 12px;font-size:14px}
+#secPanel h2 small{font-weight:500;color:var(--mute);font-size:14px}
 .groups{display:grid;gap:8px}
 .g{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:8px;align-items:center}
 .dot{width:22px;height:22px;border-radius:50%}
@@ -374,8 +378,8 @@ header.top{gap:clamp(14px,2vw,26px);margin-bottom:clamp(22px,3vw,40px)}
   </div>
 
   <div class="panel" id="secPanel">
-    <h2>القسم</h2>
-    <div class="row chips" id="secs"></div>
+    <h2>الموضوع <small>اختر موضوع أو أكثر من الفصل، أو خلّيه على الفصل كامل</small></h2>
+    <div class="row chips tps" id="secs"></div>
   </div>
 
   <div class="panel">
@@ -525,7 +529,7 @@ header.top{gap:clamp(14px,2vw,26px);margin-bottom:clamp(22px,3vw,40px)}
     <div class="form">
       <div class="two">
         <label class="field"><span>الفصل</span><select id="eCh"></select></label>
-        <label class="field"><span>القسم</span><select id="eSec"></select></label>
+        <label class="field"><span>الموضوع</span><select id="eSec"></select></label>
         <label class="field"><span>نوع السؤال</span><select id="eType"></select></label>
       </div>
       <label class="field"><span>نص السؤال</span><textarea id="eQ" rows="3"></textarea></label>
@@ -672,7 +676,13 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 let toastT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)}
+const TOPICS={"1": [["a", "نظرية الخلية والخلية بدائية النواة"], ["b", "جدار الخلية والغشاء البلازمي"], ["c", "السايتوبلازم والشبكة البلازمية والرايبوسومات وجهاز كولجي"], ["d", "المايتوكوندريا والبلاستيدات"], ["e", "الجسيمات الحالة والهيكل الخلوي والمحتويات غير الحية"], ["f", "النواة"], ["g", "عبور المواد عبر الأغشية"], ["h", "الأيض والتنفس الخلوي"], ["i", "الانقسام الخيطي"], ["j", "الانقسام الاختزالي"]], "2": [["a", "الأنسجة المرستيمية", "نبات"], ["b", "الأنسجة المستديمة البسيطة (البرنكيمي والكولنكيمي والسكلرنكيمي والبشرة)", "نبات"], ["c", "الأنسجة الوعائية (الخشب واللحاء)", "نبات"], ["d", "النسيج الظهاري", "حيوان"], ["e", "النسيج الضام الأصيل", "حيوان"], ["f", "الغضروف والعظم", "حيوان"], ["g", "الدم واللمف", "حيوان"], ["h", "النسيج العضلي", "حيوان"], ["i", "النسيج العصبي", "حيوان"]], "3": [["a", "مقدمة التكاثر وأنواعه"], ["b", "تكوين الأمشاج (النطف والبيوض)"], ["c", "التكاثر في الفايروسات"], ["d", "التكاثر في البكتريا"], ["e", "التكاثر في الطليعيات"], ["f", "التكاثر في الفطريات"], ["g", "الحزازيات والسرخسيات وتعاقب الأجيال"], ["h", "الزهرة وتكوين حبوب اللقاح والكيس الجنيني"], ["i", "التلقيح والإخصاب المزدوج"], ["j", "البذور والثمار"], ["k", "التكاثر في الحشرات"], ["l", "التكاثر في الضفدع"], ["m", "التكاثر في الإنسان"], ["n", "التكاثر العذري والخنثي"]], "4": [["a", "النمو والتمايز والتكوين الجنيني"], ["b", "نظريات التكوين الجنيني"], ["c", "مراحل التكوين الجنيني"], ["d", "التشوهات الخلقية"], ["e", "التوائم"], ["f", "الخلايا الجذعية"], ["g", "الاستنساخ"], ["h", "الإخصاب الصناعي (طفل الأنابيب)"]], "5": [["a", "مقدمة علم الوراثة ومندل"], ["b", "التهجين الأحادي والثنائي وقوانين مندل"], ["c", "السيادة غير التامة والسيادة المشاركة"], ["d", "الأليلات المميتة"], ["e", "النفاذ الجيني والتعبيرية وأثر البيئة"], ["f", "الأليلات المتعددة وفصائل الدم"], ["g", "الطفرات"], ["h", "الوراثة في الإنسان"], ["i", "الأحماض النووية وبناء البروتين"], ["j", "الهندسة الوراثية"]]};
+const TPMAP={"1": "aaaaaaaaaaabbbbbbbbbbccccccccccccccccccccdddddddddddddddddeeeeeeeeeeeeeeeeeeeeeeeeefffffffffffffffffffggggggggggggggggggggggggghhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiijjjjjjjjjjjjjjjjjjjjjjjjj", "2": "..bbcbeeeeeeffffggggghiiiebbbbbbbccddddeeeeeeeffffgggghhibbbcaddeedeeffffgggghhhiabaaaacdddeeefggghhiggehfeaabbbcccddddeeeeffggggggieabbcddeeeeefffggghiiiabbbddddddddeeeeeeffghheeeggfi", "3": "aaaaaabbbbbbbbbbbbbbbccccccccccddddddddddddddeeeeeeeeeeeeeeeeeeeeffffggggggggggggggggggggggggghhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhiiiiiiiiiiiiiiijjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkklllllllllllmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmnnnnnnnnn", "4": "aaaaaaaaaaabbbbbbbbbbccccccddddddeeeeeeffffffgggghhhhh", "5": "aaaaabbbbbbbbbbbbbbbccccccccddddddddddddeeeeeefffffffffffffffffggggggggggggghhhhhiiiiiiiiiiiiiiiiiiijjjjjjjj"};
 const chOf=n=>CH.find(c=>c.n===n);
+const tpsOf=n=>TOPICS[n]||[];
+const tpName=(n,k)=>(tpsOf(n).find(x=>x[0]===k)||[0,""])[1];
+function curTps(){if(!S.ch)return [];const a=(S.tps&&S.tps[S.ch])||[];return a.filter(k=>tpsOf(S.ch).some(x=>x[0]===k))}
+function setTps(a){S.tps=S.tps&&typeof S.tps==="object"?S.tps:{};S.tps[S.ch]=a;saveS()}
 const secsOf=n=>chOf(n).subs||[[GEN,"عام"]];
 const secLabel=(n,s)=>chOf(n).subs?(secsOf(n).find(x=>x[0]===s)||[0,s])[1]:chOf(n).name;
 
@@ -755,7 +765,7 @@ const saveS=()=>LS.set("bq3dev-set",S);
 const saveD=()=>{if(!LS.set("bq3dev-data",D))toast("تعذّر الحفظ على هذا المتصفح، سوِّ نسخة احتياطية")};
 
 /* ================= question access ================= */
-function builtin(ch){return (BANKS[ch]||[]).map((r,i)=>({id:`b${ch}-${i}`,ch,t:r[0],sec:r[1],q:r[2],ok:r[3],bad:[r[4],r[5],r[6]],src:r[7],kind:"b"}))}
+function builtin(ch){return (BANKS[ch]||[]).map((r,i)=>({id:`b${ch}-${i}`,ch,t:r[0],sec:r[1],q:r[2],ok:r[3],bad:[r[4],r[5],r[6]],src:r[7],tp:((TPMAP[ch]||"")[i]||"").replace(".",""),kind:"b"}))}
 const ALLCH=[1,2,3,4,5];
 function selChs(){const a=(Array.isArray(S.chs)?S.chs:ALLCH).filter(n=>ALLCH.includes(n)&&!isLocked(n));return a}
 function allQ(ch,withDel){
@@ -765,7 +775,7 @@ function allQ(ch,withDel){
   return b.concat(c).filter(q=>withDel||!q.deleted);
 }
 let Q=[];
-function pool(t){return Q.filter(q=>q.t===t&&(S.sec==="all"||q.sec===S.sec))}
+function pool(t){const tp=curTps();return Q.filter(q=>q.t===t&&(!tp.length||tp.includes(q.tp)))}
 
 /* ================= navigation ================= */
 const VIEWS=["home","setup","play","results","bank","classes"];
@@ -833,7 +843,24 @@ $("types").addEventListener("change",e=>{const t=e.target.dataset.t;if(t){S.on[t
 $("types").addEventListener("input",e=>{const t=e.target.dataset.c;if(t){S.counts[t]=Math.max(0,Math.min(+e.target.value||0,pool(t).length));saveS();total()}});
 $("allT").onclick=()=>{for(const t in TYPES){const n=pool(t).length;S.on[t]=n?1:0;S.counts[t]=n}saveS();drawTypes()};
 $("noneT").onclick=()=>{for(const t in TYPES)S.on[t]=0;saveS();drawTypes()};
-$("secs").addEventListener("click",e=>{const s=e.target.dataset.s;if(!s)return;S.sec=s;saveS();[...$("secs").children].forEach(b=>b.classList.toggle("sel",b.dataset.s===s));drawTypes()});
+function drawTopics(){
+  const ts=S.ch?tpsOf(S.ch):[];$("secPanel").classList.toggle("hidden",!ts.length);if(!ts.length)return;
+  const sel=new Set(curTps()),cnt=k=>Q.filter(q=>q.tp===k).length,G={"نبات":"الأنسجة النباتية","حيوان":"الأنسجة الحيوانية"};
+  const btn=t=>`<button data-s="${t[0]}" class="${sel.has(t[0])?"sel":""}">${esc(t[1])} <small>(${cnt(t[0])})</small></button>`;
+  let h=`<button data-s="all" class="${sel.size?"":"sel"}">الفصل كامل <small>(${Q.length})</small></button>`;
+  const groups=[...new Set(ts.map(t=>t[2]).filter(Boolean))];
+  if(groups.length)for(const g of groups){const ks=ts.filter(t=>t[2]===g);const all=ks.every(t=>sel.has(t[0]));
+    h+=`<div class="tpg">${G[g]||g}<button data-g="${g}" class="${all?"sel":""}">كل ${G[g]||g}</button></div>`+ks.map(btn).join("")}
+  else h+=ts.map(btn).join("");
+  $("secs").innerHTML=h;
+}
+$("secs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  let a=curTps();const ts=tpsOf(S.ch);
+  if(b.dataset.g){const ks=ts.filter(t=>t[2]===b.dataset.g).map(t=>t[0]);a=ks.every(k=>a.includes(k))?a.filter(k=>!ks.includes(k)):[...new Set(a.concat(ks))]}
+  else if(b.dataset.s==="all")a=[];
+  else{const k=b.dataset.s;a=a.includes(k)?a.filter(x=>x!==k):a.concat(k)}
+  if(a.length===ts.length)a=[];
+  a=ts.map(t=>t[0]).filter(k=>a.includes(k));setTps(a);drawTopics();drawTypes()});
 
 function parseNames(t){const seen=new Set(),out=[];for(let x of String(t||"").split(/\r?\n|\t|,|،|;|؛/)){x=x.replace(/^[\s\d٠-٩\-–.)(•*:]+/,"").replace(/\s+/g," ").trim();if(x&&!seen.has(x)){seen.add(x);out.push(x)}}return out}
 const clsTitle=c=>[c.place,c.grade,c.sec?("شعبة "+c.sec):""].filter(Boolean).join(" · ")||"قائمة بدون اسم";
@@ -925,9 +952,7 @@ function loadForm(){
   $("pRoster").classList.toggle("hidden",S.mode!=="roulette");$("rnames").value=S.rnames||"";$("rRemove").checked=!!S.rremove;rCount();
   $("gHint").textContent=S.mode==="board"?"المجموعات تختار مربع من اللوحة بالدور":"كل سؤال يتوجه لمجموعة بالدور";
   $("sname").value=S.student||"";
-  $("secPanel").classList.toggle("hidden",!c.subs);
-  if(c.subs){$("secs").innerHTML=`<button data-s="all">الفصل كامل</button>`+c.subs.map(s=>`<button data-s="${s[0]}">${s[1]}</button>`).join("");if(!c.subs.some(s=>s[0]===S.sec))S.sec="all"}else S.sec="all";
-  [...$("secs").children].forEach(b=>b.classList.toggle("sel",b.dataset.s===S.sec));
+  drawTopics();
   drawGroups();drawTypes();drawOpts();
 }
 
@@ -944,7 +969,7 @@ let G=null,timer=null;
 function mkGroups(){return S.groups.map((n,i)=>({name:(n||"").trim()||("المجموعة "+(i+1)),c:COLORS[i%6],score:0,right:0,wrong:0}))}
 function prepQ(q){return Object.assign({},q,{opts:shuf([q.ok,...q.bad])})}
 function setMeta(html){$("meta").innerHTML=html}
-function typeTags(q){return `<span class="tag">${TYPES[q.t]||q.t}</span><span class="tag p">${esc(secLabel(q.ch,q.sec))}</span><span class="src">${esc(q.src||"")}</span>`}
+function typeTags(q){return `<span class="tag">${TYPES[q.t]||q.t}</span><span class="tag p">${esc(q.tp?tpName(q.ch,q.tp):secLabel(q.ch,q.sec))}</span><span class="src">${esc(q.src||"")}</span>`}
 function forTag(g,txt){return `<span class="tag for" style="--c:${g.c}">${txt} ${esc(g.name)}</span>`}
 function renderQ(q){
   $("qtext").textContent=q.q;
@@ -981,7 +1006,7 @@ const MODE=()=>M[G.mode];
 function startPlay(){
   if(!total())return;
   S.time=Math.max(3,S.time||10);saveS();
-  $("ptitle").textContent=testTitle();$("pmode").textContent=MODES[S.mode].name+" · "+(S.ch===0?"اختبار شامل ("+selChs().map(n=>ORD[n]).join("، ")+")":chLbl(S.ch))+((S.mode==="roulette"||S.mode==="star")&&S.cls&&clsOf(S.cls)?" · "+clsTitle(clsOf(S.cls)):"");
+  $("ptitle").textContent=testTitle();$("pmode").textContent=MODES[S.mode].name+" · "+(S.ch===0?"اختبار شامل ("+selChs().map(n=>ORD[n]).join("، ")+")":chLbl(S.ch)+(curTps().length?" · "+curTps().map(k=>tpName(S.ch,k)).join("، "):""))+((S.mode==="roulette"||S.mode==="star")&&S.cls&&clsOf(S.cls)?" · "+clsTitle(clsOf(S.cls)):"");
   $("lifes").classList.add("hidden");$("ladder").classList.add("hidden");$("walk").classList.add("hidden");
   $("gridView").classList.add("hidden");$("wheelView").classList.add("hidden");$("winlay").classList.add("hidden");$("stage").classList.remove("hidden");$("reveal").classList.remove("hidden");
   $("teams").innerHTML="";show("play");M[S.mode].start();
@@ -1295,17 +1320,19 @@ function openEdit(id){
   EID=id;const q=id?findQ(id):{ch:BV.ch,sec:BV.sec!=="all"?BV.sec:secsOf(BV.ch)[0][0],t:BV.t!=="all"?BV.t:"mcq",q:"",ok:"",bad:["","",""],src:""};
   $("mEditT").textContent=id?"تعديل السؤال":"سؤال جديد";
   $("eCh").innerHTML=chOpts(q.ch);$("eCh").disabled=!!(id&&id.startsWith("b"));
-  $("eSec").innerHTML=secOpts(q.ch,q.sec);$("eType").innerHTML=typeOpts(q.t);
+  $("eSec").innerHTML=tpOpts(q.ch,q.tp||"");$("eType").innerHTML=typeOpts(q.t);
   $("eQ").value=q.q;$("eOk").value=q.ok;$("eB1").value=q.bad[0]||"";$("eB2").value=q.bad[1]||"";$("eB3").value=q.bad[2]||"";$("eSrc").value=q.src||"";
   $("eErr").textContent="";$("eRestore").classList.toggle("hidden",!(id&&D.edits[id]));
   modal("mEdit",1);
 }
 $("addQ").onclick=()=>openEdit(null);
-$("eCh").onchange=e=>{$("eSec").innerHTML=secOpts(+e.target.value)};
+$("eCh").onchange=e=>{$("eSec").innerHTML=tpOpts(+e.target.value,"")};
+function tpOpts(ch,sel){return `<option value="">بدون موضوع (يظهر بالفصل كامل)</option>`+tpsOf(ch).map(t=>`<option value="${t[0]}" ${t[0]===sel?"selected":""}>${esc(t[1])}</option>`).join("")}
 $("eCancel").onclick=()=>modal("mEdit",0);
 $("eRestore").onclick=()=>{delete D.edits[EID];saveD();modal("mEdit",0);drawBank();toast("رجع النص الأصلي")};
 $("eSave").onclick=()=>{
-  const v={sec:$("eSec").value,t:$("eType").value,q:$("eQ").value.trim(),ok:$("eOk").value.trim(),bad:[$("eB1").value.trim(),$("eB2").value.trim(),$("eB3").value.trim()],src:$("eSrc").value.trim()};
+  const eCh=+$("eCh").value,eTp=$("eSec").value,eT=tpsOf(eCh).find(x=>x[0]===eTp),eOld=EID?findQ(EID):null;
+  const v={tp:eTp,sec:chOf(eCh).subs?((eT&&eT[2])||(eOld&&eOld.sec)||secsOf(eCh)[0][0]):GEN,t:$("eType").value,q:$("eQ").value.trim(),ok:$("eOk").value.trim(),bad:[$("eB1").value.trim(),$("eB2").value.trim(),$("eB3").value.trim()],src:$("eSrc").value.trim()};
   if(!v.q||!v.ok||v.bad.some(x=>!x)){$("eErr").textContent="اكتب السؤال والجواب الصحيح والخيارات الخطأ الثلاثة";return}
   if(new Set([v.ok,...v.bad]).size<4){$("eErr").textContent="الخيارات الأربعة لازم تكون مختلفة عن بعض";return}
   if(EID&&EID.startsWith("b"))D.edits[EID]=v;
