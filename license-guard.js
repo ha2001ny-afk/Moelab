@@ -126,9 +126,16 @@
   }
 
   // تُستدعى بعد إنشاء الرخصة المحلية مباشرة: تربطها بالتوقيع وقيمه
+  var tokenWaiters = [];
+  function onToken(cb) { tokenWaiters.push(cb); }
+
   function harden(lic) {
-    if (lastVerified && lic && lastVerified.token === lic.token) applyPayload(lic, lastVerified.payload);
-    else if (lic) delete lic.token;
+    if (lastVerified && lic && lastVerified.token === lic.token) {
+      applyPayload(lic, lastVerified.payload);
+      // بعد حفظ الرخصة الموقّعة: نكمل أي عملية كانت تنتظرها (مثل حفظ التجارب للعمل بدون نت)
+      var w = tokenWaiters; tokenWaiters = [];
+      setTimeout(function () { w.forEach(function (cb) { try { cb(); } catch (e) {} }); }, 800);
+    } else if (lic) delete lic.token;
     return lic;
   }
 
@@ -152,6 +159,7 @@
 
   window.MoeGuard = {
     withToken: withToken,
+    onToken: onToken,
     waitToken: waitToken,
     prepare: prepare,
     checkApi: checkApi,

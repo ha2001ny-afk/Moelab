@@ -1950,7 +1950,12 @@
         let failedFiles = [];
 
         const cache = await caches.open('moelab-v2026-final');
-        if (window.MoeGuard) await MoeGuard.waitToken(15000);
+        if (window.MoeGuard && !(await MoeGuard.waitToken(15000))) {
+          // لم يُدخل كود الاشتراك بعد: نحفظ التجارب تلقائياً بعد التحقق من الكود
+          text.innerText = 'سيتم حفظ التجارب للعمل بدون نت بعد التحقق من كود الاشتراك';
+          MoeGuard.onToken(function () { startAutoSync(); });
+          return;
+        }
 
         for (let i = 0; i < total; i++) {
           const file = files[i];
