@@ -2,6 +2,8 @@
    الرخصة (token) يوقّعها خادم Apps Script بمفتاح خاص، ونتحقق منها هنا بالمفتاح العام نفسه
    المستخدم في license-guard.js. الصفحات الرئيسية والأيقونات والتطبيقات تبقى عامة. */
 
+import EXP_MAP from './exp-map.js';
+
 const PUBLIC_KEY_B64 = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvVxUxIItvLiVC58dDWWvI4IQf6G9mKldhHcRecQPWQ8obDAnENpuY7DyYLi/gOCztCZsCWvhwQymYsjo8jSneUDRl+Fa77evOfms26nnutWTt8GS1h0tAzleH3Pl+Gb/2AAG4mSffJzMunpsKukArHsEwfmCeDCPa5DAdDqKMxylnl0l9RbcbutgIzo61VegdDuhBUwfrmezBHaJS674Y4VN2f5ITXSHdeAPKI0zfnVwJuB5lyCfYVOB0NWJzEG2zC7oRFuxydCO65kygwudrqOat7kK6H1MrLgjQYnZBKCBchOlc09rd060BcdIUNXkcG8WRHLGLdlNR+vSBWhRBwIDAQAB';
 
 // صفحات عامة (بدون .html): المنصات وصفحات الدخول والتحويل
@@ -59,6 +61,32 @@ export async function verifyToken(token, now = Date.now()) {
   }
 }
 
+// نفس منطق صلاحيات المنصة (isSubjectAllowed / isChapterAllowed في portal.html)
+function subjOf(ch) {
+  return ch.startsWith('m3_bio') ? 'm3_biology' : ch.startsWith('m3_phy') ? 'm3_physics' : ch.startsWith('m3_chem') ? 'm3_chemistry'
+    : ch.startsWith('phy') ? 'physics' : ch.startsWith('chem') ? 'chemistry' : 'biology';
+}
+function subjectAllowed(perms, subj) {
+  if (subj === 'm3_biology') return perms.includes('m3_biology') || perms.some((p) => p.startsWith('m3_bio_ch'));
+  if (subj === 'm3_physics') return perms.includes('m3_physics') || perms.some((p) => p.startsWith('m3_phy_ch'));
+  if (subj === 'm3_chemistry') return perms.includes('m3_chemistry') || perms.some((p) => p.startsWith('m3_chem_ch'));
+  if (subj === 'physics' && (perms.includes('physics') || perms.includes('فيزياء') || perms.includes('ch1') || perms.includes('ch2'))) return true;
+  if (subj === 'biology' && (perms.includes('biology') || perms.includes('احياء') || perms.includes('أحياء') || perms.includes('bio'))) return true;
+  if (subj === 'chemistry' && (perms.includes('chemistry') || perms.includes('كيمياء') || perms.includes('chem'))) return true;
+  if (subj === 'physics' && perms.some((p) => p.startsWith('phy_'))) return true;
+  if (subj === 'biology' && perms.some((p) => p.startsWith('bio_'))) return true;
+  if (subj === 'chemistry' && perms.some((p) => p.startsWith('chem_'))) return true;
+  return false;
+}
+export function chapterAllowed(permString, ch) {
+  const perms = String(permString || '').split(',').map((s) => s.trim().toLowerCase());
+  if (perms.includes('all') || perms.includes('*') || perms.includes('admin')) return true;
+  const subj = subjOf(ch);
+  if (!subjectAllowed(perms, subj)) return false;
+  const prefix = { physics: 'phy_', chemistry: 'chem_', biology: 'bio_', m3_biology: 'm3_bio_ch', m3_physics: 'm3_phy_ch', m3_chemistry: 'm3_chem_ch' }[subj];
+  return perms.some((p) => p.startsWith(prefix)) ? perms.includes(ch) : true;
+}
+
 function tokenFrom(request, url) {
   const q = url.searchParams.get('t');
   if (q) return q;
@@ -72,12 +100,12 @@ function withHeaders(res, extra) {
   return r;
 }
 
-function denied() {
+function denied(notIncluded) {
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>للمشتركين فقط</title></head>
 <body style="font-family:Tahoma,Arial,sans-serif;text-align:center;padding:30vh 16px 0;background:#fff;color:#3b1d00">
-<div style="font-size:48px">🔒</div><h2>هذه التجربة متاحة للمشتركين فقط</h2>
-<p>افتح التجربة من داخل المنصة بعد إدخال كود الاشتراك.</p>
+<div style="font-size:48px">🔒</div><h2>${notIncluded ? 'هذه التجربة غير مشمولة باشتراكك' : 'هذه التجربة متاحة للمشتركين فقط'}</h2>
+<p>${notIncluded ? 'للاشتراك بهذه المادة تواصل مع إدارة المنصة.' : 'افتح التجربة من داخل المنصة بعد إدخال كود الاشتراك.'}</p>
 <a href="portal.html" target="_top" style="color:#EE6200;font-weight:bold">الذهاب إلى المنصة</a></body></html>`;
   return new Response(html, {
     status: 403,
@@ -102,7 +130,11 @@ export async function onRequest(ctx) {
   if (isPublic) return withHeaders(await ctx.next(), {});
 
   const payload = await verifyToken(tokenFrom(request, url));
-  if (!payload) return denied();
+  if (!payload) return denied(false);
+
+  // كل مشترك يحصل على محاكيات المواد/الفصول المشمولة باشتراكه فقط
+  const chapters = EXP_MAP[name.toLowerCase()];
+  if (chapters && !chapters.some((ch) => chapterAllowed(payload.p, ch))) return denied(true);
 
   // لا تُخزَّن صفحات التجارب في ذاكرة Cloudflare المشتركة، فقط في جهاز المشترك
   return withHeaders(await ctx.next(), { 'Cache-Control': 'private, no-cache' });
