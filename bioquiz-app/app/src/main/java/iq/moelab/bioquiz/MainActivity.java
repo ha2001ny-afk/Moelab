@@ -53,6 +53,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);          // حفظ الكود والرخصة
         s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
@@ -119,7 +121,10 @@ public class MainActivity extends Activity {
     private boolean openOutside(String url) {
         Uri u = Uri.parse(url);
         String host = u.getHost();
-        if (url.startsWith("about:") || url.startsWith("data:") || url.startsWith("javascript:")) return false;
+        if (url.startsWith("about:")) return false;
+        // روابط javascript: و data: تُمنع من التنقل داخل التطبيق
+        if (url.startsWith("javascript:") || url.startsWith("data:") || url.startsWith("file:") || url.startsWith("content:")) return true;
+        if (!"https".equalsIgnoreCase(u.getScheme()) && host != null && host.equalsIgnoreCase(SITE_HOST)) return true;
         if (host != null && host.equalsIgnoreCase(SITE_HOST)) return false;
         try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
         return true;
