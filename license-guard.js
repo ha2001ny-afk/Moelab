@@ -132,7 +132,27 @@
     return lic;
   }
 
+  // التوقيع المحفوظ يُرفق مع طلب ملفات التجارب، حتى تعطيها البوابة للمشترك فقط
+  function token() {
+    try { var l = JSON.parse(lsGet(LIC) || 'null'); return (l && l.token) || ''; } catch (e) { return ''; }
+  }
+  function withToken(url) {
+    var t = token();
+    return t ? url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + encodeURIComponent(t) : url;
+  }
+  function waitToken(ms) {
+    return new Promise(function (resolve) {
+      var t0 = Date.now();
+      (function poll() {
+        var t = token();
+        if (t || Date.now() - t0 > ms) resolve(t); else setTimeout(poll, 300);
+      })();
+    });
+  }
+
   window.MoeGuard = {
+    withToken: withToken,
+    waitToken: waitToken,
     prepare: prepare,
     checkApi: checkApi,
     harden: harden,

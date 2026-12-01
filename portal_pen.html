@@ -1654,7 +1654,7 @@
       const viewer = document.getElementById('viewerScreen');
       viewer.style.zIndex = "999999";
       viewer.style.display = 'flex';
-      document.getElementById('expFrame').src = './' + fileName;
+      document.getElementById('expFrame').src = window.MoeGuard ? MoeGuard.withToken('./' + fileName) : './' + fileName;
     }
 
     /* ---------- الكتابة والتأشير: تُحقن داخل المحاكاة نفسها حتى تبقى ظاهرة بملء الشاشة ---------- */
@@ -1908,7 +1908,7 @@
           <div id="downloadProgressBar" style="width:0%; height:100%; background:#3b82f6; transition:width 0.2s;"></div>
         </div>
         <span id="downloadPercent" style="font-size:13px; font-weight:bold;">0%</span>
-        <button onclick="startAutoSync()" style="background:#2563eb; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; cursor:pointer;">إعادة الفحص</button>
+        <button onclick="startAutoSync(true)" style="background:#2563eb; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; cursor:pointer;">إعادة الفحص</button>
       </div>
     </div>
   </div>
@@ -1919,7 +1919,7 @@
         .then(reg => reg.update());
     }
 
-    async function startAutoSync() {
+    async function startAutoSync(force) {
       const icon = document.getElementById('downloadStatusIcon');
       const text = document.getElementById('downloadStatusText');
       const errBox = document.getElementById('downloadErrors');
@@ -1950,16 +1950,20 @@
         let failedFiles = [];
 
         const cache = await caches.open('moelab-v2026-final');
+        if (window.MoeGuard) await MoeGuard.waitToken(15000);
 
         for (let i = 0; i < total; i++) {
           const file = files[i];
           try {
-            const res = await fetch(file, { cache: 'reload' });
+            if (!force && await cache.match(file, { ignoreSearch: true })) { cachedCount++; }
+            else {
+            const res = await fetch(window.MoeGuard ? MoeGuard.withToken(file) : file, { cache: 'reload' });
             if (res.ok) {
               await cache.put(file, res);
               cachedCount++;
             } else {
               failedFiles.push(file.replace('./', ''));
+            }
             }
           } catch (e) {
             failedFiles.push(file.replace('./', ''));

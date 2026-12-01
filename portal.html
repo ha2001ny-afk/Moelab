@@ -2845,7 +2845,7 @@
       const viewer = document.getElementById('viewerScreen');
       viewer.style.zIndex = "999999";
       viewer.style.display = 'flex';
-      document.getElementById('expFrame').src = './' + fileName;
+      document.getElementById('expFrame').src = window.MoeGuard ? MoeGuard.withToken('./' + fileName) : './' + fileName;
     }
 
     function closeExp() {
@@ -2912,7 +2912,7 @@
           <div id="downloadProgressBar" style="width:0%; height:100%; background:#ffffff; transition:width 0.2s;"></div>
         </div>
         <span id="downloadPercent" style="font-size:13px; font-weight:bold;">0%</span>
-        <button onclick="startAutoSync()" style="background:#EE6200; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; cursor:pointer;">إعادة الفحص</button>
+        <button onclick="startAutoSync(true)" style="background:#EE6200; color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:12px; cursor:pointer;">إعادة الفحص</button>
       </div>
     </div>
   </div>
@@ -2923,7 +2923,7 @@
         .then(reg => reg.update());
     }
 
-    async function startAutoSync() {
+    async function startAutoSync(force) {
       const icon = document.getElementById('downloadStatusIcon');
       const text = document.getElementById('downloadStatusText');
       const errBox = document.getElementById('downloadErrors');
@@ -2954,15 +2954,18 @@
         let failedFiles = [];
 
         const cache = await caches.open('moelab-v2026-final');
+        if (window.MoeGuard) await MoeGuard.waitToken(15000);
 
         for (let i = 0; i < total; i++) {
           const file = files[i];
           try {
             const ac = new AbortController();
             const tm = setTimeout(() => ac.abort(), 20000);
-            let res;
-            try { res = await fetch(file, { cache: 'reload', signal: ac.signal }); } finally { clearTimeout(tm); }
-            if (res.ok) {
+            let res, skipped = false;
+            if (!force && await cache.match(file, { ignoreSearch: true })) { clearTimeout(tm); cachedCount++; skipped = true; }
+            else { try { res = await fetch(window.MoeGuard ? MoeGuard.withToken(file) : file, { cache: 'reload', signal: ac.signal }); } finally { clearTimeout(tm); } }
+            if (skipped) {
+            } else if (res.ok) {
               await cache.put(file, res);
               cachedCount++;
             } else {
