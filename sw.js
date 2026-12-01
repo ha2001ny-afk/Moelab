@@ -70,8 +70,9 @@ async function networkFirst(req) {
     .then((res) => {
       // رابط بدون / بالنهاية (مثل /bio-quiz): المتصفح يرفض صفحة جاية من تحويل، فنرجّع أمر التحويل نفسه
       if (res && res.redirected) return Response.redirect(res.url, 301);
-      if (res && res.ok) cache.put(key, res.clone());
-      return res;
+      if (res && res.ok) { cache.put(key, res.clone()); return res; }
+      // خطأ من الخادم (مثلاً انتهاء الرخصة أو ضغط مؤقت): نعرض النسخة المحفوظة إن وجدت
+      return cache.match(key, { ignoreSearch: true }).then((c) => c || res);
     });
   netPromise.catch(() => {});
 
