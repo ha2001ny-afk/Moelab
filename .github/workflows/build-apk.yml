@@ -30,9 +30,25 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Restore signing key from secrets
+        env:
+          KS_B64: ${{ secrets.MOELAB_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::error::أضف MOELAB_KEYSTORE_B64 في Settings > Secrets and variables > Actions"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/moelab.jks"
+          echo "MOELAB_KEYSTORE=$RUNNER_TEMP/moelab.jks" >> "$GITHUB_ENV"
+
       - name: Build APK
         working-directory: android-app
+        env:
+          MOELAB_KEYSTORE_PASSWORD: ${{ secrets.MOELAB_KEYSTORE_PASSWORD }}
+          MOELAB_KEY_PASSWORD: ${{ secrets.MOELAB_KEY_PASSWORD }}
+          MOELAB_KEY_ALIAS: ${{ secrets.MOELAB_KEY_ALIAS }}
         run: gradle --no-daemon assembleRelease
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/moelab.jks"
 
       - name: Publish APK to the site
         run: |

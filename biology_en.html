@@ -1179,10 +1179,10 @@
     <iframe id="expFrame" src="" allowfullscreen allow="fullscreen"></iframe>
   </div>
 
+  <script src="license-guard.js"></script>
   <script>
-    const SHEET_BASE_URL = "https://docs.google.com/spreadsheets/d/1iYfqiK-IKHPhLClPO_P3GMQBSprkemJ10QKB6W4_TwA/gviz/tq";
     const OFFLINE_GRACE_DAYS = 30;
-    // بعد نشر Google Apps Script ضع رابطه هنا. ما دام فارغاً تبقى المنصة تقرأ من الشيت بالطريقة القديمة.
+    // التحقق من الاشتراك يتم عبر Google Apps Script فقط (الخادم يوقّع الرخصة، وlicense-guard.js يتحقق منها)
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx1tNTorBhGtfvleAdpXxoA4JtGs7p1JYqfg8Z6c0-Z393XYkQbj0MqjgYam7cZBX5DCQ/exec";
 
     let rawPermissions = "";
@@ -1227,7 +1227,7 @@
         const lic = JSON.parse(stored);
         const now = Date.now();
 
-        if (String(lic.key).toUpperCase() === 'ADMIN2026') {
+        if (false) {
           localStorage.removeItem('moe_offline_license');
           return false;
         }
@@ -1333,11 +1333,7 @@
 
       const script = document.createElement('script');
       script.id = 'gvizScriptTag';
-      if (APPS_SCRIPT_URL) {
-        script.src = `${APPS_SCRIPT_URL}?key=${encodeURIComponent(keyToTest.trim())}&callback=${callbackName}&_t=${Date.now()}`;
-      } else {
-        script.src = `${SHEET_BASE_URL}?tqx=responseHandler:${callbackName}&_t=${Date.now()}`;
-      }
+      script.src = `${APPS_SCRIPT_URL}?key=${encodeURIComponent(keyToTest.trim())}&callback=${callbackName}${window.MoeGuard ? '&device=' + MoeGuard.deviceId() + '&v=2' : ''}&_t=${Date.now()}`;
 
       script.onerror = function() {
         if (responded) return;
@@ -1358,66 +1354,9 @@
         return;
       }
 
-      if (!response || !response.table || !response.table.rows) {
-        if (!checkOfflineLicense(keyToTest)) {
-          openKeyModal("Could not read the subscription data.");
-        }
-        return;
+      if (!checkOfflineLicense(keyToTest)) {
+        openKeyModal("تعذر قراءة بيانات الاشتراك.");
       }
-
-      const rows = response.table.rows;
-      const today = new Date();
-      let found = false;
-      let userData = null;
-
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i].c;
-        if (!row) continue;
-
-        const teacherName = row[0]?.v ? String(row[0].v).trim() : "";
-        const teacherKey = row[1]?.v ? String(row[1].v).trim() : "";
-        const expiryCell = row[2];
-        const status = row[3]?.v ? String(row[3].v).trim().toLowerCase() : "";
-        const permissions = row[4]?.v ? String(row[4].v).trim().toLowerCase() : "";
-
-        if (teacherKey.toLowerCase() === keyToTest.trim().toLowerCase()) {
-          found = true;
-          const expiryDate = parseGvizDate(expiryCell);
-
-          if (status !== 'active') {
-            localStorage.removeItem('moe_offline_license');
-            openKeyModal("This subscription has been stopped. Please contact the administrator.");
-            rawPermissions = "";
-            renderPortals();
-            return;
-          }
-
-          if (expiryDate && today > expiryDate) {
-            localStorage.removeItem('moe_offline_license');
-            openKeyModal("Your subscription has ended. Please contact us to renew.");
-            rawPermissions = "";
-            renderPortals();
-            return;
-          }
-
-          userData = {
-            teacher: teacherName,
-            permissions: permissions,
-            officialExpiry: expiryDate ? expiryDate.getTime() : null
-          };
-          break;
-        }
-      }
-
-      if (!found) {
-        localStorage.removeItem('moe_offline_license');
-        openKeyModal("Incorrect subscription code. Please check the code given to you.");
-        rawPermissions = "";
-        renderPortals();
-        return;
-      }
-
-      applyLicense(userData, keyToTest);
     }
 
     function processApiData(res, keyToTest) {
@@ -1427,13 +1366,22 @@
         renderPortals();
         openKeyModal(msg);
       };
+      if (window.MoeGuard && !res.__checked) {
+        MoeGuard.checkApi(res, keyToTest).then(function (ok) {
+          if (ok) { res.__checked = true; processApiData(res, keyToTest); }
+          else if (!checkOfflineLicense(keyToTest)) fail("تعذر التحقق من صحة رد الخادم. حاول مرة أخرى.");
+        });
+        return;
+      }
       if (!res.found) return fail("Incorrect subscription code. Please check the code given to you.");
+      if (res.status === 'device_limit') return fail("Device limit reached for this code. Please contact the administrator.");
       if (res.status !== 'active') return fail("This subscription has been stopped. Please contact the administrator.");
       if (res.expiry && Date.now() > res.expiry) return fail("Your subscription has ended. Please contact us to renew.");
       applyLicense({
         teacher: res.teacher || "",
         permissions: String(res.permissions || "").toLowerCase(),
-        officialExpiry: res.expiry || null
+        officialExpiry: res.expiry || null,
+        token: res.token || null
       }, keyToTest);
     }
 
@@ -1448,8 +1396,10 @@
         lastSeen: nowMs,
         // اشتراك مدى الحياة: لا يحتاج تجديداً بالإنترنت
         offlineExpiry: lifetime ? 4102444800000 : nowMs + (OFFLINE_GRACE_DAYS * 24 * 60 * 60 * 1000),
-        officialExpiry: lifetime ? null : userData.officialExpiry
+        officialExpiry: lifetime ? null : userData.officialExpiry,
+        token: userData.token || undefined
       };
+      if (window.MoeGuard) MoeGuard.harden(offlineLicense);
       localStorage.setItem('moe_offline_license', JSON.stringify(offlineLicense));
 
       currentKey = keyToTest.trim();
@@ -1742,7 +1692,7 @@
     function moeInit() {
       if (__moeInit) return; __moeInit = true;
       const key = getStoredKey();
-      verifySubscription(key);
+      (window.MoeGuard ? MoeGuard.prepare() : Promise.resolve()).then(function () { verifySubscription(key); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moeInit);
     else moeInit();
