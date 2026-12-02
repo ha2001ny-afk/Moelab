@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>نشاط: حساب القدرة الكهربائية</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081429;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;z-index:5;direction:ltr}
+.ib{height:42px;width:42px;border-radius:21px;border:1px solid rgba(160,190,230,.16);background:rgba(8,20,41,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a3b3cc;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s,box-shadow .2s,transform .12s}
+.ib:hover{color:#eaf0fa;border-color:rgba(127,211,255,.4)}
+.ib:active{transform:scale(.94)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{color:#081429;background:#7fd3ff;border-color:#7fd3ff;box-shadow:0 0 18px rgba(127,211,255,.55)}
+#panel.hide{opacity:0;pointer-events:none;transform:translateX(-24px)}
+#panel{transition:opacity .25s,transform .25s;position:fixed;z-index:4;color:#eaf0fa;background:linear-gradient(180deg,rgba(20,34,58,.82),rgba(10,18,34,.82));border:1px solid rgba(160,190,230,.14);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:16px 18px;box-sizing:border-box;overflow:auto;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#panel h1{margin:0 0 4px;font-size:22px;font-weight:800;line-height:1.3}
+#panel h1 span{display:inline-block;background:#1f9d55;color:#fff;font-size:13px;padding:3px 10px;border-radius:12px;margin-left:8px;vertical-align:middle}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.tools b{font-size:12.5px;font-weight:600;color:#cfd8e6;background:rgba(255,255,255,.06);border:1px solid rgba(160,190,230,.18);border-radius:12px;padding:3px 9px}
+.lbl{font-size:13px;color:#7fd3ff;font-weight:700;margin:4px 0 6px}
+.step{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;margin-bottom:8px;border:1px solid transparent;transition:.25s;opacity:.55}
+.step.cur{opacity:1;background:rgba(127,211,255,.08);border-color:rgba(127,211,255,.35)}
+.step.done{opacity:1}
+.num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:rgba(255,255,255,.1);color:#cfd8e6}
+.step.cur .num{background:#7fd3ff;color:#081429}
+.step.done .num{background:#2fbf71;color:#fff}
+.step p{margin:0;font-size:15px;line-height:1.6;color:#dde6f3}
+.act{margin-top:7px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:16px;padding:6px 14px;font:700 14px inherit;font-family:inherit;background:#7fd3ff;color:#081429;cursor:pointer}
+.act:disabled{background:rgba(255,255,255,.1);color:#7d8aa0;cursor:default}
+.rec{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cell{background:#04161d;border:1px solid rgba(127,211,255,.18);border-radius:10px;padding:6px 10px}
+.cell small{display:block;font-size:12px;color:#a3b3cc}
+.cell .v{direction:ltr;text-align:left;font:700 18px ui-monospace,Menlo,Consolas,monospace;color:#7fd3ff;min-height:24px}
+.cell.vv .v{color:#eaf0fa}
+.calc{margin-top:8px;background:rgba(255,210,122,.08);border:1px solid rgba(255,210,122,.35);border-radius:12px;padding:10px 12px;text-align:center}
+.calc .f{font-size:15px;color:#ffd27a;font-weight:700}
+.calc .n{direction:ltr;font:700 19px ui-monospace,Menlo,Consolas,monospace;color:#ffd27a;margin-top:4px}
+.calc .o{font-size:13.5px;color:#8ff0b0;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(8,20,41,.9);color:#eaf0fa;font:500 14px system-ui;padding:9px 16px;border-radius:20px;transition:.3s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:700px){#panel{padding:12px 14px}#panel h1{font-size:18px}.step{padding:7px;margin-bottom:5px}.step p{font-size:13.5px}.tools{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button class="ib" id="bPanel" aria-pressed="true" aria-label="إظهار أو إخفاء الخطوات"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/></svg></button>
+  <button class="ib" id="bZin" aria-label="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></button>
+  <button class="ib" id="bZout" aria-label="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></button>
+  <button class="ib" id="bSound" aria-pressed="true" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button class="ib" id="bReset" aria-label="إعادة النشاط"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+  <button class="ib" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="panel">
+  <h1><span>نشاط</span>حساب القدرة الكهربائية</h1>
+  <div class="tools"><b>مصباح 6V ، 2.5W</b><b>بطارية 6V</b><b>فولطميتر</b><b>أميتر</b><b>مفتاح</b><b>أسلاك توصيل</b></div>
+  <div class="lbl">الخطوات</div>
+  <div class="step" id="s1"><div class="num">1</div><div><p>نربط الأجهزة في الدائرة الكهربائية كما في الشكل (2): الأميتر على التوالي، والفولطميتر على التوازي مع المصباح.</p><button class="act" id="aWire">اربط الدائرة</button></div></div>
+  <div class="step" id="s2"><div class="num">2</div><div><p>نغلق المفتاح، ثم ننقر على الأميتر لنسجل قراءته (التيار)، وعلى الفولطميتر لنسجل قراءته (فرق الجهد على طرفي المصباح).</p>
+    <div class="rec"><div class="cell"><small>قراءة الأميتر I</small><div class="v" id="rI">—</div></div><div class="cell vv"><small>قراءة الفولطميتر V</small><div class="v" id="rV">—</div></div></div></div></div>
+  <div class="step" id="s3"><div class="num">3</div><div><p>نحسب القدرة المستثمرة في المصباح:</p>
+    <div class="calc"><div class="f">القدرة = التيار × فرق الجهد</div><div class="n" id="rP">P = I × V</div><div class="o" id="rO"></div></div></div></div>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{const C=CanvasRenderingContext2D.prototype,z=v=>v>0?v:0;
+const a=C.arc;C.arc=function(x,y,r,s,e,cc){return a.call(this,x,y,z(r),s,e,cc);};
+const el=C.ellipse;C.ellipse=function(x,y,rx,ry,ro,s,e,cc){return el.call(this,x,y,z(rx),z(ry),ro,s,e,cc);};
+const rg=C.createRadialGradient;C.createRadialGradient=function(x0,y0,r0,x1,y1,r1){return rg.call(this,x0,y0,z(r0),x1,y1,z(r1));};
+if(C.roundRect){const rr=C.roundRect;C.roundRect=function(x,y,w,h,r){return rr.call(this,x,y,w,h,typeof r==='number'?z(r):r);};}})();
+(()=>{
+'use strict';
+/* Book p.97 activity: lamp rated 6 V / 2.5 W, battery 6 V, ammeter in series, voltmeter across the lamp, switch.
+   Hot filament resistance R = V²/P = 14.4 Ω; the battery has a small internal resistance (0.1 Ω), so the
+   meters read about 0.41 A and 5.96 V and P = I·V ≈ 2.47 W ≈ 2.5 W.                                      */
+const EMF=6.0,RINT=0.1,RHOT=6*6/2.5,RCOLD=RHOT*0.55,RAM=0.05;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,K=1,OX=0,OY=0;           // circuit local units → screen
+const cam={k:1,tx:0,ty:0};
+const st={swA:-0.8,panel:true,sound:true,time:0,dt:0.016,wire:0,wiring:false,closed:false,heat:0,I:0,V:0,aN:0,vN:0,aW:0,vW:0,recI:null,recV:null};
+const FONT="system-ui,'Segoe UI',Tahoma,sans-serif",MONO="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* ---------- circuit geometry (local units, 640 × 470) as in Fig. 2 ---------- */
+const CW=640,CH=490;
+const N={tl:[110,70],tr:[540,70],ml:[110,250],mr:[540,250],vl:[220,250],vr:[440,250],bl:[220,385],br:[440,385]};
+const COMP={batt:[270,70],sw:[420,70],amm:[110,160],lamp:[330,250],volt:[330,385]};
+// wires in the order they are connected (step 1)
+const WIRES=[[COMP.batt,N.tl],[N.tl,COMP.amm],[COMP.amm,N.ml],[N.ml,COMP.lamp],[COMP.lamp,N.mr],[N.mr,N.tr],[N.tr,COMP.sw],[COMP.sw,COMP.batt],
+  [N.vl,N.bl],[N.bl,COMP.volt],[COMP.volt,N.br],[N.br,N.vr]];
+const segLen=w=>Math.hypot(w[1][0]-w[0][0],w[1][1]-w[0][1]),TOT=WIRES.reduce((a,w)=>a+segLen(w),0);
+// conventional current path round the main loop: + of the battery (left) → ammeter → lamp → switch → − of the battery
+const LOOP=[[250,70],N.tl,N.ml,N.mr,N.tr,[290,70]];
+function polyLen(p){let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L;}
+function pointAt(p,d){for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(d<=l){const t=d/l;return [p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t];}d-=l;}return p[p.length-1];}
+const LL=polyLen(LOOP);
+/* ---------- layout ---------- */
+const panel=document.getElementById('panel');
+let portrait=false;
+function layout(){
+  W=Math.max(innerWidth,360);H=Math.max(innerHeight,360);dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  portrait=W<760||H>W*1.05;
+  let ax,ay,aw,ah;
+  panel.classList.toggle('hide',!st.panel);
+  if(!st.panel){const keep=panel.style.cssText;ax=10;ay=60;aw=W-20;ah=H-70;}
+  else if(!portrait){const pw=Math.min(400,W*0.34);panel.style.cssText=`left:16px;top:68px;width:${pw}px;max-height:${H-84}px`;ax=pw+32;ay=60;aw=W-ax-16;ah=H-76;}
+  else{const ph=Math.min(H*0.42,400);panel.style.cssText=`left:10px;right:10px;bottom:10px;max-height:${ph}px`;ax=8;ay=62;aw=W-16;ah=H-62-ph-18;}
+  K=Math.min(aw/CW,ah/CH);OX=ax+(aw-CW*K)/2;OY=ay+(ah-CH*K)/2;
+  cam.k=1;cam.tx=0;cam.ty=0;
+}
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function txt(s,x,y,size,col,weight,align,font){ctx.font=`${weight||600} ${size}px ${font||FONT}`;ctx.fillStyle=col;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+function wires(){
+  let left=st.wire*TOT;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const pass of [0,1,2])for(const w of WIRES){/* draw each pass over every (partial) segment */}
+  const segs=[];for(const w of WIRES){const l=segLen(w);if(left<=0)break;const t=Math.min(1,left/l);segs.push([w[0],[w[0][0]+(w[1][0]-w[0][0])*t,w[0][1]+(w[1][1]-w[0][1])*t]]);left-=l;}
+  const stroke=(col,lw,off)=>{ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();for(const [a,b] of segs){ctx.moveTo(a[0]+off,a[1]+off);ctx.lineTo(b[0]+off,b[1]+off);}ctx.stroke();};
+  stroke('rgba(0,0,0,0.35)',11,3);stroke('#b8231c',8,0);stroke('rgba(255,140,120,0.55)',2,-1.6);
+  // solder dots at the junctions of the voltmeter branch
+  if(st.wire>=1)for(const p of [N.vl,N.vr]){ctx.fillStyle='#d9e2ee';ctx.beginPath();ctx.arc(p[0],p[1],5.5,0,7);ctx.fill();}
+  // tip of the wire being laid
+  if(st.wiring&&segs.length){const t=segs[segs.length-1][1];ctx.fillStyle='#ffd27a';ctx.shadowColor='#ffd27a';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(t[0],t[1],6,0,7);ctx.fill();ctx.shadowBlur=0;}
+  // moving charges (conventional current)
+  if(st.closed&&st.wire>=1){const step=24;st.phase=((st.phase||0)+st.I*110*st.dt)%step;ctx.fillStyle='#ffd27a';ctx.shadowColor='#ffd27a';ctx.shadowBlur=8;
+    for(let d=st.phase;d<LL;d+=step){const q=pointAt(LOOP,d);ctx.beginPath();ctx.arc(q[0],q[1],2.8,0,7);ctx.fill();}ctx.shadowBlur=0;}
+}
+function battery(){
+  const [cx,cy]=COMP.batt,w=96,h=50;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=14;ctx.shadowOffsetY=5;
+  let gr=ctx.createLinearGradient(0,cy-h/2,0,cy+h/2);gr.addColorStop(0,'#3a3f48');gr.addColorStop(0.5,'#1d2027');gr.addColorStop(1,'#0e1014');ctx.fillStyle=gr;rr(cx-w/2,cy-h/2,w,h,6);ctx.fill();ctx.restore();
+  ctx.fillStyle='#f1c232';ctx.fillRect(cx-w/2,cy+h*0.14,w,h*0.13);
+  for(const [dx,col,sg] of [[-w*0.33,'#d33','+'],[w*0.33,'#222','−']]){gr=ctx.createLinearGradient(cx+dx-6,0,cx+dx+6,0);gr.addColorStop(0,'#777');gr.addColorStop(0.5,'#eee');gr.addColorStop(1,'#666');
+    ctx.fillStyle=gr;ctx.fillRect(cx+dx-6,cy-h/2-9,12,10);ctx.fillStyle=col;ctx.beginPath();ctx.arc(cx+dx,cy-h/2-9,6,Math.PI,0);ctx.fill();
+    ctx.save();ctx.direction='ltr';txt(sg,cx+dx,cy-h/2+10,14,sg==='+'?'#ff7a6e':'#cfd6df',800);ctx.restore();}
+  ctx.save();ctx.direction='ltr';txt('6 V',cx,cy-2,16,'#eaf0fa',800,'center',MONO);ctx.restore();
+  txt('بطارية',cx,cy-h/2-26,14,'#a3b3cc',600);
+}
+function knifeSwitch(){
+  const [cx,cy]=COMP.sw,len=64;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=10;ctx.shadowOffsetY=4;ctx.fillStyle='#3d2a1a';rr(cx-len/2-14,cy-14,len+28,28,6);ctx.fill();ctx.restore();
+  let gr=ctx.createLinearGradient(0,cy-12,0,cy+12);gr.addColorStop(0,'#8a5a32');gr.addColorStop(1,'#5a3a22');ctx.fillStyle=gr;rr(cx-len/2-12,cy-12,len+24,24,5);ctx.fill();
+  for(const x of [cx-len/2,cx+len/2]){ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(x,cy,5.5,0,7);ctx.fill();}
+  // blade hinged at the right contact (towards the battery's − side it closes on the left contact)
+  st.swA+=((st.closed?0:-0.8)-(st.swA||0))*Math.min(1,st.dt*14);const a=st.swA||0,bx=cx+len/2-Math.cos(a)*len,by=cy+Math.sin(a)*len;
+  ctx.strokeStyle='#d9e2ee';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cx+len/2,cy);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.fillStyle='#111';ctx.beginPath();ctx.arc(bx-Math.cos(a)*7,by+Math.sin(a)*7,7,0,7);ctx.fill();
+  txt('مفتاح',cx,cy+34,14,'#a3b3cc',600);
+}
+function lamp(){
+  const [x,y]=COMP.lamp,P=st.I*st.V,b=clamp(P/2.5,0,1.15);
+  if(b>0.02){const R=60+150*b,gr=ctx.createRadialGradient(x,y-12,0,x,y-12,R);gr.addColorStop(0,`rgba(255,226,150,${0.5*b})`);gr.addColorStop(0.4,`rgba(255,200,110,${0.18*b})`);gr.addColorStop(1,'rgba(255,190,100,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y-12,R,0,7);ctx.fill();}
+  // small lamp holder lying on the wire, bulb standing up
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=8;ctx.fillStyle='#2a2f38';rr(x-34,y-7,68,18,5);ctx.fill();ctx.restore();
+  for(const dx of [-26,26]){ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(x+dx,y+2,4.5,0,7);ctx.fill();}
+  let gr=ctx.createLinearGradient(x-11,0,x+11,0);gr.addColorStop(0,'#7d6a3e');gr.addColorStop(0.5,'#e8d59a');gr.addColorStop(1,'#6e5c33');ctx.fillStyle=gr;ctx.fillRect(x-11,y-22,22,16);
+  const by=y-48,br=25;const bulb=new Path2D();bulb.moveTo(x-10,y-22);bulb.bezierCurveTo(x-10,y-30,x-br,by+br*0.5,x-br,by);bulb.arc(x,by,br,Math.PI,0);bulb.bezierCurveTo(x+br,by+br*0.5,x+10,y-30,x+10,y-22);bulb.closePath();
+  gr=ctx.createRadialGradient(x-8,by-8,2,x,by,br*1.2);
+  if(b>0.02){gr.addColorStop(0,`rgba(255,250,225,${0.35+0.6*b})`);gr.addColorStop(1,`rgba(255,205,120,${0.15+0.3*b})`);}else{gr.addColorStop(0,'rgba(255,255,255,0.22)');gr.addColorStop(1,'rgba(200,220,240,0.08)');}
+  ctx.fillStyle=gr;ctx.fill(bulb);ctx.strokeStyle='rgba(230,240,255,0.55)';ctx.lineWidth=1.2;ctx.stroke(bulb);
+  ctx.strokeStyle='rgba(200,210,220,0.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-4,y-22);ctx.lineTo(x-7,by+3);ctx.moveTo(x+4,y-22);ctx.lineTo(x+7,by+3);ctx.stroke();
+  ctx.strokeStyle=b>0.02?`rgb(255,${Math.round(120+130*Math.min(1,b))},${Math.round(40+180*Math.min(1,b))})`:'#6b5a40';ctx.lineWidth=1.6;if(b>0.02){ctx.shadowColor='#fff0c0';ctx.shadowBlur=12*b;}
+  ctx.beginPath();for(let i=0;i<=7;i++){const xx=x-7+14*i/7,yy=by+3+(i%2?-3:3);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(255,255,255,0.5)';ctx.beginPath();ctx.ellipse(x-11,by-10,3.5,7,0.5,0,7);ctx.fill();
+  txt('مصباح',x-70,y-22,14,'#a3b3cc',600);
+  ctx.save();ctx.direction='ltr';txt('6V  2.5W',x,by-br-14,13,'#ffd27a',800,'center',MONO);ctx.restore();
+}
+/* analog meter: needle angle follows the reading with real meter damping */
+function meter(cx,cy,kind,needle,max,major,unit,hot){
+  const w=128,h=104;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.55)';ctx.shadowBlur=16;ctx.shadowOffsetY=6;
+  let gr=ctx.createLinearGradient(0,cy-h/2,0,cy+h/2);gr.addColorStop(0,'#3b4659');gr.addColorStop(1,'#151b25');ctx.fillStyle=gr;rr(cx-w/2,cy-h/2,w,h,12);ctx.fill();ctx.restore();
+  if(hot){ctx.strokeStyle=`rgba(127,211,255,${0.45+0.35*Math.sin(st.time*5)})`;ctx.lineWidth=2.5;rr(cx-w/2-3,cy-h/2-3,w+6,h+6,14);ctx.stroke();}
+  // dial face
+  const fx=cx-w/2+8,fy=cy-h/2+8,fw=w-16,fh=h*0.62;ctx.fillStyle='#f3efe4';rr(fx,fy,fw,fh,6);ctx.fill();
+  const px=cx,py=fy+fh-5,R=fh-12,a0=Math.PI*1.12,a1=Math.PI*1.88;
+  ctx.strokeStyle='#222';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(px,py,R,a0,a1);ctx.stroke();
+  const n=major*5;
+  ctx.save();ctx.direction='ltr';
+  for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,big=i%5===0,r1=R-(big?8:4.5);ctx.lineWidth=big?1.4:0.8;ctx.beginPath();ctx.moveTo(px+Math.cos(a)*R,py+Math.sin(a)*R);ctx.lineTo(px+Math.cos(a)*r1,py+Math.sin(a)*r1);ctx.stroke();
+    if(big){const v=max*i/n,lab=max<2?(v===0?'0':v===1?'1':v.toFixed(1).slice(1)):v.toFixed(0);txt(lab,px+Math.cos(a)*(R-16),py+Math.sin(a)*(R-16),8,'#333',700,'center',MONO);}}
+  txt(kind,px,py-R*0.42,13,'#1a1a1a',800,'center',FONT);
+  ctx.restore();
+  const a=a0+(a1-a0)*clamp(needle/max,-0.02,1.04);
+  ctx.strokeStyle='#c22';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(a)*(R-2),py+Math.sin(a)*(R-2));ctx.stroke();
+  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(px,py,3.5,0,7);ctx.fill();
+  // glass
+  gr=ctx.createLinearGradient(fx,fy,fx+fw,fy+fh);gr.addColorStop(0,'rgba(255,255,255,0.35)');gr.addColorStop(0.4,'rgba(255,255,255,0)');ctx.fillStyle=gr;rr(fx,fy,fw,fh,6);ctx.fill();
+  // terminals
+  const ty=cy+h/2-16;for(const [dx,col,sg] of [[-34,'#d33','+'],[34,'#222','−']]){gr=ctx.createRadialGradient(cx+dx-2,ty-2,1,cx+dx,ty,8);gr.addColorStop(0,col==='#d33'?'#ff8a8a':'#777');gr.addColorStop(1,col);ctx.fillStyle=gr;ctx.beginPath();ctx.arc(cx+dx,ty,7.5,0,7);ctx.fill();
+    ctx.save();ctx.direction='ltr';txt(sg,cx+dx+(dx<0?-16:16),ty,13,sg==='+'?'#ff7a6e':'#cfd6df',800);ctx.restore();}
+  ctx.save();ctx.direction='ltr';txt(unit,cx,ty,11,'#a3b3cc',700,'center',MONO);ctx.restore();
+}
+function pulse(x,y,col){const t=(st.time%1.6)/1.6;for(const o of [0,0.5]){const tt=(t+o)%1;ctx.strokeStyle=`rgba(${col||'127,211,255'},${0.7*(1-tt)})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,16+tt*40,0,7);ctx.stroke();}}
+function render(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const gr=ctx.createRadialGradient(W*0.6,H*0.4,10,W*0.6,H*0.45,Math.max(W,H)*0.9);gr.addColorStop(0,'#1d3d6e');gr.addColorStop(0.45,'#10264a');gr.addColorStop(1,'#060f20');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  ctx.setTransform(dpr*cam.k*K,0,0,dpr*cam.k*K,dpr*(cam.tx+cam.k*OX),dpr*(cam.ty+cam.k*OY));
+  // board
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.45)';ctx.shadowBlur=24;ctx.shadowOffsetY=8;const g2=ctx.createLinearGradient(0,0,0,CH);g2.addColorStop(0,'rgba(20,34,58,0.85)');g2.addColorStop(1,'rgba(10,18,34,0.85)');ctx.fillStyle=g2;rr(0,0,CW,CH,18);ctx.fill();ctx.restore();
+  wires();
+  battery();knifeSwitch();lamp();
+  meter(COMP.amm[0],COMP.amm[1],'A',st.aN,1,5,'0–1 A',stepNow()===2&&st.closed&&st.recI==null);
+  txt('أميتر',COMP.amm[0],COMP.amm[1]-70,14,'#a3b3cc',600);
+  meter(COMP.volt[0],COMP.volt[1],'V',st.vN,10,5,'0–10 V',stepNow()===2&&st.closed&&st.recV==null);
+  txt('فولطميتر',COMP.volt[0],COMP.volt[1]+70,14,'#a3b3cc',600);
+  // guidance
+  if(stepNow()===2){if(!st.closed)pulse(COMP.sw[0],COMP.sw[1]);else if(st.settled&&st.recI==null)pulse(COMP.amm[0],COMP.amm[1]);else if(st.settled&&st.recV==null)pulse(COMP.volt[0],COMP.volt[1]);}
+}
+/* ---------- steps ---------- */
+const $=id=>document.getElementById(id);
+function stepNow(){return st.wire<1?1:(st.recI==null||st.recV==null)?2:3;}
+function updPanel(){
+  const s=stepNow();['s1','s2','s3'].forEach((id,i)=>{const e=$(id);e.classList.toggle('cur',i+1===s);e.classList.toggle('done',i+1<s);});
+  $('aWire').disabled=st.wire>0;$('aWire').textContent=st.wire>=1?'تم الربط ✓':st.wiring?'جارٍ الربط…':'اربط الدائرة';
+  $('rI').textContent=st.recI==null?'—':st.recI.toFixed(2)+' A';$('rV').textContent=st.recV==null?'—':st.recV.toFixed(2)+' V';
+  if(st.recI!=null&&st.recV!=null){const P=st.recI*st.recV;$('rP').textContent=`P = ${st.recI.toFixed(2)} × ${st.recV.toFixed(2)} = ${P.toFixed(2)} W`;$('rO').textContent=`≈ 2.5 W وهي القدرة المكتوبة على المصباح`;}
+  else{$('rP').textContent='P = I × V';$('rO').textContent='';}
+}
+/* ---------- physics ---------- */
+function step(dt){
+  if(st.wiring){st.wire=Math.min(1,st.wire+dt/3.2);if(st.wire>=1){st.wiring=false;click(1500);}}
+  const on=st.closed&&st.wire>=1;
+  st.heat+=((on?1:0)-st.heat)*(1-Math.exp(-dt/(on?0.08:0.15)));          // tungsten filament warms in ~0.1 s
+  const RL=RCOLD+(RHOT-RCOLD)*st.heat;
+  st.I=on?EMF/(RINT+RAM+RL):0;st.V=st.I*RL;
+  // moving-coil meters: damped second-order needles
+  for(const [k,w,val] of [['aN','aW',st.I],['vN','vW',st.V]]){st[w]+=((val-st[k])*90-st[w]*14)*dt;st[k]+=st[w]*dt;}
+  st.settled=on&&Math.abs(st.aW)<0.02&&Math.abs(st.aN-st.I)<0.01;
+}
+/* ---------- audio ---------- */
+let AC=null,master=null;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=st.sound?1:0;master.connect(AC.destination);}catch(e){AC=null;}}
+function click(fq){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.04),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.004));
+  const s=AC.createBufferSource();s.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq||2200;bp.Q.value=2;const g=AC.createGain();g.gain.value=0.35;s.connect(bp);bp.connect(g);g.connect(master);s.start(t);}
+/* ---------- input ---------- */
+const toast=$('toast');
+function showToast(t){toast.textContent=t;toast.classList.add('on');clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.classList.remove('on'),2000);}
+function toLocal(x,y){return [((x-cam.tx)/cam.k-OX)/K,((y-cam.ty)/cam.k-OY)/K];}
+function hit(x,y){const [lx,ly]=toLocal(x,y);
+  if(Math.abs(lx-COMP.sw[0])<60&&Math.abs(ly-COMP.sw[1])<40)return 'sw';
+  if(Math.abs(lx-COMP.amm[0])<70&&Math.abs(ly-COMP.amm[1])<58)return 'amm';
+  if(Math.abs(lx-COMP.volt[0])<70&&Math.abs(ly-COMP.volt[1])<58)return 'volt';
+  if(Math.hypot(lx-COMP.lamp[0],ly-(COMP.lamp[1]-40))<36)return 'sw';
+  return null;}
+function act(h){
+  if(h==='sw'){if(st.wire<1){showToast('اربط الدائرة أولاً');return;}st.closed=!st.closed;click(st.closed?2400:1600);}
+  else if(h==='amm'||h==='volt'){
+    if(st.wire<1){showToast('اربط الدائرة أولاً');return;}
+    if(!st.closed){showToast('أغلق المفتاح أولاً');return;}
+    if(!st.settled){showToast('انتظر حتى يستقر المؤشر');return;}
+    if(h==='amm')st.recI=Math.round(st.I*100)/100;else st.recV=Math.round(st.V*100)/100;click(3000);}
+  updPanel();
+}
+function clampCam(){cam.k=clamp(cam.k,1,5);cam.tx=Math.min(0,Math.max(W*(1-cam.k),cam.tx));cam.ty=Math.min(0,Math.max(H*(1-cam.k),cam.ty));}
+function zoomAt(k,px,py){const k0=cam.k;k=clamp(k,1,5);cam.tx=px-(px-cam.tx)*k/k0;cam.ty=py-(py-cam.ty)*k/k0;cam.k=k;clampCam();}
+const ptrs=new Map();let pinch=null,pan=null,lastTap=0;
+cv.addEventListener('pointerdown',e=>{
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k,tx:cam.tx,ty:cam.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};pan=null;return;}
+  const h=hit(e.clientX,e.clientY);if(h){act(h);return;}
+  pan={x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty,t:performance.now()};
+});
+cv.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)){cv.style.cursor=hit(e.clientX,e.clientY)?'pointer':(cam.k>1?'grab':'default');return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,k=clamp(pinch.k*d/pinch.d,1,5);
+    cam.tx=cx-(pinch.cx-pinch.tx)*k/pinch.k;cam.ty=cy-(pinch.cy-pinch.ty)*k/pinch.k;cam.k=k;clampCam();return;}
+  if(pan){cam.tx=pan.tx+e.clientX-pan.x;cam.ty=pan.ty+e.clientY-pan.y;clampCam();}
+});
+function up(e){
+  if(pan&&ptrs.size===1){const now=performance.now(),mv=Math.hypot(e.clientX-pan.x,e.clientY-pan.y);if(mv<8&&now-pan.t<300){if(now-lastTap<320){cam.k=1;cam.tx=0;cam.ty=0;lastTap=0;}else lastTap=now;}}
+  ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null;
+}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.k*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY);},{passive:false});
+$('bPanel').onclick=()=>{st.panel=!st.panel;$('bPanel').setAttribute('aria-pressed',st.panel);layout();};
+$('bZin').onclick=()=>zoomAt(cam.k*1.3,W/2,H/2);
+$('bZout').onclick=()=>zoomAt(cam.k/1.3,W/2,H/2);
+$('aWire').onclick=()=>{initAudio();if(st.wire<=0){st.wiring=true;click(1200);updPanel();}};
+const bSound=$('bSound');
+bSound.onclick=()=>{st.sound=!st.sound;bSound.setAttribute('aria-pressed',st.sound);bSound.querySelector('.w').style.opacity=st.sound?1:0.15;if(master)master.gain.value=st.sound?1:0;};
+$('bReset').onclick=()=>{Object.assign(st,{swA:-0.8,wire:0,wiring:false,closed:false,heat:0,I:0,V:0,aN:0,vN:0,aW:0,vW:0,recI:null,recV:null});cam.k=1;cam.tx=0;cam.ty=0;updPanel();click(1500);};
+$('bFull').onclick=()=>{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>showToast('ملء الشاشة غير متاح هنا'));}catch(_){showToast('ملء الشاشة غير متاح هنا');}}else showToast('ملء الشاشة غير متاح هنا');};
+addEventListener('resize',()=>{clearTimeout(layout.t);layout.t=setTimeout(layout,100);});
+let last=performance.now(),fps=60,fc=0,ft=0,pt=0;
+function frame(now){let dt=(now-last)/1000;last=now;if(dt>0.05)dt=0.05;if(dt<=0)dt=1/60;st.dt=dt;st.time+=dt;
+  step(dt);render();pt+=dt;if(pt>0.25){pt=0;updPanel();}
+  fc++;ft+=dt;if(ft>1){fps=fc/ft;fc=0;ft=0;}requestAnimationFrame(frame);}
+window.__sim={st,act,get fps(){return fps;}};
+layout();updPanel();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
