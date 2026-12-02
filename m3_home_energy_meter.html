@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>الطاقة الكهربائية في بيوتنا وكيفية حسابها</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081429;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:#eaf0fa}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;z-index:5;direction:ltr}
+.ib{height:42px;width:42px;border-radius:21px;border:1px solid rgba(160,190,230,.16);background:rgba(8,20,41,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a3b3cc;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s,box-shadow .2s,transform .12s}
+.ib:hover{color:#eaf0fa;border-color:rgba(127,211,255,.4)}
+.ib:active{transform:scale(.94)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{color:#081429;background:#7fd3ff;border-color:#7fd3ff;box-shadow:0 0 18px rgba(127,211,255,.55)}
+#side{position:fixed;z-index:4;display:flex;flex-direction:column;gap:10px;overflow:auto;box-sizing:border-box;transition:opacity .25s,transform .25s}
+#side.hide{opacity:0;pointer-events:none;transform:translateX(-24px)}
+.card h2{margin-bottom:6px}.card{background:linear-gradient(180deg,rgba(20,34,58,.85),rgba(10,18,34,.85));border:1px solid rgba(160,190,230,.14);border-radius:16px;box-shadow:0 12px 34px rgba(0,0,0,.35);padding:12px 14px}
+.card h2{margin:0 0 8px;font-size:15px;color:#7fd3ff;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h2 small{color:#a3b3cc;font-weight:600;font-size:12px}
+#apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.app{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 7px;border-radius:12px;border:1px solid rgba(160,190,230,.18);background:rgba(255,255,255,.04);color:#cfd8e6;cursor:pointer;transition:.18s;font-family:inherit}
+.app svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.app b{font-size:12.5px;font-weight:700;white-space:nowrap}
+.app i{font-style:normal;direction:ltr;font:700 12px ui-monospace,Menlo,Consolas,monospace;color:#a3b3cc}
+.app[aria-pressed=true]{background:rgba(255,210,122,.14);border-color:#ffd27a;color:#ffd27a;box-shadow:0 0 14px rgba(255,210,122,.25)}
+.app[aria-pressed=true] i{color:#ffd27a}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sp{border:1px solid rgba(160,190,230,.22);background:rgba(255,255,255,.05);color:#cfd8e6;border-radius:14px;padding:6px 10px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.sp[aria-pressed=true]{background:#7fd3ff;color:#081429;border-color:#7fd3ff}
+.play{background:#2fbf71;color:#fff;border:0}
+.play.on{background:#e0534a}
+.clock{margin-inline-start:auto;direction:ltr;font:700 18px ui-monospace,Menlo,Consolas,monospace;color:#eaf0fa;background:#04161d;border:1px solid rgba(127,211,255,.18);border-radius:10px;padding:4px 10px}
+.math{font-size:14px;line-height:1.55;color:#dde6f3}
+.eq{direction:ltr;text-align:left;font:600 14px ui-monospace,Menlo,Consolas,monospace;background:#04161d;border:1px solid rgba(127,211,255,.14);border-radius:10px;padding:7px 10px;margin:3px 0 6px;color:#eaf0fa;overflow-x:auto;white-space:nowrap}
+.eq .y{color:#ffd27a}.eq .b{color:#7fd3ff}.eq .g{color:#8ff0b0}.eq .m{color:#a3b3cc}
+.lab{color:#a3b3cc;font-size:13px}
+.note{font-size:12.5px;color:#a3b3cc;margin-top:2px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(8,20,41,.9);color:#eaf0fa;font:500 14px system-ui;padding:9px 16px;border-radius:20px;transition:.3s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button class="ib" id="bPanel" aria-pressed="true" aria-label="إظهار أو إخفاء الأجهزة والحسابات"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/></svg></button>
+  <button class="ib" id="bZin" aria-label="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></button>
+  <button class="ib" id="bZout" aria-label="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></button>
+  <button class="ib" id="bSound" aria-pressed="true" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button class="ib" id="bReset" aria-label="إعادة"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+  <button class="ib" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="side">
+  <div class="card"><h2>أجهزة البيت <small>انقر لتشغيل الجهاز أو إطفائه</small></h2><div id="apps"></div></div>
+  <div class="card"><h2>الزمن</h2>
+    <div class="row"><button class="sp play" id="bPlay">▶ تشغيل</button>
+      <button class="sp" data-k="1" aria-pressed="false">×1</button><button class="sp" data-k="60" aria-pressed="true">دقيقة/ث</button><button class="sp" data-k="600" aria-pressed="false">10 دقائق/ث</button><button class="sp" data-k="3600" aria-pressed="false">ساعة/ث</button>
+      <span class="clock" id="clk">00:00:00</span></div>
+    <div class="note">تسريع الزمن يجعل أرقام العداد تتحرك أمامك بسرعة.</div></div>
+  <div class="card math"><h2>طريقة الحساب</h2>
+    <div class="lab">1) القدرة الكلية للأجهزة المشغّلة:</div><div class="eq" id="mP"></div>
+    <div class="lab">2) الزمن:</div><div class="eq" id="mT"></div>
+    <div class="lab">3) الطاقة الكهربائية المستهلكة = القدرة × الزمن:</div><div class="eq" id="mE"></div>
+    <div class="lab">4) العداد يسجّل الطاقة بوحدة الكيلوواط-ساعة (kW·h):</div><div class="eq" id="mK"></div>
+    <div class="eq" id="mU"></div>
+    <div class="lab">5) قراءة العداد:</div><div class="eq" id="mR"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{const C=CanvasRenderingContext2D.prototype,z=v=>v>0?v:0;
+const a=C.arc;C.arc=function(x,y,r,s,e,cc){return a.call(this,x,y,z(r),s,e,cc);};
+const el=C.ellipse;C.ellipse=function(x,y,rx,ry,ro,s,e,cc){return el.call(this,x,y,z(rx),z(ry),ro,s,e,cc);};
+const rg=C.createRadialGradient;C.createRadialGradient=function(x0,y0,r0,x1,y1,r1){return rg.call(this,x0,y0,z(r0),x1,y1,z(r1));};
+if(C.roundRect){const rr=C.roundRect;C.roundRect=function(x,y,w,h,r){return rr.call(this,x,y,w,h,typeof r==='number'?z(r):r);};}})();
+(()=>{
+'use strict';
+/* Household energy meter (book p.101, Fig. 5): an induction meter whose aluminium disc turns at a rate
+   proportional to the power drawn (meter constant 600 rev per kW·h) and whose register counts kW·h.
+   E (J) = P (W) × t (s);   1 kW·h = 1000 W × 3600 s = 3.6 × 10⁶ J.                                   */
+const REV_PER_KWH=600;
+const APPS=[
+  {k:'lamp',n:'مصباح',P:100,svg:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>'},
+  {k:'tv',n:'تلفاز',P:150,svg:'<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/>'},
+  {k:'fan',n:'مروحة',P:75,svg:'<circle cx="12" cy="10" r="1.5"/><path d="M12 8.5c0-3 1-5 3-5s2 3-1.5 5.5M13.4 10.6c2.6 1.5 3.9 3.3 2.9 5s-3.6-.2-4-4.4M10.6 10.7C8 12.2 5.8 12.4 4.8 10.7s2-2.9 5.6-.7M12 11.5V21M8 21h8"/>'},
+  {k:'fridge',n:'ثلاجة',P:200,svg:'<rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M6 9.5h12M9 5v2.5M9 12v4"/>'},
+  {k:'wash',n:'غسالة',P:500,svg:'<rect x="4" y="2.5" width="16" height="19" rx="1.5"/><circle cx="12" cy="13" r="5"/><path d="M7 5.5h2M15 5.5h1"/>'},
+  {k:'iron',n:'مكواة',P:1000,svg:'<path d="M3 17h15a3 3 0 0 0 3-3V9H9.5A6.5 6.5 0 0 0 3 15.5z"/><path d="M12 9V6h6"/>'},
+  {k:'dryer',n:'مجفف شعر',P:1500,svg:'<path d="M14 4a5 5 0 1 0 0 10h6V4z"/><path d="M11 13l-1.5 7.5h3L14 14M20 6h1.5M20 12h1.5"/>'},
+  {k:'heater',n:'مدفأة',P:2000,svg:'<rect x="3" y="6" width="18" height="11" rx="1.5"/><path d="M6.5 9.5h11M6.5 12h11M6.5 14.5h11M6 17v3M18 17v3"/>'},
+];
+const st={sound:true,time:0,dt:0.016,run:false,speed:60,panel:true,
+  on:new Set(['lamp','tv']),reading:1203.4,                 // register (kW·h) — an ordinary home meter
+  trip:{t:0,E:0,start:1203.4},disc:0};
+const cam={k:1,tx:0,ty:0};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,K=1,OX=0,OY=0;
+const MW=420,MH=540;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const FONT="system-ui,'Segoe UI',Tahoma,sans-serif",MONO="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+const totalP=()=>APPS.reduce((s,a)=>s+(st.on.has(a.k)?a.P:0),0);
+/* ---------- appliance buttons ---------- */
+const appsEl=$('apps');
+appsEl.innerHTML=APPS.map(a=>`<button class="app" data-k="${a.k}" aria-pressed="${st.on.has(a.k)}"><svg viewBox="0 0 24 24">${a.svg}</svg><b>${a.n}</b><i>${a.P} W</i></button>`).join('');
+appsEl.querySelectorAll('.app').forEach(b=>b.onclick=()=>{initAudio();const k=b.dataset.k;if(st.on.has(k))st.on.delete(k);else st.on.add(k);b.setAttribute('aria-pressed',st.on.has(k));newTrip();click(st.on.has(k)?2400:1500);});
+function newTrip(){st.trip={t:0,E:0,start:st.reading};updMath();}   // a new measurement starts whenever the load changes
+/* ---------- layout ---------- */
+const side=$('side');let portrait=false;
+function layout(){
+  W=Math.max(innerWidth,360);H=Math.max(innerHeight,360);dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  portrait=W<820||H>W*1.05;side.classList.toggle('hide',!st.panel);
+  let ax,ay,aw,ah;
+  if(!st.panel){ax=10;ay=62;aw=W-20;ah=H-72;}
+  else if(!portrait){const sw=Math.min(520,W*0.46);side.style.cssText=`left:14px;top:66px;width:${sw}px;max-height:${H-80}px`;ax=sw+28;ay=56;aw=W-ax-14;ah=H-68;}
+  else{const sh=Math.round(H*0.5);side.style.cssText=`left:8px;right:8px;bottom:8px;max-height:${sh}px`;ax=8;ay=60;aw=W-16;ah=H-60-sh-14;}
+  K=Math.min(aw/MW,ah/MH);OX=ax+(aw-MW*K)/2;OY=ay+(ah-MH*K)/2;
+  cam.k=1;cam.tx=0;cam.ty=0;
+}
+/* ---------- the meter ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function txt(s,x,y,size,col,weight,align,font){ctx.font=`${weight||600} ${size}px ${font||FONT}`;ctx.fillStyle=col;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+function drum(x,y,w,h,val,red){ // one wheel of the cyclometer register; val is fractional (rolling)
+  ctx.save();rr(x,y,w,h,3);ctx.clip();
+  const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,red?'#5a0d0a':'#0c0c0c');g.addColorStop(0.5,red?'#c8241a':'#1f1f1f');g.addColorStop(1,red?'#5a0d0a':'#0c0c0c');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  const d=Math.floor(val),f=val-d;ctx.direction='ltr';
+  for(const k of [0,1]){const digit=((d+k)%10+10)%10;txt(String(digit),x+w/2,y+h/2+(k-f)*h,h*0.62,'#f4f1e8',700,'center',MONO);}
+  const sh=ctx.createLinearGradient(0,y,0,y+h);sh.addColorStop(0,'rgba(0,0,0,0.7)');sh.addColorStop(0.3,'rgba(0,0,0,0)');sh.addColorStop(0.7,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,0.7)');ctx.fillStyle=sh;ctx.fillRect(x,y,w,h);
+  ctx.restore();
+}
+function drawMeter(){
+  // shadow + black bakelite body
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.6)';ctx.shadowBlur=30;ctx.shadowOffsetY=12;
+  let g=ctx.createLinearGradient(0,0,MW,0);g.addColorStop(0,'#16181c');g.addColorStop(0.5,'#2b2e34');g.addColorStop(1,'#141619');ctx.fillStyle=g;rr(10,10,MW-20,MH-110,22);ctx.fill();ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=2;rr(12,12,MW-24,MH-114,20);ctx.stroke();
+  // terminal cover (lower part) with wires and seal
+  g=ctx.createLinearGradient(0,MH-110,0,MH-20);g.addColorStop(0,'#202328');g.addColorStop(1,'#0f1013');ctx.fillStyle=g;rr(60,MH-112,MW-120,86,10);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.stroke();
+  for(const [x,c] of [[130,'#b8231c'],[170,'#2c6fd6'],[250,'#b8231c'],[290,'#2c6fd6']]){ctx.strokeStyle=c;ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,MH-40);ctx.lineTo(x,MH+20);ctx.stroke();}
+  ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(MW/2,MH-70,6,0,7);ctx.fill();ctx.strokeStyle='#888';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(MW/2,MH-64);ctx.quadraticCurveTo(MW/2+8,MH-50,MW/2-4,MH-38);ctx.stroke();
+  ctx.fillStyle='#b8231c';ctx.beginPath();ctx.arc(MW/2-4,MH-36,5,0,7);ctx.fill();
+  // window frame + cream name-plate
+  const wx=36,wy=38,ww=MW-72,wh=MH-200;
+  ctx.fillStyle='#0a0b0d';rr(wx-6,wy-6,ww+12,wh+12,14);ctx.fill();
+  g=ctx.createLinearGradient(0,wy,0,wy+wh);g.addColorStop(0,'#efe9da');g.addColorStop(1,'#ddd4c0');ctx.fillStyle=g;rr(wx,wy,ww,wh,10);ctx.fill();
+  ctx.direction='ltr';
+  txt('kW·h',wx+ww-36,wy+28,18,'#1a1a1a',800);
+  txt('مقياس الطاقة الكهربائية',wx+ww/2,wy+28,15,'#3a3a3a',700,'center',FONT);
+  // register window with 6 drums: 5 whole kW·h + 1 tenth (red)
+  const rw=46,rh=58,rx=wx+(ww-6*rw-5*4)/2,ry=wy+56;
+  ctx.fillStyle='#111';rr(rx-8,ry-8,6*rw+5*4+16,rh+16,6);ctx.fill();
+  const v=st.reading*10;     // in tenths of kW·h
+  for(let i=0;i<6;i++){const place=Math.pow(10,5-i),raw=v/place,whole=Math.floor(raw);
+    // the lowest drum turns continuously; a higher drum turns only while the drum below passes 9 → 0
+    let val;if(i===5)val=raw%10;else{const below=v%place;val=whole%10+clamp(below-(place-1),0,1);}
+    drum(rx+i*(rw+4),ry,rw,rh,val,i===5);}
+  ctx.fillStyle='#f4f1e8';ctx.beginPath();ctx.arc(rx+5*(rw+4)-2,ry+rh-8,3.2,0,7);ctx.fill();   // decimal point before the red tenths drum
+  // rotating disc seen through a slot
+  const sx=wx+40,sy=ry+rh+50,sw=ww-80,sh=34;
+  ctx.fillStyle='#0d0e10';rr(sx-6,sy-6,sw+12,sh+12,8);ctx.fill();
+  ctx.save();rr(sx,sy,sw,sh,5);ctx.clip();
+  g=ctx.createLinearGradient(0,sy,0,sy+sh);g.addColorStop(0,'#6b717a');g.addColorStop(0.45,'#e4e8ee');g.addColorStop(1,'#5b6069');ctx.fillStyle=g;ctx.fillRect(sx,sy,sw,sh);
+  // disc edge: the slot shows about a quarter of the rim; the red mark passes once per revolution
+  const ph=st.disc%1,span=0.25;   // fraction of circumference visible
+  const omega=totalP()/1000*REV_PER_KWH/3600*st.speed*(st.run?1:0);
+  const blur=clamp(omega*0.2,0,1);
+  ctx.strokeStyle=`rgba(40,44,52,${0.35*(1-blur)})`;ctx.lineWidth=1;
+  for(let i=0;i<100;i++){const u=((i/100-ph)%1+1)%1;if(u>span)continue;const x=sx+sw*(1-(Math.cos(u/span*Math.PI)+1)/2);ctx.beginPath();ctx.moveTo(x,sy+sh*0.7);ctx.lineTo(x,sy+sh);ctx.stroke();}
+  {const u=((0.0-ph)%1+1)%1;if(u<span){const t=u/span,x=sx+sw*(1-(Math.cos(t*Math.PI)+1)/2),wdt=Math.max(4,22*Math.sin(t*Math.PI));ctx.fillStyle=`rgba(200,30,25,${1-blur*0.7})`;ctx.fillRect(x-wdt/2,sy+3,wdt,sh-6);}}
+  if(blur>0.05){ctx.fillStyle=`rgba(200,30,25,${0.25*blur})`;ctx.fillRect(sx,sy+3,sw,sh-6);}
+  ctx.restore();
+  // direction arrow under the slot
+  const ay=sy+sh+26;ctx.strokeStyle='#1a1a1a';ctx.fillStyle='#1a1a1a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx+30,ay);ctx.lineTo(sx+sw-40,ay);ctx.stroke();ctx.beginPath();ctx.moveTo(sx+sw-26,ay);ctx.lineTo(sx+sw-44,ay-9);ctx.lineTo(sx+sw-44,ay+9);ctx.closePath();ctx.fill();
+  // ratings printed on the plate
+  txt('220V   5(20)A   50Hz',wx+ww/2,ay+34,15,'#2a2a2a',700,'center',MONO);
+  txt('600 r/kW·h',wx+ww/2,ay+58,15,'#2a2a2a',700,'center',MONO);
+  // working LED pulses with the disc
+  const led=Math.sin(st.disc*Math.PI*2*4)>0.6&&omega>0;ctx.fillStyle=led?'#ff4a3d':'#4a1512';if(led){ctx.shadowColor='#ff4a3d';ctx.shadowBlur=12;}ctx.beginPath();ctx.arc(wx+26,wy+28,6,0,7);ctx.fill();ctx.shadowBlur=0;
+  // glass reflection
+  g=ctx.createLinearGradient(wx,wy,wx+ww,wy+wh);g.addColorStop(0,'rgba(255,255,255,0.22)');g.addColorStop(0.35,'rgba(255,255,255,0)');g.addColorStop(0.8,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,0.08)');ctx.fillStyle=g;rr(wx,wy,ww,wh,10);ctx.fill();
+  // live power under the meter
+  ctx.direction='rtl';
+}
+function render(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const gr=ctx.createRadialGradient(W*0.65,H*0.4,10,W*0.65,H*0.45,Math.max(W,H)*0.9);gr.addColorStop(0,'#1d3d6e');gr.addColorStop(0.45,'#10264a');gr.addColorStop(1,'#060f20');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  ctx.setTransform(dpr*cam.k*K,0,0,dpr*cam.k*K,dpr*(cam.tx+cam.k*OX),dpr*(cam.ty+cam.k*OY));
+  // wall plate behind the meter
+  ctx.fillStyle='rgba(255,255,255,0.03)';rr(-10,-10,MW+20,MH+10,26);ctx.fill();
+  drawMeter();
+}
+/* ---------- maths panel ---------- */
+const fmt=(x,d=0)=>x.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+function sci(x){if(x<1e4)return fmt(x);const e=Math.floor(Math.log10(x)),m=x/Math.pow(10,e);const sup='⁰¹²³⁴⁵⁶⁷⁸⁹';return m.toFixed(2)+' × 10'+String(e).split('').map(d=>sup[+d]).join('');}
+function hms(t){t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');}
+function updMath(){
+  const on=APPS.filter(a=>st.on.has(a.k)),P=totalP(),t=st.trip.t,E=st.trip.E;
+  $('mP').innerHTML=on.length?`<span class="y">P</span> = ${on.map(a=>a.P).join(' + ')} = <span class="y">${fmt(P)} W</span> = <span class="y">${fmt(P/1000,P%100?3:1)} kW</span>`:'<span class="m">لا يوجد جهاز مشغّل: P = 0</span>';
+  $('mT').innerHTML=`<span class="b">t</span> = <span class="b">${fmt(t)} s</span> = ${fmt(t/3600,3)} h <span class="m">(${hms(t)})</span>`;
+  $('mE').innerHTML=`<span class="g">E</span> = P × t = ${fmt(P)} W × ${fmt(t)} s<br>&nbsp;&nbsp;= <span class="g">${sci(E)} J</span>${E>=1000?' = '+fmt(E/1000,1)+' kJ':''}`;
+  $('mK').innerHTML=`<span class="g">E</span> = ${fmt(P/1000,3)} kW × ${fmt(t/3600,3)} h = <span class="g">${fmt(E/3.6e6,3)} kW·h</span>`;
+  $('mU').innerHTML=`<span class="m">1 kW·h = 1000 W × 3600 s = 3.6 × 10⁶ J</span>`;
+  const now=st.reading;$('mR').innerHTML=`${fmt(now,2)} − ${fmt(st.trip.start,2)} = <span class="g">${fmt(now-st.trip.start,2)} kW·h</span>`;
+  $('clk').textContent=hms(t);
+}
+/* ---------- simulation ---------- */
+function step(dt){
+  if(!st.run)return;
+  const P=totalP(),ds=dt*st.speed;
+  st.trip.t+=ds;st.trip.E+=P*ds;st.reading+=P*ds/3.6e6;
+  st.disc+=P/1000*REV_PER_KWH/3600*ds;
+  if(st.disc-(st.lastTick||0)>=1){st.lastTick=Math.floor(st.disc);if(st.speed<=60)tick();}
+}
+/* ---------- audio ---------- */
+let AC=null,master=null;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=st.sound?1:0;master.connect(AC.destination);}catch(e){AC=null;}}
+function click(fq){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.04),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.004));
+  const s=AC.createBufferSource();s.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq||2200;bp.Q.value=2;const g=AC.createGain();g.gain.value=0.3;s.connect(bp);bp.connect(g);g.connect(master);s.start(t);}
+function tick(){click(4200);}
+/* ---------- controls ---------- */
+$('bPlay').onclick=()=>{initAudio();st.run=!st.run;$('bPlay').textContent=st.run?'⏸ إيقاف':'▶ تشغيل';$('bPlay').classList.toggle('on',st.run);click(1800);};
+document.querySelectorAll('.sp[data-k]').forEach(b=>b.onclick=()=>{st.speed=+b.dataset.k;document.querySelectorAll('.sp[data-k]').forEach(x=>x.setAttribute('aria-pressed',x===b));click(2600);});
+$('bPanel').onclick=()=>{st.panel=!st.panel;$('bPanel').setAttribute('aria-pressed',st.panel);layout();};
+const bSound=$('bSound');bSound.onclick=()=>{st.sound=!st.sound;bSound.setAttribute('aria-pressed',st.sound);bSound.querySelector('.w').style.opacity=st.sound?1:0.15;if(master)master.gain.value=st.sound?1:0;};
+$('bReset').onclick=()=>{st.run=false;$('bPlay').textContent='▶ تشغيل';$('bPlay').classList.remove('on');st.reading=1203.4;st.disc=0;st.lastTick=0;newTrip();cam.k=1;cam.tx=0;cam.ty=0;click(1500);};
+const toast=$('toast');function showToast(t){toast.textContent=t;toast.classList.add('on');clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.classList.remove('on'),1800);}
+$('bFull').onclick=()=>{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>showToast('ملء الشاشة غير متاح هنا'));}catch(_){showToast('ملء الشاشة غير متاح هنا');}}else showToast('ملء الشاشة غير متاح هنا');};
+/* zoom / pan on the meter */
+function clampCam(){cam.k=clamp(cam.k,1,5);cam.tx=Math.min(0,Math.max(W*(1-cam.k),cam.tx));cam.ty=Math.min(0,Math.max(H*(1-cam.k),cam.ty));}
+function zoomAt(k,px,py){const k0=cam.k;k=clamp(k,1,5);cam.tx=px-(px-cam.tx)*k/k0;cam.ty=py-(py-cam.ty)*k/k0;cam.k=k;clampCam();}
+$('bZin').onclick=()=>zoomAt(cam.k*1.3,OX+MW*K/2,OY+MH*K/2);
+$('bZout').onclick=()=>zoomAt(cam.k/1.3,OX+MW*K/2,OY+MH*K/2);
+const ptrs=new Map();let pinch=null,pan=null,lastTap=0;
+cv.addEventListener('pointerdown',e=>{initAudio();cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k,tx:cam.tx,ty:cam.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};pan=null;return;}
+  pan={x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty,t:performance.now()};});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,k=clamp(pinch.k*d/pinch.d,1,5);cam.tx=cx-(pinch.cx-pinch.tx)*k/pinch.k;cam.ty=cy-(pinch.cy-pinch.ty)*k/pinch.k;cam.k=k;clampCam();return;}
+  if(pan){cam.tx=pan.tx+e.clientX-pan.x;cam.ty=pan.ty+e.clientY-pan.y;clampCam();}});
+function up(e){if(pan&&ptrs.size===1){const now=performance.now(),mv=Math.hypot(e.clientX-pan.x,e.clientY-pan.y);if(mv<8&&now-pan.t<300){if(now-lastTap<320){cam.k=1;cam.tx=0;cam.ty=0;lastTap=0;}else lastTap=now;}}
+  ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.k*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY);},{passive:false});
+addEventListener('resize',()=>{clearTimeout(layout.t);layout.t=setTimeout(layout,100);});
+let last=performance.now(),fps=60,fc=0,ft=0,mt=0;
+function frame(now){let dt=(now-last)/1000;last=now;if(dt>0.1)dt=0.1;if(dt<=0)dt=1/60;st.dt=dt;st.time+=dt;
+  step(dt);render();mt+=dt;if(mt>0.1){mt=0;updMath();}fc++;ft+=dt;if(ft>1){fps=fc/ft;fc=0;ft=0;}requestAnimationFrame(frame);}
+window.__sim={st,get fps(){return fps;}};
+layout();updMath();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
