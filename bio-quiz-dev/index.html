@@ -249,6 +249,10 @@ button.ghost2.lic.on{background:var(--vio2);border-color:var(--vio);color:#0B7A7
 @keyframes lkShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 /* classes */
 button.ghost2{background:#fff;border:1.5px solid var(--mint);color:var(--title);font:800 17px "Cairo","Segoe UI",Tahoma,sans-serif;padding:10px 22px;min-height:54px;border-radius:14px;box-shadow:var(--shadow)}
+.sync{margin:-6px 0 14px;padding:10px 14px;border-radius:12px;font-size:15px;line-height:1.6;background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0}
+.syask{position:fixed;z-index:9000;left:50%;bottom:18px;transform:translateX(-50%);width:min(560px,calc(100% - 28px));background:#fff;border:2px solid var(--vio);border-radius:16px;padding:16px 18px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.6}
+.syask b{font-size:17px;color:var(--title)}
+.sync.off{background:#FFF7ED;color:#9A3412;border-color:#FED7AA}
 .clsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .cls{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow);display:grid;gap:8px;align-content:start}
 .cls h3{font-size:21px;color:var(--title)}
@@ -492,7 +496,8 @@ header.top{gap:clamp(14px,2vw,26px);margin-bottom:clamp(22px,3vw,40px)}
 <!-- ============ BANK ============ -->
 <section id="classes" class="hidden">
   <div class="chbar"><button id="clsBack">→ رجوع</button><span class="cur">قوائم الطلبة</span><span class="grow"></span><button class="main" id="clsNew">+ قائمة جديدة</button></div>
-  <p class="note" style="font-size:15px;margin:0 0 14px">سوِّ قائمة لكل صف أو شعبة بكل مكان تدرّس بيه، وتنحفظ على هذا الجهاز وتكون جاهزة بكل اختبار.</p>
+  <p class="note" style="font-size:15px;margin:0 0 14px">سوِّ قائمة لكل صف أو شعبة بكل مكان تدرّس بيه، وتكون جاهزة بكل اختبار.</p>
+  <p class="sync" id="clsSync"></p>
   <div class="clsgrid" id="clsGrid"></div>
 </section>
 
@@ -895,6 +900,7 @@ $("rRemove").onchange=e=>{S.rremove=e.target.checked?1:0;saveS()};
 const CLS={back:"home",id:null};
 function openClasses(back){CLS.back=back||"home";show("classes");drawClasses()}
 function drawClasses(){
+  syNote();
   $("clsGrid").innerHTML=D.classes.length?D.classes.map(c=>`<div class="cls"><h3>${esc(clsTitle(c))}</h3><span class="cnt">${c.names.length} طالب</span><div class="pv">${c.names.slice(0,8).map(esc).join("، ")}${c.names.length>8?"…":""}</div><div class="row"><button data-ed="${esc(c.id)}">تعديل</button>${CLS.back==="setup"?`<button class="main" data-use="${esc(c.id)}">استخدمها بالاختبار</button>`:""}</div></div>`).join(""):'<div class="empty">ماكو قوائم لحد هسه. اضغط «+ قائمة جديدة» وسوِّ قائمة لكل صف أو شعبة.</div>';
 }
 $("clsGrid").addEventListener("click",e=>{const ed=e.target.dataset.ed,us=e.target.dataset.use;if(ed)editClass(ed);if(us){S.cls=us;saveS();openSetup()}});
@@ -916,11 +922,74 @@ $("cSave").onclick=()=>{
   if(!v.place&&!v.grade){$("cMsg").textContent="اكتب المكان أو الصف حتى تعرف القائمة";return}
   if(!v.names.length){$("cMsg").textContent="اكتب اسم طالب واحد على الأقل";return}
   if(CLS.id)Object.assign(clsOf(CLS.id),v);else{const id="k"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);D.classes.push(Object.assign({id},v));if(CLS.back==="setup"){S.cls=id;saveS()}}
-  saveD();modal("mClass",0);toast("انحفظت القائمة ✓");
+  clsChanged();modal("mClass",0);toast("انحفظت القائمة ✓");
   if(!$("classes").classList.contains("hidden"))drawClasses();else if(!$("setup").classList.contains("hidden")){rCount();total()}
 };
-$("cDel").onclick=e=>{const c=clsOf(CLS.id);if(!c)return;twoStep(e.currentTarget,"متأكد؟ اضغط مرة ثانية للحذف",()=>{D.classes=D.classes.filter(x=>x!==c);if(S.cls===c.id){S.cls="";saveS()}saveD();modal("mClass",0);if(!$("classes").classList.contains("hidden"))drawClasses();else{rCount();total()}toast(`انحذفت قائمة «${clsTitle(c)}»`)})};
+$("cDel").onclick=e=>{const c=clsOf(CLS.id);if(!c)return;twoStep(e.currentTarget,"متأكد؟ اضغط مرة ثانية للحذف",()=>{D.classes=D.classes.filter(x=>x!==c);if(S.cls===c.id){S.cls="";saveS()}clsChanged();modal("mClass",0);if(!$("classes").classList.contains("hidden"))drawClasses();else{rCount();total()}toast(`انحذفت قائمة «${clsTitle(c)}»`)})};
 $("mClass").addEventListener("click",e=>{if(e.target.id==="mClass")modal("mClass",0)});
+
+/* ---- مزامنة قوائم الطلبة ويه كود الاشتراك (تطلع بكل أجهزة الأستاذ) ---- */
+const SY={t:0,busy:0,last:0};
+function syKey(){const l=LIC.lic||lkLoad();return l&&l.key?String(l.key).replace(/\s+/g,"").toLowerCase():""}
+function clsClean(a){const s=(x,n)=>String(x==null?"":x).replace(/[\u0000-\u001f]/g," ").trim().slice(0,n);
+  return (Array.isArray(a)?a:[]).filter(c=>c&&c.id&&Array.isArray(c.names)).slice(0,150).map(c=>({id:s(c.id,40),place:s(c.place,80),grade:s(c.grade,80),sec:s(c.sec,80),names:c.names.map(x=>s(x,80)).filter(Boolean).slice(0,300)}))}
+const clsJ=a=>JSON.stringify(clsClean(a));
+function clsUnion(a,b){const ids=new Set(a.map(c=>c.id));return clsClean(a.concat(b.filter(c=>!ids.has(c.id))))}
+function syNote(){const e=$("clsSync");if(!e)return;const k=syKey();e.className="sync"+(k?"":" off");
+  e.textContent=k?"☁️ قوائمك محفوظة ويه كود اشتراكك، وتطلع وحدها بأي جهاز تفعّل بيه نفس الكود (الموبايل، اللابتوب، الشاشة).":"📱 القوائم محفوظة على هذا الجهاز بس. فعّل كود الاشتراك حتى تنحفظ ويه حسابك وتطلع بالشاشة وبكل أجهزتك."}
+function syRedraw(){if(!$("classes").classList.contains("hidden"))drawClasses();else if(!$("setup").classList.contains("hidden")){try{rCount();total()}catch(e){}}}
+function syApply(lists){D.classes=clsClean(lists);if(S.cls&&!D.classes.some(c=>c.id===S.cls)){S.cls="";saveS()}saveD();syRedraw()}
+function clsChanged(){D.clsDirty=1;saveD();syPush()}
+function syCall(p){return new Promise((res,rej)=>{
+  if(!LIC_CFG.url||LIC_CFG.url.startsWith('__'))return rej('nourl');
+  const cb='__sycb'+Date.now()+Math.floor(Math.random()*1e5),s=document.createElement('script');let done=0;
+  const end=()=>{done=1;delete window[cb];s.remove()};
+  const t=setTimeout(()=>{if(!done){end();rej('timeout')}},15000);
+  window[cb]=r=>{clearTimeout(t);end();res(r)};
+  s.onerror=()=>{clearTimeout(t);if(!done){end();rej('net')}};
+  s.src=LIC_CFG.url+'?'+Object.entries(p).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&')+'&callback='+cb+'&_t='+Date.now();
+  document.body.appendChild(s)})}
+function syPush(){if(!syKey()||!D.clsDirty)return;clearTimeout(SY.t);SY.t=setTimeout(syPushNow,1200)}
+async function syPushNow(){const key=syKey();if(!key||!D.clsDirty||!navigator.onLine)return;
+  if(D.clsKey&&D.clsKey!==key)return sySync();          // كود ثاني: نرتب القوائم أول
+  const sent=clsJ(D.classes);
+  try{await fetch(LIC_CFG.url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"saveLists",key,lists:JSON.parse(sent)})});
+    const r=await syCall({action:"getLists",key});   // نتأكد إنها وصلت
+    if(r&&r.ok&&clsJ(r.lists)===sent){D.clsKey=key;D.clsTs=r.ts;if(clsJ(D.classes)===sent)D.clsDirty=0;saveD()}
+  }catch(e){}}
+async function sySync(){const key=syKey();if(!key||!navigator.onLine||SY.busy)return;SY.busy=1;SY.last=Date.now();
+  try{const r=await syCall({action:"getLists",key});if(!r||!r.ok)return;
+    const cloud=clsClean(r.lists);
+    if(D.clsKey&&D.clsKey!==key){ // نفس الجهاز صار بيه كود أستاذ ثاني: قوائم الأول ما تنرفع على حساب الثاني أبداً
+      const st=D.clsStash&&typeof D.clsStash==="object"?D.clsStash:{};
+      if(D.clsDirty&&D.classes.length)st[D.clsKey]=clsClean(D.classes);
+      const mine=st[key]||[];delete st[key];D.clsStash=st;
+      D.clsKey=key;D.clsTs=r.ts;const m=clsUnion(mine,cloud);D.clsDirty=clsJ(m)!==clsJ(cloud)?1:0;syApply(m);if(D.clsDirty)syPushNow();return}
+    if(!D.clsKey){ // أول مزامنة على هذا الجهاز
+      const ids=new Set(cloud.map(c=>c.id)),extra=clsClean(D.classes).filter(c=>!ids.has(c.id));
+      D.clsKey=key;D.clsTs=r.ts;D.clsDirty=0;
+      if(!extra.length){syApply(cloud);return}
+      // قوائم مكتوبة على هذا الجهاز قبل التفعيل: ما نرفعها لحساب الأستاذ إلا بموافقته (ممكن تكون لأستاذ ثاني استخدم نفس الشاشة)
+      const st=D.clsStash&&typeof D.clsStash==="object"?D.clsStash:{};st._local=extra;D.clsStash=st;syApply(cloud);
+      syAsk(extra.length,()=>{const s2=D.clsStash||{};const ex=s2._local||[];delete s2._local;D.clsStash=s2;D.clsDirty=1;syApply(clsUnion(D.classes,ex));syPushNow();toast("انضافت القوائم لحسابك ✓")},
+        ()=>{toast("تمام، ما انضافت")});
+      return}
+    if(r.ts===D.clsTs){if(D.clsDirty)syPushNow();return}
+    if(D.clsDirty){const m=clsUnion(D.classes,cloud);D.clsTs=r.ts;syApply(m);syPushNow()} // تعديلات هذا الجهاز ما وصلت بعد + تغييرات من جهاز ثاني
+    else{D.clsTs=r.ts;syApply(cloud)}
+  }catch(e){}finally{SY.busy=0}}
+function syLogout(){if(!D.clsKey)return;const st=D.clsStash&&typeof D.clsStash==="object"?D.clsStash:{};
+  if(D.clsDirty)st[D.clsKey]=clsClean(D.classes);           // تعديلات ما وصلت: تنحفظ لهذا الكود وتنرفع من يرجع يفعّله
+  D.classes=st._local||[];delete st._local;D.clsStash=st;if(S.cls&&!D.classes.some(c=>c.id===S.cls))S.cls="";saveS();
+  D.clsKey="";D.clsTs=0;D.clsDirty=0;saveD()}
+function syAsk(n,yes,no){const old=document.getElementById("syAsk");if(old)old.remove();
+  const d=document.createElement("div");d.id="syAsk";d.className="syask";
+  d.innerHTML=`<b>لكينا على هذا الجهاز ${n===1?"قائمة طلبة وحدة":n+" قوائم طلبة"} مو محفوظة بحسابك.</b><span>إذا هي قوائمك، ضيفها لحسابك حتى تطلع بكل أجهزتك. إذا مو إلك (مثلاً أستاذ ثاني استخدم الجهاز) اختار «لا».</span><div class="row"><button class="main" data-y>ضيفها لحسابي</button><button data-n>لا، مو إلي</button></div>`;
+  d.querySelector("[data-y]").onclick=()=>{d.remove();yes()};d.querySelector("[data-n]").onclick=()=>{d.remove();no()};
+  document.body.appendChild(d)}
+window.addEventListener("online",()=>{sySync()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-SY.last>60000)sySync()});
+
 
 function num(id,label,val,min,max){return `<label class="field"><span>${label}</span><input type="number" id="${id}" min="${min}" max="${max}" value="${val}"></label>`}
 function chk(id,label,on){return `<label class="chk"><input type="checkbox" id="${id}" ${on?"checked":""}>${label}</label>`}
@@ -1364,6 +1433,7 @@ $("ioImport").onclick=()=>{
   if(!d||(!Array.isArray(d.custom)&&!Array.isArray(d.classes))){$("ioMsg").textContent="الملف ما بيه أسئلة";return}
   d.custom=d.custom||[];let nc=0;const hc=new Set(D.classes.map(c=>c.id));
   for(const c of d.classes||[])if(c&&c.id&&!hc.has(c.id)&&Array.isArray(c.names)){D.classes.push({id:String(c.id),place:String(c.place||""),grade:String(c.grade||""),sec:String(c.sec||""),names:c.names.map(String).filter(Boolean)});nc++}
+  if(nc){D.clsDirty=1;setTimeout(syPush,0)}
   const have=new Set(D.custom.map(c=>c.id));let n=0;
   for(const c of d.custom){if(c&&c.id&&!have.has(c.id)&&c.q&&c.ok&&Array.isArray(c.bad)&&CH.some(x=>x.n===+c.ch)){D.custom.push({id:String(c.id),ch:+c.ch,sec:String(c.sec||GEN),t:TYPES[c.t]?c.t:"mcq",q:String(c.q),ok:String(c.ok),bad:c.bad.slice(0,3).map(String),src:String(c.src||"")});n++}}
   let ne=0;for(const [k,v] of Object.entries(d.edits||{}))if(/^b\d+-\d+$/.test(k)&&v&&v.q){D.edits[k]={sec:String(v.sec),t:TYPES[v.t]?v.t:"mcq",q:String(v.q),ok:String(v.ok),bad:(v.bad||[]).slice(0,3).map(String),src:String(v.src||"")};ne++}
@@ -1390,9 +1460,9 @@ function lkModal(fromLocked){
 $("licBtn").onclick=()=>lkModal(false);
 $("licX").onclick=()=>modal("mLic",0);
 $("mLic").addEventListener("click",e=>{if(e.target.id==="mLic")modal("mLic",0)});
-$("licOut").onclick=e=>twoStep(e.currentTarget,"متأكد؟ اضغط مرة ثانية",()=>{lkSave(null);location.reload()});
+$("licOut").onclick=e=>twoStep(e.currentTarget,"متأكد؟ اضغط مرة ثانية",()=>{syLogout();lkSave(null);location.reload()});
 async function lkRun(){const go=$("licGo"),msg=$("licMsg");go.disabled=true;msg.className="licmsg";msg.textContent="جاري التحقق…";
-  try{await lkActivate($("licIn").value);msg.className="licmsg ok";msg.textContent=LIC.ch.size>=4?"تم التفعيل ✓ انفتحت كل الفصول":"تم التفعيل ✓ انفتح "+(LIC.ch.size===1?"فصل واحد إضافي":LIC.ch.size+" فصول إضافية")+" حسب اشتراكك";lkRefresh();setTimeout(()=>modal("mLic",0),1100)}
+  try{await lkActivate($("licIn").value);msg.className="licmsg ok";msg.textContent=LIC.ch.size>=4?"تم التفعيل ✓ انفتحت كل الفصول":"تم التفعيل ✓ انفتح "+(LIC.ch.size===1?"فصل واحد إضافي":LIC.ch.size+" فصول إضافية")+" حسب اشتراكك";lkRefresh();sySync();setTimeout(()=>modal("mLic",0),1100)}
   catch(e){msg.className="licmsg err";msg.textContent=LK_ERR[e]||"صار خطأ، أعد المحاولة."}go.disabled=false}
 $("licGo").onclick=lkRun;$("licIn").addEventListener("keydown",e=>{if(e.key==="Enter")lkRun()});
 
@@ -1436,7 +1506,7 @@ document.addEventListener("keydown",e=>{
 $("sound").textContent="الصوت: "+(S.sound?"يعمل":"مطفأ");
 drawHome();
 lockCheck();
-lkInit().then(()=>{lkRefresh();lockCheck()},()=>{});
+lkInit().then(()=>{lkRefresh();lockCheck();sySync()},()=>{});
 }
 
 </script>
