@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>تطور مفهوم البناء الذري</title>
+<style>
+:root{color-scheme:dark;background:#081429;color:#eaf0fa;font-family:system-ui,Tahoma,sans-serif}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+.stage{position:relative;width:100%;height:100%;background:#081429}
+canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+#scene{position:absolute;inset:0}
+#ink{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#ink.on{pointer-events:auto;cursor:crosshair}
+.title{position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));max-width:calc(100% - 230px);padding:9px 14px 10px;border:1px solid #eaf0fa1c;border-radius:12px;background:#081429c7;font-size:15px;font-weight:700;line-height:1.35;pointer-events:none}
+.title i{display:block;width:30px;height:2px;margin-top:6px;border-radius:2px;background:#7fd3ff}
+.tools{position:absolute;z-index:5;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:192px}
+@media (min-width:780px){.tools{max-width:none}}
+button{width:42px;height:42px;padding:0;display:grid;place-items:center;border:1px solid #eaf0fa24;border-radius:12px;background:#081429d9;color:#eaf0fa;cursor:pointer;font:inherit}
+button:hover{border-color:#7fd3ff;color:#7fd3ff}
+button[aria-pressed="true"]{border-color:#7fd3ff88;color:#7fd3ff;background:#10264ad9}
+button:focus-visible{outline:2px solid #7fd3ff;outline-offset:3px}
+svg{width:20px;height:20px}
+#dim{font:700 13px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
+.penbar{position:absolute;z-index:5;right:max(10px,env(safe-area-inset-right));display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #eaf0fa24;border-radius:14px;background:#081429ee}
+.penbar .sw{width:26px;height:26px;border-radius:50%;border:2px solid #eaf0fa33}
+.penbar .sw[aria-pressed="true"]{border-color:#eaf0fa;box-shadow:0 0 0 2px #081429,0 0 0 4px #7fd3ff}
+.penbar .wd{width:32px;height:32px;border-radius:10px}
+.penbar .sep{width:1px;height:22px;background:#eaf0fa24}
+.dock{position:absolute;z-index:5;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:6px;border:1px solid #eaf0fa1f;border-radius:16px;background:#081429e6}
+.dock button{width:auto;min-width:66px;height:42px;padding:0 12px;display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.dock svg{width:18px;height:18px;flex:none}
+@media (max-width:430px){.dock button{min-width:0;padding:0 9px;font-size:12.5px;gap:5px}.dock svg{width:15px;height:15px}}
+.toast{position:absolute;z-index:6;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 64px);transform:translateX(-50%);max-width:min(92vw,520px);padding:10px 16px;border:1px solid #39516d;border-radius:12px;background:#10264af0;font-size:13px;line-height:1.6;text-align:center;transition:opacity .4s}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="scene" aria-label="مختبر افتراضي ثلاثي الأبعاد لنماذج ثومسون ورذرفورد وبور"></canvas>
+  <canvas id="ink" aria-hidden="true"></canvas>
+  <div class="title">تطور مفهوم البناء الذري<i></i></div>
+  <div class="tools" id="tools">
+    <button id="labels" aria-pressed="false" aria-label="إظهار أسماء الأجزاء" title="أسماء الأجزاء"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.4"/></svg></button>
+    <button id="spin" aria-pressed="false" aria-label="دوران تلقائي 360°" title="دوران تلقائي 360°"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M17 6.5l2.5 1.6-1.4 2.6"/><path d="M12 3v18"/></svg></button>
+    <button id="dim" aria-pressed="false" aria-label="التبديل بين المنظر الثلاثي والثنائي الأبعاد" title="2D / 3D">3D</button>
+    <button id="reset" aria-label="إعادة التجربة" title="إعادة التجربة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+    <button id="pen" aria-pressed="false" aria-label="القلم" title="القلم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/></svg></button>
+    <button id="eraser" aria-pressed="false" aria-label="الممحاة" title="الممحاة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l5 5"/></svg></button>
+    <button id="clear" aria-label="مسح الكتابة" title="مسح الكل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    <button id="fullscreen" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="fsPath" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div class="penbar" id="penbar" hidden>
+    <button class="sw" data-c="#ffffff" style="background:#ffffff" aria-pressed="true" aria-label="أبيض"></button>
+    <button class="sw" data-c="#ffd27a" style="background:#ffd27a" aria-pressed="false" aria-label="أصفر"></button>
+    <button class="sw" data-c="#ff5a5a" style="background:#ff5a5a" aria-pressed="false" aria-label="أحمر"></button>
+    <button class="sw" data-c="#6ee7a0" style="background:#6ee7a0" aria-pressed="false" aria-label="أخضر"></button>
+    <button class="sw" data-c="#7fd3ff" style="background:#7fd3ff" aria-pressed="false" aria-label="أزرق"></button>
+    <span class="sep"></span>
+    <button class="wd" data-w="3" aria-pressed="true" aria-label="خط رفيع"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+    <button class="wd" data-w="7" aria-pressed="false" aria-label="خط عريض"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button>
+  </div>
+  <div class="dock" id="dock">
+    <button data-m="t" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><circle cx="10" cy="15" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15" r="1.3" fill="currentColor"/></svg>ثومسون</button>
+    <button data-m="r" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="9.5" ry="3.6"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-60 12 12)"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>رذرفورد</button>
+    <button data-m="b" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>بور</button>
+    <button data-m="c" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="12" r="3.4"/><circle cx="12" cy="12" r="3.4"/><circle cx="19" cy="12" r="3.4"/></svg>المقارنة</button>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+<script>
+"use strict";
+/* ============ المحرك ============ */
+const TAU=Math.PI*2, DEG=Math.PI/180;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const V=(x,y,z)=>({x,y,z});
+const add=(a,b)=>V(a.x+b.x,a.y+b.y,a.z+b.z), sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z);
+const mul=(a,k)=>V(a.x*k,a.y*k,a.z*k), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const cross=(a,b)=>V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+const norm=a=>mul(a,1/Math.hypot(a.x,a.y,a.z));
+const LIGHT=norm(V(-0.45,0.85,0.6)), FILL=norm(V(0.7,0.2,0.5));
+
+const cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+let W=1,H=1,dpr=1;
+const L={k:1,cx:0,cy:0,layout:'land'};
+const MODES={
+  t:{target:V(-85,115,-20),w:820,h:440, yaw:-0.40,pitch:0.30, port:{target:V(-75,115,-20),w:830,h:560,yaw:-0.30,pitch:0.62}},
+  r:{target:V(0,160,0), w:760,h:500, yaw:-0.52,pitch:0.40, port:{target:V(-55,165,0),w:660,h:600,yaw:-0.40,pitch:0.50}},
+  b:{target:V(-100,185,-40),w:820,h:480,yaw:-0.36,pitch:0.26, port:{target:V(-110,190,-40),w:800,h:600,yaw:-0.30,pitch:0.42}},
+  c:{target:V(0,165,0),   w:1000,h:400,yaw:-0.12,pitch:0.22, port:{target:V(-30,300,0),w:370,h:660,yaw:-0.25,pitch:0.16}},
+};
+let mode='t', TARGET=MODES.t.target; const DIST=1100;
+const MC=m=>(L.layout==='port'&&MODES[m].port)?MODES[m].port:MODES[m];
+let cam=null;
+let view={yaw:MODES.t.yaw,pitch:MODES.t.pitch,zoom:1,px:0,py:0,ortho:0};
+let is2D=false, saved3D=null, vAnim=null;
+let showLabels=false, autoSpin=false, t=0;
+
+function setupCam(){
+  const cp=Math.cos(view.pitch), sp=Math.sin(view.pitch);
+  const C=V(TARGET.x+DIST*Math.sin(view.yaw)*cp, TARGET.y+DIST*sp, TARGET.z+DIST*Math.cos(view.yaw)*cp);
+  const f=norm(sub(TARGET,C)), r=norm(cross(f,V(0,1,0))), u=cross(r,f);
+  cam={C,f,r,u,F:L.k*view.zoom*DIST,cx:L.cx+view.px,cy:L.cy+view.py};
+}
+function P(p){const v=sub(p,cam.C),z=Math.max(dot(v,cam.f),1),sp=cam.F/z,so=cam.F/DIST,sc=sp+(so-sp)*view.ortho;
+  return{x:cam.cx+dot(v,cam.r)*sc,y:cam.cy-dot(v,cam.u)*sc,s:sc}}
+const depth=p=>dot(sub(p,cam.C),cam.f);
+function facing(n,ctr){return view.ortho>.5?dot(n,cam.f)<0:dot(n,sub(cam.C,ctr))>0}
+function col(c,a=1){return`rgba(${Math.round(clamp(c[0],0,255))},${Math.round(clamp(c[1],0,255))},${Math.round(clamp(c[2],0,255))},${a})`}
+function lit(c,n,pt,o={}){
+  const amb=o.amb??0.34, spec=o.spec??0.28, shin=o.shin??28;
+  const dif=Math.max(0,dot(n,LIGHT)), v=norm(sub(cam.C,pt)), h=norm(add(LIGHT,v));
+  const sp=spec*Math.pow(Math.max(0,dot(n,h)),shin);
+  const k=amb+0.7*dif+0.2*Math.max(0,dot(n,FILL))+0.22*Math.max(0,dot(n,v));
+  return c.map(x=>x*k+255*sp);
+}
+function pathPts(ps,close=true){ctx.beginPath();ps.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));if(close)ctx.closePath()}
+function centroid(ps){let x=0,y=0,z=0;ps.forEach(p=>{x+=p.x;y+=p.y;z+=p.z});return V(x/ps.length,y/ps.length,z/ps.length)}
+function face(pts,n,c,o={}){
+  const ctr=centroid(pts); if(!o.both&&!facing(n,ctr))return false;
+  const nn=facing(n,ctr)?n:mul(n,-1);
+  pathPts(pts.map(P)); const cc=col(lit(c,nn,ctr,o),o.alpha??1);
+  ctx.fillStyle=cc;ctx.fill();ctx.strokeStyle=o.line||cc;ctx.lineWidth=o.lw||.6;ctx.stroke();return true;
+}
+function box(x0,x1,y0,y1,z0,z1,c,o){const p=V;
+  face([p(x1,y0,z0),p(x1,y1,z0),p(x1,y1,z1),p(x1,y0,z1)],V(1,0,0),c,o);
+  face([p(x0,y0,z0),p(x0,y0,z1),p(x0,y1,z1),p(x0,y1,z0)],V(-1,0,0),c,o);
+  face([p(x0,y1,z0),p(x0,y1,z1),p(x1,y1,z1),p(x1,y1,z0)],V(0,1,0),c,o);
+  face([p(x0,y0,z0),p(x1,y0,z0),p(x1,y0,z1),p(x0,y0,z1)],V(0,-1,0),c,o);
+  face([p(x0,y0,z1),p(x1,y0,z1),p(x1,y1,z1),p(x0,y1,z1)],V(0,0,1),c,o);
+  face([p(x0,y0,z0),p(x0,y1,z0),p(x1,y1,z0),p(x1,y0,z0)],V(0,0,-1),c,o);
+}
+function cyl(B,A,e1,e2,r,len,c,o={}){
+  const n=o.sides||24, E=add(B,mul(A,len)), ring=[];
+  for(let i=0;i<n;i++){const a=i/n*TAU+(o.rot||0);ring.push(add(mul(e1,Math.cos(a)),mul(e2,Math.sin(a))))}
+  for(let i=0;i<n;i++){const a=ring[i],b=ring[(i+1)%n],cc=o.knurl&&i%2?c.map(v=>v*.72):c;
+    face([add(B,mul(a,r)),add(B,mul(b,r)),add(E,mul(b,r)),add(E,mul(a,r))],norm(add(a,b)),cc,o)}
+  if(o.cap1!==false)face(ring.map(d=>add(E,mul(d,r))),A,o.capCol||c,o);
+  if(o.cap0!==false)face(ring.map(d=>add(B,mul(d,r))),mul(A,-1),o.capCol||c,o);
+}
+const cylZ=(x,y,r,z0,z1,c,o)=>cyl(V(x,y,z0),V(0,0,1),V(1,0,0),V(0,1,0),r,z1-z0,c,o);
+const cylY=(x,z,r,y0,y1,c,o)=>cyl(V(x,y0,z),V(0,1,0),V(1,0,0),V(0,0,1),r,y1-y0,c,o);
+const cylX=(y,z,r,x0,x1,c,o)=>cyl(V(x0,y,z),V(1,0,0),V(0,1,0),V(0,0,1),r,x1-x0,c,o);
+function planeText(str,O,ex,ey,size,color,font='600 32px system-ui,Tahoma,sans-serif',dir='rtl'){
+  const o=P(O),a=P(add(O,ex)),b=P(add(O,ey)),k=size/32; ctx.save();
+  ctx.transform((a.x-o.x)*k,(a.y-o.y)*k,(b.x-o.x)*k,(b.y-o.y)*k,o.x,o.y);
+  ctx.font=font;ctx.direction=dir;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(str,0,0);ctx.restore();
+}
+/* --- إضافات: زجاج، كرات، توهج --- */
+function ringFaces(B,A,e1,e2,r0,r1,len,n=26){
+  const E=add(B,mul(A,len)), fs=[], sl=(r0-r1)/len, ring=[];
+  for(let i=0;i<n;i++){const a=i/n*TAU;ring.push(add(mul(e1,Math.cos(a)),mul(e2,Math.sin(a))))}
+  for(let i=0;i<n;i++){const a=ring[i],b=ring[(i+1)%n];
+    fs.push({pts:[add(B,mul(a,r0)),add(B,mul(b,r0)),add(E,mul(b,r1)),add(E,mul(a,r1))],n:norm(add(norm(add(a,b)),mul(A,sl)))})}
+  return fs;
+}
+function glassFace(f,tint,a){const c=centroid(f.pts);pathPts(f.pts.map(P));
+  const cc=col(lit(tint,facing(f.n,c)?f.n:mul(f.n,-1),c,{amb:.3,spec:.95,shin:36}),a);ctx.fillStyle=cc;ctx.fill();ctx.strokeStyle=col(tint,a*.5);ctx.lineWidth=.4;ctx.stroke()}
+function glass(faces,tint,a,inner){
+  const back=[],front=[]; faces.forEach(f=>(facing(f.n,centroid(f.pts))?front:back).push(f));
+  back.sort((p,q)=>depth(centroid(q.pts))-depth(centroid(p.pts)));
+  back.forEach(f=>glassFace(f,tint,a*.75)); inner&&inner();
+  front.sort((p,q)=>depth(centroid(q.pts))-depth(centroid(p.pts)));
+  front.forEach(f=>glassFace(f,tint,a));
+}
+function sphere(c,r,rgb,o={}){
+  const p=P(c),R=Math.max(.7,r*p.s),a=o.alpha??1;
+  const g=ctx.createRadialGradient(p.x-R*.35,p.y-R*.4,R*.05,p.x,p.y,R);
+  g.addColorStop(0,col(rgb.map(v=>v*.45+150),a));g.addColorStop(.38,col(rgb,a));g.addColorStop(1,col(rgb.map(v=>v*.32),a));
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,R,0,TAU);ctx.fill();return p;
+}
+function glow(c,r,rgb,a){if(a<=.004)return;const p=P(c),R=Math.max(1,r*p.s);
+  const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);g.addColorStop(0,col(rgb,a));g.addColorStop(.4,col(rgb,a*.35));g.addColorStop(1,col(rgb,0));
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,R,0,TAU);ctx.fill();ctx.restore()}
+function poly3(pts,style,w,close=false,dash=null){const ps=pts.map(P);pathPts(ps,close);ctx.strokeStyle=style;
+  ctx.lineWidth=Math.max(.6,w*ps[0].s);ctx.lineCap='round';ctx.lineJoin='round';if(dash)ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}
+function circ3(C,e1,e2,r,n=64){const a=[];for(let i=0;i<=n;i++){const t=i/n*TAU;a.push(add(C,add(mul(e1,r*Math.cos(t)),mul(e2,r*Math.sin(t)))))}return a}
+function glyph(c,ch,color,size){const p=P(c);const px=size*p.s;if(px<5)return;ctx.font=`700 ${px}px system-ui,Tahoma,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(ch,p.x,p.y+px*.04)}
+function rotY(v,a){const c=Math.cos(a),s=Math.sin(a);return V(v.x*c+v.z*s,v.y,-v.x*s+v.z*c)}
+
+/* ============ قوائم الرسم ============ */
+let items=[], hits=[], labels=[], levelPts=[];
+const item=(c,fn)=>items.push({d:depth(c),fn});
+function hit(id,c,rmm,minpx=24){const p=P(c);hits.push({id,x:p.x,y:p.y,r:Math.max(minpx,rmm*p.s)})}
+function lab(text,c,hi=false){labels.push({text,c,hi})}
+
+/* ============ الحالة ============ */
+const S={};
+function resetState(m){
+  if(m==='t')S.t={hv:false,pl:false,beam:0,def:0};
+  if(m==='r')S.r={on:false,alphas:[],flashes:[],zoom:[],sp:0,zsp:0};
+  if(m==='b')S.b={on:false,glow:0,lf:[0,0,0,0],ph:[],auto:0,e:{n:1,rad:LV[1],ang:0,phase:'rest',tm:0,from:1,to:1}};
+  if(m==='c')S.c={on:false,al:[[],[],[]],sp:[0,0,0],col:0,ringT:0,rings:[],flash:0};
+}
+const LV=[0,20,36,52,68,84,100];           // أنصاف أقطار مستويات بور (n=1..6)
+const LAM=[656.3,486.1,434.0,410.2];        // خطوط بالمر للهيدروجين nm
+const LC=[[255,48,38],[40,215,255],[75,95,255],[150,70,255]];
+const LS=[66,-4,-40,-58];                    // موقع كل خط على شاشة الطيف
+const LI=[1,.6,.38,.26];                     // شدة نسبية
+['t','r','b','c'].forEach(resetState);
+
+/* ============ عناصر مشتركة ============ */
+function bench(){
+  box(-460,460,-110,-18,-170,150,[16,28,52],{spec:.08,amb:.45});
+  box(-470,470,-18,0,-182,162,[40,52,74],{spec:.5,shin:60,amb:.42});
+  poly3([V(-470,-1,162.5),V(470,-1,162.5)],'rgba(127,211,255,.25)',1.2);
+}
+function supply(id,x0,x1,y0,y1,z0,z1,on,name){
+  const c=V((x0+x1)/2,(y0+y1)/2,(z0+z1)/2), zm=(z0+z1)/2;
+  item(c,()=>{
+    box(x0,x1,y0,y1,z0,z1,[48,60,86],{spec:.35,shin:30});
+    if(facing(V(0,0,1),V(c.x,c.y,z1))){
+      face([V(x0+7,y0+7,z1+.5),V(x1-7,y0+7,z1+.5),V(x1-7,y1-7,z1+.5),V(x0+7,y1-7,z1+.5)],V(0,0,1),[24,34,54],{spec:.15});
+      // شاشة قراءة الجهد
+      const lx0=x0+12,lx1=x0+(x1-x0)*.62,ly0=y1-30,ly1=y1-13;
+      face([V(lx0,ly0,z1+1),V(lx1,ly0,z1+1),V(lx1,ly1,z1+1),V(lx0,ly1,z1+1)],V(0,0,1),on?[175,200,160]:[70,82,70],{spec:.1,amb:.8});
+      if(on)planeText(id==='pl'?'200 V':(id==='hyd'?'5.0 kV':'2.0 kV'),V((lx0+lx1)/2,(ly0+ly1)/2,z1+1.3),V(1,0,0),V(0,-1,0),11,'#1d2a1d','700 32px ui-monospace,Menlo,Consolas,monospace','ltr');
+      cylZ(x0+(x1-x0)*.3,y0+20,9,z1,z1+6,on?[80,210,150]:[160,170,186],{sides:20,spec:.6});
+      sphere(V(x1-17,y0+20,z1+3),4.2,on?[120,255,170]:[110,34,34]);
+      if(on)glow(V(x1-17,y0+20,z1+4),18,[120,255,170],.55);
+    }
+    cylY(x1-16,zm-11,4.2,y1,y1+9,[215,55,55],{sides:12,spec:.5});
+    cylY(x1-16,zm+11,4.2,y1,y1+9,[36,36,42],{sides:12,spec:.5});
+  });
+  hit(id,V(c.x,c.y,z1),Math.max(x1-x0,y1-y0)*.55);
+  lab(name,V((x0+x1)/2,y1,z1));
+  return{pos:V(x1-16,y1+9,zm-11),neg:V(x1-16,y1+9,zm+11)};
+}
+function wire(a,b,rgb,sag=30){
+  const m=mul(add(a,b),.5);m.y=Math.max(2,m.y-sag);const pts=[];
+  for(let i=0;i<=22;i++){const u=i/22,k0=(1-u)*(1-u),k1=2*u*(1-u),k2=u*u;pts.push(V(a.x*k0+m.x*k1+b.x*k2,a.y*k0+m.y*k1+b.y*k2,a.z*k0+m.z*k1+b.z*k2))}
+  item(pts[11],()=>{const ps=pts.map(P);pathPts(ps,false);ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle=col(rgb);ctx.lineWidth=Math.max(1.4,3*ps[11].s);ctx.stroke();
+    ctx.strokeStyle=col(rgb.map(v=>v*.5+120),.45);ctx.lineWidth=Math.max(.5,1*ps[11].s);ctx.stroke()});
+}
+function pedestal(x,z,yA,R,acc=[127,211,255]){
+  cylY(x,z,46,0,10,[32,42,62],{spec:.55,shin:40,sides:32});
+  cylY(x,z,34,10,17,[62,80,112],{spec:.7,shin:40,sides:32});
+  const ring=circ3(V(x,17.3,z),V(1,0,0),V(0,0,1),28,48);
+  ctx.save();ctx.globalCompositeOperation='lighter';poly3(ring,col(acc,.9),2.2,true);ctx.restore();
+  const b=V(x,17,z),tp=V(x,yA,z),a0=P(add(b,mul(cam.r,27))),b0=P(add(b,mul(cam.r,-27))),a1=P(add(tp,mul(cam.r,R*.95))),b1=P(add(tp,mul(cam.r,-R*.95)));
+  const p0=P(b),p1=P(tp),g=ctx.createLinearGradient(p0.x,p0.y,p1.x,p1.y);
+  g.addColorStop(0,col(acc,.26));g.addColorStop(1,col(acc,0));
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;pathPts([a0,a1,b1,b0]);ctx.fill();ctx.restore();
+}
+
+/* ============ نماذج الذرة ============ */
+function fib(n,k){const a=[];for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),th=i*2.39996;a.push(V(Math.cos(th)*r*k,y*k,Math.sin(th)*r*k))}return a}
+const TH_E=fib(10,.56), TH_P=fib(22,.82);
+function thomsonAtom(C,R){
+  const rot=t*.3, cd=depth(C);
+  const es=TH_E.map((e,i)=>add(C,mul(add(rotY(e,rot),V(Math.sin(t*3.1+i)*.035,Math.cos(t*2.7+i*1.7)*.035,Math.sin(t*2.3+i*2.1)*.035)),R)));
+  const ps=TH_P.map(e=>add(C,mul(rotY(e,rot),R)));
+  const back=es.filter(p=>depth(p)>cd), front=es.filter(p=>depth(p)<=cd);
+  back.forEach(p=>sphere(p,R*.085,[60,140,255]));
+  const p=P(C),Rp=R*p.s;
+  const g=ctx.createRadialGradient(p.x-Rp*.35,p.y-Rp*.4,Rp*.05,p.x,p.y,Rp);
+  g.addColorStop(0,'rgba(255,200,205,.62)');g.addColorStop(.45,'rgba(232,82,104,.46)');g.addColorStop(1,'rgba(120,20,45,.55)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,Rp,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(255,170,185,.55)';ctx.lineWidth=Math.max(1,1.2*p.s);ctx.stroke();
+  ps.filter(q=>depth(q)<cd).forEach(q=>glyph(q,'+','rgba(255,225,230,.85)',R*.13));
+  front.forEach(q=>{sphere(q,R*.085,[70,150,255]);glow(q,R*.2,[90,170,255],.35);glyph(q,'−','rgba(235,245,255,.95)',R*.11)});
+  return front[0]||back[0];
+}
+const NUC=[V(0,0,0),V(1,.6,.3),V(-.8,.5,-.4),V(.3,-.9,.5),V(-.4,-.4,.9),V(.7,-.3,-.8),V(-.9,-.6,.2),V(.2,.9,-.6),V(.1,.2,1.1)];
+const orb=(b,g,r,w,ph)=>({r,w,ph,e1:V(Math.cos(b),Math.sin(b),0),e2:V(-Math.sin(b)*Math.cos(g),Math.cos(b)*Math.cos(g),Math.sin(g))});
+const ORB=[orb(0,64*DEG,.9,1.4,0),orb(60*DEG,64*DEG,.9,1.6,2.1),orb(120*DEG,64*DEG,.9,1.8,4.2)];
+function nucleus(C,R,r){
+  const s=r/1.6;const ns=NUC.map((o,i)=>({p:add(C,mul(o,s)),i})).sort((a,b)=>depth(b.p)-depth(a.p));
+  glow(C,r*4,[255,120,110],.45);
+  ns.forEach(n=>sphere(n.p,s*.95,n.i%2?[175,185,200]:[235,70,70]));
+}
+function rutherfordAtom(C,R,collapse=null){
+  const ePts=[];
+  ORB.forEach((o,i)=>{
+    if(collapse&&i>0)return;
+    const rr=collapse?collapse.r:o.r*R;
+    if(!collapse)poly3(circ3(C,o.e1,o.e2,rr,72),'rgba(127,211,255,.32)',1);
+    const a=t*o.w+o.ph+(collapse?collapse.a:0);ePts.push(add(C,add(mul(o.e1,rr*Math.cos(a)),mul(o.e2,rr*Math.sin(a)))));
+  });
+  if(collapse){ // مسار حلزوني
+    const sp=[];for(let k=0;k<=36;k++){const rr=collapse.r+k*.9,a=t*ORB[0].w+ORB[0].ph+collapse.a-k*.14;sp.push(add(C,add(mul(ORB[0].e1,rr*Math.cos(a)),mul(ORB[0].e2,rr*Math.sin(a)))))}
+    poly3(sp,'rgba(255,190,90,.38)',1,false,[3,4]);
+  }
+  const cd=depth(C);
+  ePts.filter(p=>depth(p)>cd).forEach(p=>{sphere(p,R*.06,[70,150,255]);glow(p,R*.16,[90,170,255],.4)});
+  nucleus(C,R,R*.05);
+  ePts.filter(p=>depth(p)<=cd).forEach(p=>{sphere(p,R*.06,[70,150,255]);glow(p,R*.16,[90,170,255],.4)});
+  return ePts[0];
+}
+function wave(pts3,rgb,a,amp=4,k=.55,ph=0,w=1.6){ // موجة فوتون على قطعة مستقيمة
+  if(pts3.length<2)return;const[A,B]=pts3;const d=sub(B,A),len=Math.hypot(d.x,d.y,d.z);if(len<1)return;
+  const dir=mul(d,1/len),pr=norm(cross(dir,cam.f));const pts=[];
+  for(let s=0;s<=len;s+=2){const env=Math.sin(Math.PI*s/len);pts.push(add(add(A,mul(dir,s)),mul(pr,amp*env*Math.sin(s*k+ph))))}
+  ctx.save();ctx.globalCompositeOperation='lighter';poly3(pts,col(rgb,a*.35),w*3);poly3(pts,col(rgb,a),w);ctx.restore();
+}
+function bohrAtom(C,levels,st,opt={}){
+  const N=levels.length-1;
+  for(let n=1;n<=N;n++){
+    const cur=st&&st.e&&Math.round(st.e.n)===n&&st.e.phase!=='up'&&st.e.phase!=='down';
+    const pts=circ3(C,V(1,0,0),V(0,1,0),levels[n],80);
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    poly3(pts,cur?'rgba(127,211,255,.35)':'rgba(127,211,255,.12)',cur?5:4,true);
+    poly3(pts,cur?'rgba(170,230,255,.95)':'rgba(127,211,255,.5)',1.1,true);ctx.restore();
+    if(opt.interactive)for(let i=0;i<36;i++){const q=P(pts[i*2]);levelPts.push({n,x:q.x,y:q.y})}
+    if(showLabels&&opt.nl){const a=-38*DEG;glyph(add(C,V((levels[n]-8)*Math.cos(a),(levels[n]-8)*Math.sin(a),0)),String(n),'rgba(255,210,122,.95)',8)}
+  }
+  glow(C,24,[255,110,100],.5);sphere(C,opt.nr||6,[235,70,70]);
+  return true;
+}
+
+/* ============ جسيمات ألفا (محاكاة كولوم حقيقية في مستوى الذرة) ============ */
+const KC=60000, V0=230;
+function newAlpha(R,u0){const b=Math.random()<.3?rnd(-7,7):rnd(-R*.95,R*.95);return{u:u0,v:b,vu:V0,vv:0,tr:[],u0}}
+function stepAlphas(list,dt,type,R){
+  const n=Math.ceil(dt/.0015),h=dt/n;
+  for(const a of list){
+    for(let k=0;k<n;k++){let ax,ay;
+      if(type==='pt'){const r2=a.u*a.u+a.v*a.v+.6,r=Math.sqrt(r2),f=KC/(r2*r);ax=a.u*f;ay=a.v*f}
+      else{const r=Math.hypot(a.u,a.v)+1e-6;const f=r<R?KC/(R*R*R):KC/(r*r*r);ax=a.u*f;ay=a.v*f}
+      a.vu+=ax*h;a.vv+=ay*h;a.u+=a.vu*h;a.v+=a.vv*h;}
+    a.tr.push([a.u,a.v]);if(a.tr.length>34)a.tr.shift();
+  }
+  for(let i=list.length-1;i>=0;i--){const a=list[i];if(a.u>R+52||Math.abs(a.v)>R+60||a.u<a.u0-6)list.splice(i,1)}
+}
+function drawAlphas(list,C){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const a of list){if(a.tr.length>1){const ps=a.tr.map(q=>P(V(C.x+q[0],C.y+q[1],C.z)));
+      for(let i=1;i<ps.length;i++){ctx.strokeStyle=`rgba(255,180,70,${.55*i/ps.length})`;ctx.lineWidth=Math.max(1,1.6*ps[i].s);ctx.beginPath();ctx.moveTo(ps[i-1].x,ps[i-1].y);ctx.lineTo(ps[i].x,ps[i].y);ctx.stroke()}}
+    glow(V(C.x+a.u,C.y+a.v,C.z),8,[255,200,90],.85);}
+  ctx.restore();
+  for(const a of list)sphere(V(C.x+a.u,C.y+a.v,C.z),2.6,[255,190,80]);
+}
+function emitter(x,y,z,on,arm=false){
+  if(arm){box(x-3,x+3,y-3,y+3,z-40,z-14,[170,180,196],{spec:.6})}
+  else{cylY(x,z,16,0,6,[56,68,92],{sides:18});cylY(x,z,3,6,y-14,[180,190,205],{sides:10,spec:.7})}
+  box(x-16,x+12,y-14,y+14,z-14,z+14,[62,68,80],{spec:.4});
+  cylX(y,z,5,x+12,x+20,[90,96,108],{sides:14,capCol:on?[255,170,70]:[20,20,24]});
+  if(on)glow(V(x+21,y,z),14,[255,170,70],.6);
+}
+
+/* ============ مشهد ثومسون ============ */
+function sceneT(){
+  const s=S.t,Y=95;
+  const hv=supply('hv',-430,-320,0,86,-50,50,s.hv,'مصدر الجهد العالي');
+  const pl=supply('pl',-160,-50,0,50,78,140,s.pl,'مصدر جهد الصفيحتين');
+  const rAt=x=>x<-60?26:26+32*(x+60)/90;
+  [-218,-20].forEach(x=>item(V(x,30,0),()=>{const top=Y-rAt(x);cylY(x,0,22,0,5,[58,70,94],{sides:20});
+    cylY(x,0,4.5,5,top-6,[182,192,208],{sides:12,spec:.75});box(x-9,x+9,top-8,top-1,-16,16,[150,160,180],{spec:.6})}));
+  const tubeF=[...ringFaces(V(-252,Y,0),V(1,0,0),V(0,1,0),V(0,0,1),26,26,192,28),...ringFaces(V(-60,Y,0),V(1,0,0),V(0,1,0),V(0,0,1),26,58,90,28)];
+  const dyF=x=>{const a=.00147;if(x<-170)return 0;if(x<-100)return a*(x+170)**2;return a*4900+2*a*70*(x+100)};
+  const beamY=x=>Y+dyF(x)*s.def;
+  item(V(-110,Y,0),()=>{
+    cylX(Y,0,19,-268,-252,[140,148,164],{spec:.6,sides:24});
+    glass(tubeF,[175,215,240],.2,()=>{
+      cylX(Y,0,10,-250,-246,[205,205,215],{spec:.8,sides:20});
+      cylX(Y,0,1.2,-268,-250,[200,200,210],{sides:8});
+      cylX(Y,0,19,-203,-200,[185,192,205],{spec:.8,sides:24});
+      const hp=P(V(-199.8,Y,0));ctx.fillStyle='#06101f';ctx.beginPath();ctx.ellipse(hp.x,hp.y,Math.max(1,3*hp.s*Math.abs(Math.sin(view.yaw))+.5),3*hp.s,0,0,TAU);ctx.fill();
+      const on=s.pl;
+      box(-170,-100,Y+14,Y+16.5,-16,16,on?[215,95,85]:[170,178,192],{spec:.7});
+      box(-170,-100,Y-16.5,Y-14,-16,16,on?[90,125,225]:[170,178,192],{spec:.7});
+      cylY(-135,0,1.3,Y+16,Y+26,[200,200,210],{sides:8});cylY(-135,0,1.3,Y-26,Y-16,[200,200,210],{sides:8});
+      cylY(-200,0,1.3,Y-26,Y-19,[200,200,210],{sides:8});
+      // الشاشة الفلورية
+      const sc=circ3(V(30,Y,0),V(0,1,0),V(0,0,1),57,40);pathPts(sc.map(P));ctx.fillStyle='rgba(70,120,100,.5)';ctx.fill();
+      if(s.beam>.01){
+        const pts=[];for(let x=-246;x<=30;x+=5)pts.push(V(x,beamY(x),0));
+        ctx.save();ctx.globalCompositeOperation='lighter';
+        poly3(pts,`rgba(80,255,160,${.16*s.beam})`,8);poly3(pts,`rgba(150,255,200,${.55*s.beam})`,2.2);
+        for(let i=0;i<16;i++){const x=-246+((t*260+i*17.3)%276);glow(V(x,beamY(x),0),4,[180,255,220],.9*s.beam)}
+        ctx.restore();
+        glow(V(30.5,beamY(30),0),22,[90,255,150],.95*s.beam);glow(V(30.5,beamY(30),0),7,[230,255,240],.9*s.beam);
+      }
+    });
+    cylY(-135,0,2.2,Y+24,Y+30,[210,170,90],{sides:8});cylY(-135,0,2.2,Y-30,Y-24,[210,170,90],{sides:8});
+    cylY(-200,0,2.2,Y-30,Y-24,[210,170,90],{sides:8});
+    if(s.pl){glyph(V(-118,Y+38,0),'+','#ff8a7a',16);glyph(V(-118,Y-40,0),'−','#8fb0ff',16)}
+  });
+  wire(hv.neg,V(-268,Y,0),[40,40,48],20);
+  wire(hv.pos,V(-200,Y-30,0),[205,50,50],40);
+  wire(pl.pos,V(-135,Y+30,0),[205,50,50],-20);
+  wire(pl.neg,V(-135,Y-30,0),[40,40,48],10);
+  const AC=V(250,185,-30);let eP=null;
+  item(V(250,60,-30),()=>{pedestal(250,-30,AC.y,80);eP=thomsonAtom(AC,80)});
+  lab('أنبوب الأشعة المهبطية',V(-150,Y+26,0));lab('المهبط',V(-248,Y-10,0));lab('المصعد',V(-201,Y+19,0));
+  lab('صفيحتا الانحراف',V(-110,Y+16,-10));lab('الشاشة الفلورية',V(30,Y+45,0));
+  lab('نموذج ثومسون',V(250,AC.y+82,-30),true);lab('كرة موجبة الشحنة',V(250-60,AC.y-40,-10));lab('إلكترون',V(250+40,AC.y+24,20));
+}
+/* ============ مشهد رذرفورد ============ */
+const RR=170, FY=72, ZC=V(10,300,-40), ZR=80;
+function sceneR(){
+  const s=S.r;
+  item(V(-292,55,0),()=>{
+    box(-334,-252,0,112,-44,44,[62,68,82],{spec:.45,shin:30});
+    if(facing(V(0,0,1),V(-293,60,44))){const dsk=circ3(V(-293,66,44.6),V(1,0,0),V(0,1,0),17,30);pathPts(dsk.map(P));ctx.fillStyle='#f3c63c';ctx.fill();
+      planeText('☢',V(-293,65,44.9),V(1,0,0),V(0,-1,0),30,'#1b1b1b','400 32px system-ui,sans-serif','ltr')}
+    if(facing(V(1,0,0),V(-252,FY,0))){const ap=circ3(V(-251.5,FY,0),V(0,1,0),V(0,0,1),5,20);pathPts(ap.map(P));ctx.fillStyle=s.on?'#ffb347':'#0a0d14';ctx.fill()}
+    if(s.on)glow(V(-250,FY,0),20,[255,170,70],.6);
+  });
+  hit('src',V(-293,56,44),58);
+  item(V(-222,50,0),()=>{cylY(-222,0,16,0,5,[56,68,92],{sides:18});box(-225,-219,5,FY+34,-28,28,[96,104,118],{spec:.4});
+    if(facing(V(1,0,0),V(-219,FY,0))){const ap=circ3(V(-218.6,FY,0),V(0,1,0),V(0,0,1),3.5,16);pathPts(ap.map(P));ctx.fillStyle='#050810';ctx.fill()}});
+  item(V(0,40,0),()=>{
+    cylY(0,0,26,0,6,[58,70,94],{sides:22});cylY(0,0,3.6,6,FY-33,[185,195,210],{sides:12,spec:.75});
+    const m=[150,160,180];box(-3,3,FY-34,FY-30,-36,36,m,{spec:.6});box(-3,3,FY+30,FY+34,-36,36,m,{spec:.6});
+    box(-3,3,FY-30,FY+30,-36,-32,m,{spec:.6});box(-3,3,FY-30,FY+30,32,36,m,{spec:.6});
+    const fp=[V(0,FY-30,-32),V(0,FY-30,32),V(0,FY+30,32),V(0,FY+30,-32)];
+    face(fp,V(1,0,0),[245,196,80],{both:true,spec:.9,shin:18,amb:.45});
+  });
+  // شاشة كبريتيد الخارصين الدائرية
+  const N=44,a0=-160*DEG,a1=160*DEG;
+  for(let i=0;i<N;i++){const p0=a0+(a1-a0)*i/N,p1=a0+(a1-a0)*(i+1)/N;
+    const q=(p,y)=>V(RR*Math.cos(p),y,RR*Math.sin(p));
+    const pts=[q(p0,FY-26),q(p1,FY-26),q(p1,FY+26),q(p0,FY+26)];
+    item(centroid(pts),()=>{pathPts(pts.map(P));ctx.fillStyle='rgba(150,228,200,.13)';ctx.fill();
+      poly3([pts[0],pts[1]],'rgba(127,211,255,.45)',1.4);poly3([pts[3],pts[2]],'rgba(127,211,255,.45)',1.4);});
+  }
+  item(V(RR*Math.cos(a0),FY-30,RR*Math.sin(a0)),()=>{});
+  for(const f of s.flashes){const p=V(RR*Math.cos(f.phi),f.y,RR*Math.sin(f.phi));
+    item(p,()=>{glow(p,16,[150,255,190],.95*f.life);glow(p,5,[240,255,245],f.life)})}
+  for(const a of s.alphas){const p=a.p;item(p,()=>{ctx.save();ctx.globalCompositeOperation='lighter';poly3([sub(p,mul(a.d,16)),p],'rgba(255,180,70,.5)',2.2);ctx.restore();glow(p,7,[255,190,80],.9);sphere(p,2.4,[255,190,80])})}
+  // عدسة التكبير ونموذج رذرفورد
+  item(add(ZC,V(0,-40,0)),()=>{
+    const f=P(V(0,FY+30,0)),l1=P(add(ZC,mul(cam.r,ZR+22))),l2=P(add(ZC,mul(cam.r,-ZR-22)));
+    ctx.save();ctx.setLineDash([5,6]);ctx.strokeStyle='rgba(127,211,255,.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(l1.x,l1.y);ctx.moveTo(f.x,f.y);ctx.lineTo(l2.x,l2.y);ctx.stroke();ctx.restore();
+    const lens=circ3(ZC,V(1,0,0),V(0,1,0),ZR+22,90);
+    pathPts(lens.map(P));ctx.fillStyle='rgba(20,50,90,.38)';ctx.fill();
+    poly3(lens,'rgba(190,205,225,.85)',3,true);poly3(lens,'rgba(127,211,255,.5)',1,true);
+    rutherfordAtom(ZC,ZR);drawAlphas(s.zoom,ZC);
+  });
+  lab('مصدر جسيمات ألفا',V(-293,112,0));lab('رقاقة الذهب',V(0,FY+34,0));lab('الشاشة الومّاضة (كبريتيد الخارصين)',V(RR*Math.cos(-60*DEG),FY+26,RR*Math.sin(-60*DEG)));
+  lab('حاجز ذو ثقب',V(-222,FY+34,0));lab('نموذج رذرفورد',add(ZC,V(0,ZR+24,0)),true);lab('النواة',add(ZC,V(4,-4,4)));
+}
+/* ============ مشهد بور ============ */
+const BC=V(55,290,-175), SC=V(150,120,-20), SU=V(.643,0,.766), SN=V(-.766,0,.643);
+function sceneB(){
+  const s=S.b,TX=-262,Y0=40,Y1=200,PK=[255,105,205],g=s.glow;
+  const hv=supply('hyd',-440,-350,0,84,-46,46,s.on,'مصدر الجهد العالي');
+  item(V(TX-40,100,-20),()=>{box(TX-66,TX-14,0,8,-46,6,[58,70,94],{spec:.4});cylY(TX-40,-20,5,8,236,[185,195,210],{sides:12,spec:.75});
+    [Y0+12,Y1-12].forEach(y=>{box(TX-42,TX-15,y-3.5,y+3.5,-4,4,[160,170,188],{spec:.6});box(TX-44,TX-36,y-5,y+5,-24,-16,[150,160,178],{spec:.6});box(TX-42,TX-38,y-3,y+3,-18,-4,[160,170,188],{spec:.6})})});
+  const faces=[...ringFaces(V(TX,Y0+18,0),V(0,1,0),V(1,0,0),V(0,0,1),5,5,Y1-Y0-36,16),
+    ...ringFaces(V(TX,Y0-6,0),V(0,1,0),V(1,0,0),V(0,0,1),15,15,24,22),...ringFaces(V(TX,Y1-18,0),V(0,1,0),V(1,0,0),V(0,0,1),15,15,24,22)];
+  item(V(TX,120,0),()=>{
+    cylY(TX,0,9,Y0-16,Y0-6,[150,158,172],{spec:.6,sides:16});cylY(TX,0,9,Y1+6,Y1+16,[150,158,172],{spec:.6,sides:16});
+    glass(faces,[200,220,240],.22,()=>{
+      if(g>.01){ctx.save();ctx.globalCompositeOperation='lighter';
+        poly3([V(TX,Y0+16,0),V(TX,Y1-16,0)],col(PK,.35*g),14);poly3([V(TX,Y0+16,0),V(TX,Y1-16,0)],col([255,190,240],.95*g),5);
+        glow(V(TX,Y0+6,0),20,PK,.5*g);glow(V(TX,Y1-6,0),20,PK,.5*g);ctx.restore()}
+    });
+    glow(V(TX,120,0),95,PK,.22*g);
+  });
+  wire(hv.pos,V(TX,Y1+16,0),[205,50,50],-60);wire(hv.neg,V(TX,Y0-16,0),[40,40,48],10);
+  // المسدد والمنشور
+  item(V(-190,120,0),()=>{cylY(-190,0,16,0,5,[56,68,92],{sides:16});cylY(-190,0,3,5,111,[182,192,208],{sides:10,spec:.7});
+    cylX(120,0,10,-228,-152,[70,82,104],{spec:.55,sides:22,capCol:g>.05?[255,170,225]:[20,24,32]});
+    if(g>.01){ctx.save();ctx.globalCompositeOperation='lighter';poly3([V(TX+6,120,0),V(-228,120,0)],col(PK,.35*g),6);ctx.restore()}});
+  const PX=-88,tri=[V(PX-24,0,-14),V(PX+24,0,-14),V(PX,0,27)];
+  item(V(PX,110,0),()=>{
+    cylY(PX,0,22,0,6,[56,68,92],{sides:20});cylY(PX,0,3,6,88,[182,192,208],{sides:10,spec:.7});cylY(PX,0,32,88,94,[90,104,130],{sides:28,spec:.6});
+    if(g>.01){ctx.save();ctx.globalCompositeOperation='lighter';poly3([V(-152,120,0),V(PX-12,120,0)],col([255,200,240],.6*g),3.5);ctx.restore()}
+    const fs=[];const y0=94,y1=146;
+    for(let i=0;i<3;i++){const a=tri[i],b=tri[(i+1)%3];const e=sub(b,a);fs.push({pts:[V(a.x,y0,a.z),V(b.x,y0,b.z),V(b.x,y1,b.z),V(a.x,y1,a.z)],n:norm(V(e.z,0,-e.x))})}
+    fs.push({pts:tri.map(p=>V(p.x,y1,p.z)),n:V(0,1,0)});
+    glass(fs.map(f=>({pts:f.pts,n:dot(f.n,sub(centroid(f.pts),V(PX,120,0)))<0?mul(f.n,-1):f.n})),[190,225,250],.3,null);
+  });
+  // أشعة الطيف وشاشة العرض
+  const E=V(PX+10,120,6);
+  const br=i=>Math.max(g*LI[i],s.lf[i]);
+  item(V(30,120,0),()=>{ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<4;i++){const b=br(i);if(b<.01)continue;const T=add(SC,mul(SU,LS[i]));poly3([E,T],col(LC[i],.55*b),2.2);poly3([E,T],col(LC[i],.15*b),8)}ctx.restore()});
+  item(SC,()=>{
+    cylY(SC.x,SC.z,22,0,6,[56,68,92],{sides:18});cylY(SC.x,SC.z,3,6,70,[182,192,208],{sides:10,spec:.7});
+    const q=(u,y,d=0)=>add(add(SC,mul(SU,u)),add(V(0,y,0),mul(SN,d)));
+    const fr=[q(-92,-50,-4),q(92,-50,-4),q(92,50,-4),q(-92,50,-4)],bk=[q(-92,-50,-8),q(-92,50,-8),q(92,50,-8),q(92,-50,-8)];
+    face(bk,mul(SN,-1),[50,60,82],{spec:.3});
+    [[0,1],[1,2],[2,3],[3,0]].forEach(([a,b])=>{const pts=[fr[a],fr[b],bk[[3,2,1,0][b]],bk[[3,2,1,0][a]]];face(pts,norm(sub(centroid(pts),SC)),[70,82,108],{spec:.5})});
+    face(fr,SN,[16,20,30],{spec:.1,amb:.6});
+    if(facing(SN,SC)){
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      for(let i=0;i<4;i++){const b=br(i);if(b<.01)continue;const u=LS[i];
+        const pts=[q(u-1.6,-38,-3.5),q(u+1.6,-38,-3.5),q(u+1.6,38,-3.5),q(u-1.6,38,-3.5)];pathPts(pts.map(P));ctx.fillStyle=col(LC[i],.95*b);ctx.fill();
+        const gp=[q(u-7,-40,-3.6),q(u+7,-40,-3.6),q(u+7,40,-3.6),q(u-7,40,-3.6)];pathPts(gp.map(P));ctx.fillStyle=col(LC[i],.18*b);ctx.fill();
+        if(showLabels&&b>.05)glyph(q(u,-46,-3.6),String(Math.round(LAM[i])),col(LC[i].map(v=>v*.6+100),.95),7)}
+      ctx.restore();
+    }
+  });
+  // نموذج بور
+  item(V(BC.x,60,BC.z),()=>{pedestal(BC.x,BC.z,BC.y,LV[6]*.8);bohrAtom(BC,LV,s,{interactive:true,nl:true});drawBohrE(s)});
+  hit('hyd2',V(TX,120,0),40);
+  lab('أنبوب تفريغ غاز الهيدروجين',V(TX,Y1-30,0));lab('المسدِّد',V(-190,130,0));lab('المنشور الزجاجي',V(PX,146,0));
+  lab('شاشة الطيف الخطي',q0());lab('نموذج بور',add(BC,V(0,LV[6]+6,0)),true);lab('مستويات الطاقة',add(BC,V(LV[4]*.7,LV[4]*.7,0)));lab('النواة',add(BC,V(0,-6,0)));
+  function q0(){return add(SC,V(0,52,0))}
+}
+function eLocal(e){return V(e.rad*Math.cos(e.ang),e.rad*Math.sin(e.ang),0)}
+function drawBohrE(s){
+  const e=s.e,p=add(BC,eLocal(e));
+  for(const ph of s.ph){
+    if(ph.kind==='in'){const k=ease(ph.t/ph.dur),tgt=add(BC,eLocal(e)),st=add(tgt,V(-170,0,0)),head=add(st,mul(sub(tgt,st),k));wave([add(head,V(-48,0,0)),head],[255,240,160],.95,5,.5,t*20)}
+    else{const d=ph.t*190,dir=V(Math.cos(ph.a),Math.sin(ph.a),0),o=add(BC,mul(dir,ph.r0));
+      wave([add(o,mul(dir,Math.max(0,d-46))),add(o,mul(dir,d))],ph.rgb,ph.uv?.55:.95,5,ph.uv?.95:.55*(656/ph.lam),t*20,ph.uv?1.1:1.8)}
+  }
+  glow(p,16,[90,170,255],.55);sphere(p,5.5,[70,150,255]);glyph(p,'−','#eaf4ff',7);
+}
+/* ============ مشهد المقارنة ============ */
+const CX=[-270,0,270], CY=178, CR=80, CLV=[0,24,44,62,80];
+const cpos=i=>L.layout==='port'?V(20,[500,305,110][i],0):V(CX[i],CY,0);
+function sceneC(){
+  const s=S.c,port=L.layout==='port';
+  if(port)item(V(-108,260,-40),()=>{cylY(-108,-40,18,0,6,[56,68,92],{sides:18});cylY(-108,-40,3.2,6,515,[182,192,208],{sides:10,spec:.75})});
+  [0,1,2].forEach(i=>{
+    const C=cpos(i),x=C.x;
+    item(V(x,port?C.y-60:60,0),()=>{
+      if(!port||i===2)pedestal(x,0,C.y,CR,[[255,140,160],[127,211,255],[150,230,190]][i]);
+      else{const rg=circ3(V(x,C.y-CR-8,0),V(1,0,0),V(0,0,1),CR*.7,48);ctx.save();ctx.globalCompositeOperation='lighter';poly3(rg,'rgba(127,211,255,.25)',1.4,true);ctx.restore()}
+      if(i===0){thomsonAtom(C,CR);drawAlphas(s.al[0],C)}
+      if(i===1){const k=s.col;rutherfordAtom(C,CR,{r:Math.max(2,CR*.88*(1-ease(k))),a:-k*14});
+        ctx.save();for(const r of s.rings){const a=1-r.t;if(a<=0)continue;poly3(circ3(add(C,r.o),cam.r,cam.u,4+r.t*34,28),`rgba(255,200,110,${.6*a})`,1,true)}ctx.restore();
+        if(s.flash>0)glow(C,40,[255,220,150],s.flash);drawAlphas(s.al[1],C)}
+      if(i===2){bohrAtom(C,CLV,null,{nr:5});
+        const es=[[1,0,2.2],[1,Math.PI,2.2],[2,.6,1.3],[2,2.7,1.3],[2,4.8,1.3],[3,1.4,.8]];
+        es.forEach(([n,a0,w])=>{const a=t*w+a0,p=add(C,V(CLV[n]*Math.cos(a),CLV[n]*Math.sin(a),0));glow(p,12,[90,170,255],.5);sphere(p,4.6,[70,150,255])});
+        drawAlphas(s.al[2],C)}
+    });
+    item(V(x-128,C.y,0),()=>emitter(x-128,C.y,0,s.on,port));
+    hit('cmp'+i,V(x-128,C.y,0),30);
+    lab(['نموذج ثومسون','نموذج رذرفورد','نموذج بور'][i],V(x,C.y+CR+8,0),true);
+  });
+  lab('مصدر جسيمات ألفا',V(cpos(port?2:0).x-128,cpos(port?2:0).y+16,0));
+}
+/* ============ التحديث ============ */
+function update(dt){
+  if(mode==='t'){const s=S.t;s.beam=lerp(s.beam,s.hv?1:0,Math.min(1,dt*4));s.def=lerp(s.def,s.pl?1:0,Math.min(1,dt*3.5))}
+  if(mode==='r'){const s=S.r;
+    if(s.on){s.sp+=dt*16;while(s.sp>=1){s.sp--;s.alphas.push({p:V(-252,FY+rnd(-1.5,1.5),rnd(-1.5,1.5)),d:V(1,0,0),hit:false})}
+      s.zsp+=dt*3.4;while(s.zsp>=1){s.zsp--;s.zoom.push(newAlpha(ZR,-ZR-20))}}
+    for(let i=s.alphas.length-1;i>=0;i--){const a=s.alphas[i];a.p=add(a.p,mul(a.d,430*dt));
+      if(!a.hit&&a.p.x>=0){a.hit=true;a.p.x=0;const r=Math.random();
+        const th=r<.8?rnd(0,2.5)*DEG:r<.93?rnd(2.5,22)*DEG:r<.985?rnd(22,90)*DEG:rnd(90,158)*DEG,sg=Math.random()<.5?-1:1;
+        a.d=norm(V(Math.cos(th),rnd(-.04,.04),sg*Math.sin(th)))}
+      if(a.hit){const dx=a.p.x,dz=a.p.z;if(Math.hypot(dx,dz)>=RR){s.flashes.push({phi:Math.atan2(dz,dx),y:clamp(a.p.y,FY-24,FY+24),life:1});s.alphas.splice(i,1)}}}
+    for(let i=s.flashes.length-1;i>=0;i--){s.flashes[i].life-=dt*.75;if(s.flashes[i].life<=0)s.flashes.splice(i,1)}
+    stepAlphas(s.zoom,dt,'pt',ZR);}
+  if(mode==='b'){const s=S.b,e=s.e;s.glow=lerp(s.glow,s.on?1:0,Math.min(1,dt*5));
+    e.ang+=dt*2.6*Math.pow(LV[1]/Math.max(8,e.rad),1.2);e.tm+=dt;
+    if(e.phase==='absorb'&&e.tm>.5){e.phase='up';e.tm=0;e.from=e.n}
+    if(e.phase==='up'){const k=ease(e.tm/.35);e.rad=lerp(LV[e.from],LV[e.to],k);if(e.tm>=.35){e.n=e.to;e.rad=LV[e.n];e.phase='wait';e.tm=0}}
+    if(e.phase==='wait'&&e.tm>(e.n>2?.9:.5)){const nx=e.n>2?2:1;e.from=e.n;e.to=nx;e.phase='down';e.tm=0;
+      if(nx===2){const i=e.from-3;s.lf[i]=1;s.ph.push({kind:'out',t:0,a:e.ang,r0:e.rad,rgb:LC[i],lam:LAM[i]})}
+      else s.ph.push({kind:'out',t:0,a:e.ang,r0:e.rad,rgb:[205,160,255],lam:121.6,uv:true})}
+    if(e.phase==='down'){const k=ease(e.tm/.3);e.rad=lerp(LV[e.from],LV[e.to],k);if(e.tm>=.3){e.n=e.to;e.rad=LV[e.n];e.tm=0;e.phase=e.n>1?'wait':'rest';if(e.n>1)e.tm=.2}}
+    for(let i=s.ph.length-1;i>=0;i--){const p=s.ph[i];p.t+=dt;if((p.kind==='in'&&p.t>p.dur)||(p.kind==='out'&&p.t*190>230))s.ph.splice(i,1)}
+    for(let i=0;i<4;i++)s.lf[i]=Math.max(0,s.lf[i]-dt*.55);
+    if(s.on&&e.phase==='rest'){s.auto+=dt;if(s.auto>.55){s.auto=0;excite(3+Math.floor(Math.random()*4))}}}
+  if(mode==='c'){const s=S.c;
+    if(s.on)for(let i=0;i<3;i++){s.sp[i]+=dt*4.2;while(s.sp[i]>=1){s.sp[i]--;s.al[i].push(newAlpha(CR,-112))}}
+    stepAlphas(s.al[0],dt,'sph',CR);stepAlphas(s.al[1],dt,'pt',CR);stepAlphas(s.al[2],dt,'pt',CR);
+    s.col+=dt/5.5;s.ringT+=dt;s.flash=Math.max(0,s.flash-dt*1.5);
+    if(s.ringT>.28&&s.col<1){s.ringT=0;const k=s.col,r=Math.max(2,CR*.88*(1-ease(k))),a=t*ORB[0].w+ORB[0].ph-k*14;
+      s.rings.push({t:0,o:add(mul(ORB[0].e1,r*Math.cos(a)),mul(ORB[0].e2,r*Math.sin(a)))})}
+    s.rings.forEach(r=>r.t+=dt*.9);s.rings=s.rings.filter(r=>r.t<1);
+    if(s.col>=1.12){s.col=0;s.flash=.9}}
+}
+function excite(n){const s=S.b,e=s.e;if(e.phase!=='rest'||n<=1)return;e.phase='absorb';e.tm=0;e.to=n;s.ph.push({kind:'in',t:0,dur:.5})}
+
+/* ============ الرسم ============ */
+const PULSE={t:'hv',r:'src',b:'hyd',c:'cmp1'}, pulseDone={};
+function bg(){
+  const g=ctx.createRadialGradient(W*.5,H*.42,0,W*.5,H*.42,Math.hypot(W,H)*.62);
+  g.addColorStop(0,'#1d3d6e');g.addColorStop(.5,'#10264a');g.addColorStop(1,'#081429');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(234,240,250,.035)';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<W;x+=32){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H)}for(let y=0;y<H;y+=32){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5)}ctx.stroke();
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);bg();setupCam();
+  items=[];hits=[];labels=[];levelPts=[];
+  bench();
+  ({t:sceneT,r:sceneR,b:sceneB,c:sceneC})[mode]();
+  items.sort((a,b)=>b.d-a.d);items.forEach(i=>i.fn());
+  drawPulse();drawLabels();
+}
+function drawPulse(){
+  if(pulseDone[mode])return;const h=hits.find(x=>x.id===PULSE[mode]);if(!h)return;
+  const k=(t*1.1)%1;ctx.save();ctx.strokeStyle=`rgba(255,210,122,${.9*(1-k)})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(h.x,h.y,h.r*.75+k*22,0,TAU);ctx.stroke();
+  ctx.strokeStyle='rgba(255,210,122,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(h.x,h.y,h.r*.75,0,TAU);ctx.stroke();ctx.restore();
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function drawLabels(){
+  if(!showLabels)return;ctx.font='600 12px system-ui,Tahoma,sans-serif';
+  const Ls=labels.map(l=>{const p=P(l.c),w=ctx.measureText(l.text).width+20;return{...l,ax:p.x,ay:p.y,x:p.x,y:p.y-40,w,h:25}});
+  const top=70,bot=H-70;
+  for(let it=0;it<40;it++){
+    for(let i=0;i<Ls.length;i++)for(let j=i+1;j<Ls.length;j++){const a=Ls[i],b=Ls[j];
+      const ox=(a.w+b.w)/2+6-Math.abs(a.x-b.x),oy=(a.h+b.h)/2+5-Math.abs(a.y-b.y);
+      if(ox>0&&oy>0){if(oy<ox){const s=a.y<b.y?-1:1;a.y+=s*oy/2;b.y-=s*oy/2}else{const s=a.x<b.x?-1:1;a.x+=s*ox/2;b.x-=s*ox/2}}}
+    Ls.forEach(l=>{l.x=clamp(l.x,l.w/2+8,W-l.w/2-8);l.y=clamp(l.y,top,bot)});
+  }
+  Ls.forEach(l=>{const c=l.hi?'#7fd3ff':'#ffd27a';
+    ctx.strokeStyle=c+'aa';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(l.ax,l.ay);ctx.lineTo(l.x,l.y+(l.ay>l.y?l.h/2:-l.h/2));ctx.stroke();
+    ctx.fillStyle=c;ctx.beginPath();ctx.arc(l.ax,l.ay,2.8,0,TAU);ctx.fill();
+    rr(l.x-l.w/2,l.y-l.h/2,l.w,l.h,l.h/2);ctx.fillStyle='rgba(10,26,50,.9)';ctx.fill();ctx.strokeStyle=c+'88';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle=c;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';ctx.fillText(l.text,l.x,l.y+.5)});
+}
+
+/* ============ التخطيط ============ */
+const stage=document.getElementById('stage');
+function computeK(){L.layout=W/H>=.9?'land':'port';const m=MC(mode);TARGET=m.target;
+  L.k=Math.min(W/m.w,(H-(L.layout==='port'?170:150))/m.h);L.cx=W/2;L.cy=H*.48}
+function resize(){W=stage.clientWidth;H=stage.clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);const lo=L.layout;computeK();if(lo!==L.layout)resetView(false);sizeInk();placePenbar()}
+new ResizeObserver(resize).observe(stage);
+
+/* ============ التفاعل ============ */
+const ptrs=new Map();let drag=null,pinch=null;
+function local(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function hitAt(p){
+  if(mode==='b'){let best=null,bd=15;for(const q of levelPts){const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q}}if(best)return'lvl'+best.n}
+  for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(Math.hypot(h.x-p.x,h.y-p.y)<=h.r)return h.id}return null;
+}
+function activate(id){
+  if(id==='hv')S.t.hv=!S.t.hv;
+  if(id==='pl')S.t.pl=!S.t.pl;
+  if(id==='src')S.r.on=!S.r.on;
+  if(id==='hyd'||id==='hyd2')S.b.on=!S.b.on;
+  if(id&&id.startsWith('cmp'))S.c.on=!S.c.on;
+  if(id&&id.startsWith('lvl'))excite(+id.slice(3));
+  if(id===PULSE[mode]||(mode==='b'&&id==='hyd2')||(mode==='c'&&id&&id.startsWith('cmp')))pulseDone[mode]=true;
+}
+function zoomAt(p,f){const z0=view.zoom,z1=clamp(z0*f,.6,3.2),k=z1/z0;
+  view.px=p.x-L.cx-(p.x-L.cx-view.px)*k;view.py=p.y-L.cy-(p.y-L.cy-view.py)*k;view.zoom=z1}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=local(e);ptrs.set(e.pointerId,p);
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:view.zoom};drag=null;return}
+  drag={sx:p.x,sy:p.y,moved:false,hit:hitAt(p),yaw:view.yaw,pitch:view.pitch,px:view.px,py:view.py}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=local(e);ptrs.set(e.pointerId,p);
+  if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt({x:(a.x+b.x)/2,y:(a.y+b.y)/2},pinch.z*d/pinch.d/view.zoom);return}
+  if(!drag)return;const dx=p.x-drag.sx,dy=p.y-drag.sy;if(!drag.moved&&Math.hypot(dx,dy)>6)drag.moved=true;
+  if(drag.moved){if(is2D){view.px=drag.px+dx;view.py=drag.py+dy}else{view.yaw=drag.yaw-dx*.0075;view.pitch=clamp(drag.pitch+dy*.006,.12,1.45)}}});
+function endP(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(drag&&!drag.moved&&drag.hit&&e.type==='pointerup')activate(drag.hit);if(ptrs.size===0)drag=null}
+cv.addEventListener('pointerup',endP);cv.addEventListener('pointercancel',endP);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(local(e),Math.exp(-e.deltaY*.0015))},{passive:false});
+cv.addEventListener('dblclick',()=>resetView(true));
+
+function viewDefaults(){const m=MC(mode);return is2D?{yaw:0,pitch:0,zoom:1,px:0,py:0,ortho:1}:{yaw:m.yaw,pitch:m.pitch,zoom:1,px:0,py:0,ortho:0}}
+function resetView(anim){const d=viewDefaults();if(anim)animView(d,550);else Object.assign(view,d)}
+function animView(to,dur){const from={...view};if(to.yaw!==undefined)to.yaw=from.yaw+wrapA(to.yaw-from.yaw);vAnim={from,to,t0:performance.now(),dur}}
+function stepAnim(now){if(!vAnim)return;const k=ease((now-vAnim.t0)/vAnim.dur);for(const key in vAnim.to)view[key]=lerp(vAnim.from[key],vAnim.to[key],k);if(k>=1)vAnim=null}
+
+/* ============ الأزرار ============ */
+const $=id=>document.getElementById(id);
+function press(el,on){el.setAttribute('aria-pressed',on?'true':'false')}
+$('labels').onclick=()=>{showLabels=!showLabels;press($('labels'),showLabels)};
+$('spin').onclick=()=>{if(is2D){toast('الدوران التلقائي يعمل في المنظر الثلاثي الأبعاد');return}autoSpin=!autoSpin;press($('spin'),autoSpin)};
+$('dim').onclick=()=>{is2D=!is2D;press($('dim'),is2D);$('dim').textContent=is2D?'2D':'3D';
+  if(is2D){saved3D={yaw:view.yaw,pitch:view.pitch};autoSpin=false;press($('spin'),false);animView({yaw:0,pitch:0,ortho:1,px:0,py:0},650)}
+  else animView({yaw:saved3D?saved3D.yaw:MC(mode).yaw,pitch:saved3D?saved3D.pitch:MC(mode).pitch,ortho:0,px:0,py:0},650)};
+$('reset').onclick=()=>{resetState(mode);pulseDone[mode]=false;resetView(true)};
+function setMode(m){mode=m;resetState(m);computeK();resetView(false);vAnim=null;
+  document.querySelectorAll('.dock button').forEach(b=>press(b,b.dataset.m===m))}
+document.querySelectorAll('.dock button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+// ملء الشاشة
+$('fullscreen').onclick=async()=>{const d=document,el=d.documentElement;
+  try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+    else{const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(!rq)throw 0;await rq.call(el)}}catch(_){toast('ملء الشاشة غير متاح في هذا المتصفح')}};
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  $('fsPath').setAttribute('d',on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}));
+let toastT=0;function toast(msg,ms=3200){const el=$('toast');el.textContent=msg;el.hidden=false;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.hidden=true,400)},ms)}
+
+/* ============ القلم ============ */
+const ink=$('ink'),ictx=ink.getContext('2d');let penMode=null,penColor='#ffffff',penW=3,strokes=[],cur=null;
+function sizeInk(){ink.width=Math.round(W*dpr);ink.height=Math.round(H*dpr);redrawInk()}
+function strokeSeg(s,a,b){ictx.globalCompositeOperation=s.erase?'destination-out':'source-over';ictx.strokeStyle=s.erase?'#000':s.c;ictx.lineWidth=s.erase?s.w*6:s.w;
+  ictx.lineCap='round';ictx.lineJoin='round';ictx.beginPath();ictx.moveTo(a.x,a.y);ictx.lineTo(b.x,b.y);ictx.stroke()}
+function redrawInk(){ictx.setTransform(dpr,0,0,dpr,0,0);ictx.globalCompositeOperation='source-over';ictx.clearRect(0,0,W,H);
+  strokes.forEach(s=>{for(let i=1;i<s.p.length;i++)strokeSeg(s,s.p[i-1],s.p[i]);if(s.p.length===1)strokeSeg(s,s.p[0],{x:s.p[0].x+.1,y:s.p[0].y})})}
+function setPen(m){penMode=penMode===m?null:m;press($('pen'),penMode==='pen');press($('eraser'),penMode==='erase');
+  ink.classList.toggle('on',!!penMode);$('penbar').hidden=penMode!=='pen';placePenbar()}
+function placePenbar(){const r=$('tools').getBoundingClientRect(),sr=stage.getBoundingClientRect();$('penbar').style.top=(r.bottom-sr.top+8)+'px'}
+$('pen').onclick=()=>setPen('pen');$('eraser').onclick=()=>setPen('erase');
+$('clear').onclick=()=>{strokes=[];redrawInk()};
+document.querySelectorAll('.penbar .sw').forEach(b=>b.onclick=()=>{penColor=b.dataset.c;document.querySelectorAll('.penbar .sw').forEach(x=>press(x,x===b))});
+document.querySelectorAll('.penbar .wd').forEach(b=>b.onclick=()=>{penW=+b.dataset.w;document.querySelectorAll('.penbar .wd').forEach(x=>press(x,x===b))});
+ink.addEventListener('pointerdown',e=>{if(!penMode)return;ink.setPointerCapture(e.pointerId);const r=ink.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};
+  cur={c:penColor,w:penW,erase:penMode==='erase',p:[p]};strokes.push(cur);ictx.setTransform(dpr,0,0,dpr,0,0);strokeSeg(cur,p,{x:p.x+.1,y:p.y})});
+ink.addEventListener('pointermove',e=>{if(!cur)return;const r=ink.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top},q=cur.p[cur.p.length-1];cur.p.push(p);strokeSeg(cur,q,p)});
+['pointerup','pointercancel'].forEach(ev=>ink.addEventListener(ev,()=>cur=null));
+
+/* ============ الحلقة ============ */
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;stepAnim(now);
+  if(autoSpin&&!is2D&&!drag)view.yaw+=dt*.45;update(dt);draw();requestAnimationFrame(frame)}
+resize();setMode('t');requestAnimationFrame(frame);
+setTimeout(()=>toast('اختر النموذج من الأسفل • المس الأجهزة لتشغيلها • اسحب لتدوير المشهد وقرّب بإصبعين',6500),400);
+window.__sim={S,setMode,activate,excite,view,get mode(){return mode},get hits(){return hits},get layout(){return L.layout},get strokes(){return strokes}};
+</script>
+</body>
+</html>
