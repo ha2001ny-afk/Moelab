@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>تجنب الصعقة الكهربائية</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081429;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:#eaf0fa}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;z-index:5;direction:ltr}
+.ib{height:42px;width:42px;border-radius:21px;border:1px solid rgba(160,190,230,.16);background:rgba(8,20,41,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a3b3cc;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s,box-shadow .2s,transform .12s}
+.ib:hover{color:#eaf0fa;border-color:rgba(127,211,255,.4)}
+.ib:active{transform:scale(.94)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{color:#081429;background:#7fd3ff;border-color:#7fd3ff;box-shadow:0 0 18px rgba(127,211,255,.55)}
+#bar{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;padding:6px;border-radius:24px;background:rgba(8,20,41,.6);border:1px solid rgba(160,190,230,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:calc(100vw - 20px);box-sizing:border-box}
+.seg{display:flex;gap:3px;background:rgba(255,255,255,.05);border-radius:18px;padding:3px}
+.seg button,.tg{border:0;border-radius:15px;padding:7px 13px;font:700 14px inherit;font-family:inherit;background:transparent;color:#cfd8e6;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#7fd3ff;color:#081429}
+.tg{background:rgba(255,255,255,.06);border:1px solid rgba(160,190,230,.2)}
+.tg[aria-pressed=true]{background:#e0534a;color:#fff;border-color:#e0534a}
+.tg.ok{background:#2fbf71;color:#fff;border-color:#2fbf71}
+#side{position:fixed;z-index:4;overflow:auto;box-sizing:border-box;transition:opacity .25s,transform .25s;background:linear-gradient(180deg,rgba(20,34,58,.9),rgba(10,18,34,.9));border:1px solid rgba(160,190,230,.14);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:14px 16px}
+#side.hide{opacity:0;pointer-events:none;transform:translateX(-24px)}
+#side h1{margin:0 0 8px;font-size:20px;font-weight:800}
+#side h1 span{display:inline-block;background:#0ea5e9;color:#fff;font-size:13px;padding:3px 9px;border-radius:12px;margin-left:8px;vertical-align:middle;direction:ltr}
+#side p{margin:6px 0;font-size:14.5px;line-height:1.65;color:#dde6f3}
+#side h3{margin:12px 0 4px;font-size:14px;color:#7fd3ff}
+#side ol{margin:0;padding-right:20px;font-size:13.5px;line-height:1.7;color:#cfd8e6}
+#now{margin-top:8px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.6;background:rgba(127,211,255,.08);border:1px solid rgba(127,211,255,.3)}
+#now.bad{background:rgba(224,83,74,.14);border-color:rgba(255,120,110,.5)}
+#now.good{background:rgba(47,191,113,.12);border-color:rgba(120,230,160,.45)}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(8,20,41,.9);color:#eaf0fa;font:500 14px system-ui;padding:9px 16px;border-radius:20px;transition:.3s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:620px){.seg button,.tg{padding:6px 9px;font-size:13px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button class="ib" id="bPanel" aria-pressed="false" aria-label="إظهار أو إخفاء الشرح"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/></svg></button>
+  <button class="ib" id="bLens" aria-pressed="true" aria-label="إظهار أو إخفاء العدسة المكبرة"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/><path d="M7.5 10h5" stroke-width="1.6"/></svg></button>
+  <button class="ib" id="bZin" aria-label="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></button>
+  <button class="ib" id="bZout" aria-label="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></button>
+  <button class="ib" id="bSound" aria-pressed="true" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button class="ib" id="bReset" aria-label="إعادة"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+  <button class="ib" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="bar">
+  <div class="seg" id="plug"><button data-p="2" aria-pressed="true">قابس ثنائي</button><button data-p="3" aria-pressed="false">قابس ثلاثي (مؤرض)</button></div>
+  <button class="tg" id="bFault" aria-pressed="false">⚡ تماس السلك الحي بالغلاف</button>
+  <button class="tg" id="bTouch" aria-pressed="false">✋ لمس الغسالة</button>
+</div>
+<div id="side">
+  <h1><span>5-5</span>تجنب الصعقة الكهربائية</h1>
+  <p>التأريض يعني الاتصال بالأرض. تُؤرَّض الأجهزة ذات الغلاف المعدني لأن سلك التأريض غليظ ومقاومته صغيرة جداً، أقل من مقاومة جسم الإنسان، فينساب التيار في السلك ولا ينساب في جسم الشخص.</p>
+  <div id="now"></div>
+  <h3>هل تعلم (للاطلاع)</h3>
+  <p style="font-size:13.5px">تيار 0.005A يسبب ألماً بسيطاً، و0.01A يجعل العضلات تنقبض، و0.1A تقريباً لثوانٍ قليلة قد يؤدي إلى الموت.</p>
+  <h3>إجراءات السلامة</h3>
+  <ol><li>لا تلمس شخصاً تعرّض لصعقة إلا بعد فصله عن مصدر الكهرباء.</li><li>تجنب وضع جسم معدني ممسوك باليد في نقطة الكهرباء.</li><li>لا تترك الأسلاك متهرئة (مكشوفة بدون عازل).</li><li>تجنب أن يتصل جسمك بين السلك الحي والمتعادل، أو بين السلك الحي والأرض.</li></ol>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{const C=CanvasRenderingContext2D.prototype,z=v=>v>0?v:0;
+const a=C.arc;C.arc=function(x,y,r,s,e,cc){return a.call(this,x,y,z(r),s,e,cc);};
+const el=C.ellipse;C.ellipse=function(x,y,rx,ry,ro,s,e,cc){return el.call(this,x,y,z(rx),z(ry),ro,s,e,cc);};
+const rg=C.createRadialGradient;C.createRadialGradient=function(x0,y0,r0,x1,y1,r1){return rg.call(this,x0,y0,z(r0),x1,y1,z(r1));};
+if(C.roundRect){const rr=C.roundRect;C.roundRect=function(x,y,w,h,r){return rr.call(this,x,y,w,h,typeof r==='number'?z(r):r);};}})();
+(()=>{
+'use strict';
+/* Book §5-5, Fig. 12 a/b/c: a washing machine with a metal case; a fault lets the live wire touch the case.
+   Two-pin plug: the case sits at 220 V and a person touching it is the only path to earth → I = V/R_body.
+   Three-pin plug: the earth wire (very small resistance) carries the fault current to earth, the fuse in
+   the live line melts within a fraction of a second and the case returns to 0 V.                          */
+const V=220,RBODY=2000,R_LIVE=0.5,R_EARTH=0.05,FUSE_A=13;
+const st={lens:true,sound:true,time:0,dt:0.016,panel:false,pins:2,fault:false,touch:false,fuse:true,blowT:0,Ib:0,needle:0,shake:0,drum:0,personX:715,spark:0};
+const cam={k:1,tx:0,ty:0};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,K=1,OX=0,OY=0;
+const CW=980,CH=560,GY=470;
+const MAC={x0:330,x1:560,y0:200,y1:GY};
+const SOCK=[64,262];
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const FONT="system-ui,'Segoe UI',Tahoma,sans-serif",MONO="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+/* ---------- electrical state ---------- */
+function caseVoltage(){
+  if(!st.fault||!st.fuse)return 0;
+  if(st.pins===3)return 0;   // the earth wire holds the case at earth potential: current goes through the wire, not the body
+  return V;
+}
+const touching=()=>st.personX-92<=MAC.x1+2;
+function bodyCurrent(){return touching()?caseVoltage()/RBODY:0;}
+function earthCurrent(){return (st.pins===3&&st.fault&&st.fuse)?V/(R_LIVE+R_EARTH):0;}
+/* ---------- layout ---------- */
+const side=$('side');let portrait=false;
+function layout(){
+  W=Math.max(innerWidth,360);H=Math.max(innerHeight,360);dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  portrait=W<820||H>W*1.05;side.classList.toggle('hide',!st.panel);
+  const barH=$('bar').offsetHeight+20;
+  let ax,ay,aw,ah;
+  if(!st.panel){ax=4;ay=58;aw=W-8;ah=H-58-barH;}
+  else if(!portrait){const sw=Math.min(400,W*0.32);side.style.cssText=`left:14px;top:66px;width:${sw}px;max-height:${H-80-barH}px`;ax=sw+24;ay=56;aw=W-ax-6;ah=H-56-barH;}
+  else{const sh=Math.round(H*0.4);side.style.cssText=`left:8px;right:8px;top:60px;max-height:${sh}px`;ax=4;ay=60+sh+8;aw=W-8;ah=H-ay-barH;}
+  K=Math.min(aw/CW,ah/CH);OX=ax+(aw-CW*K)/2;OY=ay+(ah-CH*K)/2;cam.k=1;cam.tx=0;cam.ty=0;
+}
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function txt(s,x,y,size,col,weight,align,font){ctx.font=`${weight||600} ${size}px ${font||FONT}`;ctx.fillStyle=col;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+function room(){
+  // wall + floor
+  let g=ctx.createLinearGradient(0,0,0,GY);g.addColorStop(0,'#1a2f52');g.addColorStop(1,'#13233f');ctx.fillStyle=g;rr(0,0,CW,GY,14);ctx.fill();
+  g=ctx.createLinearGradient(0,GY,0,CH);g.addColorStop(0,'#3a2a1c');g.addColorStop(1,'#20160e');ctx.fillStyle=g;ctx.fillRect(0,GY,CW,CH-GY);
+  ctx.strokeStyle='rgba(255,220,180,0.06)';for(let x=40;x<CW;x+=80){ctx.beginPath();ctx.moveTo(x,GY);ctx.lineTo(x-30,CH);ctx.stroke();}
+  ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(0,GY,CW,6);
+  // earth symbol on the floor (house earth rod)
+  const ex=34;ctx.strokeStyle='#2fa84f';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(ex,SOCK[1]+28);ctx.lineTo(ex,GY+30);ctx.stroke();
+  ctx.strokeStyle='#cfe8d6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ex-16,GY+30);ctx.lineTo(ex+16,GY+30);ctx.moveTo(ex-10,GY+38);ctx.lineTo(ex+10,GY+38);ctx.moveTo(ex-4,GY+46);ctx.lineTo(ex+4,GY+46);ctx.stroke();
+  txt('أرض',ex+38,GY+38,13,'#8ff0b0',700);
+}
+function socket(){
+  const [x,y]=SOCK;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=10;ctx.fillStyle='#eeeeea';rr(x-46,y-46,92,92,10);ctx.fill();ctx.restore();
+  ctx.fillStyle='#1d1d1d';
+  if(st.pins===3){rr(x-4,y-28,8,16,2);ctx.fill();rr(x-22,y+4,8,14,2);ctx.fill();rr(x+14,y+4,8,14,2);ctx.fill();}
+  else{ctx.beginPath();ctx.arc(x-12,y,5,0,7);ctx.arc(x+12,y,5,0,7);ctx.fill();}
+  txt('مقبس',x-2,y+62,13,'#a3b3cc',600);
+}
+/* cable from the plug to the back of the machine: up to three cores L (brown/red), N (blue), E (green/yellow) */
+const CAB=[[120,262],[190,330],[270,430],[MAC.x0+30,MAC.y1-60]];
+function bez(t){const [p0,p1,p2,p3]=CAB,u=1-t;return [u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];}
+function cable(){
+  ctx.lineCap='round';ctx.lineJoin='round';
+  const path=()=>{ctx.beginPath();ctx.moveTo(...CAB[0]);ctx.bezierCurveTo(...CAB[1],...CAB[2],...CAB[3]);};
+  ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=16;ctx.save();ctx.translate(0,4);path();ctx.stroke();ctx.restore();
+  ctx.strokeStyle='#d8d8d2';ctx.lineWidth=14;path();ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=2;ctx.save();ctx.translate(-2,-3);path();ctx.stroke();ctx.restore();
+  // plug body with its pins in the socket
+  const [px,py]=SOCK;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=10;ctx.fillStyle='#2b2f37';rr(px+2,py-30,56,60,10);ctx.fill();ctx.restore();
+  if(st.pins===3){ // fuse visible in the plug
+    ctx.fillStyle='#0d0f13';rr(px+12,py-22,36,14,4);ctx.fill();
+    const g=ctx.createLinearGradient(0,py-20,0,py-10);g.addColorStop(0,'#f2f6fb');g.addColorStop(1,'#8995a8');ctx.fillStyle=g;rr(px+14,py-20,32,10,3);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillRect(px+20,py-19,20,8);
+    ctx.strokeStyle=st.fuse?'#555':'#222';ctx.lineWidth=1.3;ctx.beginPath();if(st.fuse){ctx.moveTo(px+20,py-15);ctx.lineTo(px+40,py-15);}else{ctx.moveTo(px+20,py-15);ctx.lineTo(px+27,py-13);ctx.moveTo(px+33,py-17);ctx.lineTo(px+40,py-15);ctx.fillStyle='rgba(60,40,20,0.6)';ctx.fillRect(px+24,py-19,12,8);}ctx.stroke();
+    txt('فاصم',px+30,py-40,12,st.fuse?'#a3b3cc':'#ff8a7e',700);
+  }
+  txt(st.pins===3?'L N E':'L N',px+30,py+14,11,'#cfd8e6',800,'center',MONO);
+}
+function machine(){
+  const {x0,x1,y0,y1}=MAC,w=x1-x0,h=y1-y0,live=st.fuse;
+  // body (white enamelled steel)
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.55)';ctx.shadowBlur=24;ctx.shadowOffsetY=8;
+  let g=ctx.createLinearGradient(x0,0,x1,0);g.addColorStop(0,'#c9ced6');g.addColorStop(0.15,'#f1f3f6');g.addColorStop(0.85,'#e6e9ee');g.addColorStop(1,'#b7bcc5');ctx.fillStyle=g;rr(x0,y0,w,h,12);ctx.fill();ctx.restore();
+  // live case glows faintly red when it is at a dangerous voltage
+  const vc=caseVoltage();if(vc>50){ctx.strokeStyle=`rgba(255,80,60,${0.5+0.3*Math.sin(st.time*12)})`;ctx.lineWidth=5;rr(x0-3,y0-3,w+6,h+6,14);ctx.stroke();}
+  // control panel
+  ctx.fillStyle='#dfe3e9';rr(x0+8,y0+8,w-16,46,8);ctx.fill();
+  ctx.fillStyle='#0b1b24';rr(x0+20,y0+18,70,26,5);ctx.fill();ctx.save();ctx.direction='ltr';txt(live&&st.running?'1:24':'--:--',x0+55,y0+31,15,live&&st.running?'#7fd3ff':'#33505e',700,'center',MONO);ctx.restore();
+  ctx.fillStyle='#b7bcc5';ctx.beginPath();ctx.arc(x1-40,y0+31,16,0,7);ctx.fill();ctx.fillStyle='#8a929e';ctx.beginPath();ctx.arc(x1-40,y0+31,10,0,7);ctx.fill();
+  // door with spinning drum
+  const cx=(x0+x1)/2,cy=y0+150,R=72;
+  ctx.fillStyle='#9aa3ae';ctx.beginPath();ctx.arc(cx,cy,R+10,0,7);ctx.fill();
+  g=ctx.createRadialGradient(cx-20,cy-20,5,cx,cy,R);g.addColorStop(0,'#3d566e');g.addColorStop(1,'#14202c');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(st.drum);ctx.strokeStyle='rgba(180,200,220,0.35)';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(R-8,0);ctx.stroke();}
+  ctx.fillStyle='rgba(120,170,210,0.5)';for(let i=0;i<6;i++){ctx.rotate(1.05);ctx.beginPath();ctx.ellipse(R*0.5,0,16,9,0.4,0,7);ctx.fill();}ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,0.18)';ctx.beginPath();ctx.ellipse(cx-26,cy-30,22,10,-0.6,0,7);ctx.fill();
+  txt('غسالة (غلاف معدني)',cx,y1+22,14,'#cfd8e6',700);
+  internals();
+  // earth wire from the case back along the cable (three-pin plug only)
+  if(st.pins===3){ctx.setLineDash([8,6]);ctx.strokeStyle='#d8c33a';ctx.lineWidth=4;const p=()=>{ctx.beginPath();ctx.moveTo(MAC.x0+30,MAC.y1-60);ctx.bezierCurveTo(...CAB[2],...CAB[1],...CAB[0]);};p();ctx.stroke();ctx.strokeStyle='#2fa84f';ctx.lineDashOffset=7;p();ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;}
+}
+/* ---------- inside the machine: a cut-away of the lower-left corner ----------
+   Cores: L brown (live), N blue (neutral), E green/yellow (earth). The live core rubs against the metal case;
+   when its insulation wears through, the bare copper touches the case — that is the fault.               */
+const FP=()=>[MAC.x0+14,MAC.y1-128];           // fault point on the inside of the case wall
+const ES=()=>[MAC.x0+14,MAC.y1-86];            // earth screw on the case wall
+function core(pts,col,w,stripe){ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+  if(stripe){ctx.setLineDash([5,5]);ctx.strokeStyle=stripe;ctx.lineWidth=w*0.6;ctx.stroke();ctx.setLineDash([]);}}
+function internals(){
+  const {x0,y1}=MAC,cx0=x0+8,cy0=y1-158,cw=112,ch=150;
+  const live=caseVoltage()>50,mx=x0+88,my=y1-36,tx=x0+58,ty=y1-72,ce=[x0+30,y1-60],[fx,fy]=FP(),[ex,ey]=ES();
+  if(st.lens){
+  // opening in the front panel
+  ctx.save();rr(cx0,cy0,cw,ch,8);ctx.clip();
+  let g=ctx.createLinearGradient(cx0,0,cx0+cw,0);g.addColorStop(0,'#4a5260');g.addColorStop(1,'#23282f');ctx.fillStyle=g;ctx.fillRect(cx0,cy0,cw,ch);
+  // inner face of the left case wall (bare steel)
+  g=ctx.createLinearGradient(cx0,0,cx0+12,0);g.addColorStop(0,'#c3c9d2');g.addColorStop(1,'#7d8592');ctx.fillStyle=g;ctx.fillRect(cx0,cy0,12,ch);
+  if(live){ctx.fillStyle=`rgba(255,70,50,${0.35+0.2*Math.sin(st.time*12)})`;ctx.fillRect(cx0,cy0,12,ch);}
+  // motor
+  g=ctx.createRadialGradient(mx-6,my-6,2,mx,my,24);g.addColorStop(0,'#9aa3ae');g.addColorStop(1,'#3a414b');ctx.fillStyle=g;ctx.beginPath();ctx.arc(mx,my,22,0,7);ctx.fill();
+  ctx.fillStyle='#c97a3a';ctx.beginPath();ctx.arc(mx,my,9,0,7);ctx.fill();
+  // terminal block where the cable cores arrive
+  ctx.fillStyle='#e9e5d8';rr(tx-14,ty-10,28,20,3);ctx.fill();
+  for(const dx of [-8,0,8]){ctx.fillStyle='#b38a3a';ctx.beginPath();ctx.arc(tx+dx,ty,2.6,0,7);ctx.fill();}
+  // cable entry (from the back) → terminal block
+  core([ce,[tx-8,ty]],'#7a4a26',5);core([ce,[tx,ty]],'#2f68d0',5);
+  if(st.pins===3)core([ce,[tx+8,ty]],'#2fa84f',5,'#e8d23a');
+  // N to the motor
+  core([[tx,ty],[tx+6,ty+22],[mx-8,my-10]],'#2f68d0',4);
+  // L to the motor, routed up past the case wall: it rubs against the wall at FP
+  core([[tx-8,ty],[x0+30,ty-30],[fx+10,fy+6],[x0+42,fy-6],[x0+80,fy+10],[mx+6,my-14]],'#7a4a26',4.5);
+  if(st.fault){ // worn insulation: bare copper touching the wall
+    ctx.strokeStyle='#e8a860';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(fx+10,fy+6);ctx.lineTo(fx+1,fy);ctx.stroke();
+    if(st.fuse&&Math.random()<0.7){ctx.strokeStyle='#fff3b0';ctx.lineWidth=1.3;ctx.shadowColor='#ffd27a';ctx.shadowBlur=8;ctx.beginPath();for(let k=0;k<4;k++){const a=Math.random()*6.28,l=4+Math.random()*7;ctx.moveTo(fx+1,fy);ctx.lineTo(fx+1+Math.cos(a)*l,fy+Math.sin(a)*l);}ctx.stroke();ctx.shadowBlur=0;}
+  }
+  // earth core screwed to the case wall (three-pin plug)
+  if(st.pins===3){core([[tx+8,ty],[tx+4,ey+6],[ex+12,ey]],'#2fa84f',4,'#e8d23a');ctx.fillStyle='#d9dee6';ctx.beginPath();ctx.arc(ex+6,ey,5,0,7);ctx.fill();ctx.strokeStyle='#555';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(ex+3,ey);ctx.lineTo(ex+9,ey);ctx.stroke();}
+  ctx.restore();
+  // rim of the opening
+  ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=2;rr(cx0,cy0,cw,ch,8);ctx.stroke();
+  }
+  // case conducts the fault current to the person's hand
+  if(live&&touching()){ctx.save();ctx.strokeStyle='#ff5a3c';ctx.shadowColor='#ff5a3c';ctx.shadowBlur=14;ctx.lineWidth=5;ctx.setLineDash([10,9]);ctx.lineDashOffset=-st.time*90;
+    ctx.beginPath();ctx.moveTo(fx-4,fy);ctx.lineTo(MAC.x0+4,fy);ctx.lineTo(MAC.x0+4,MAC.y0+14);ctx.lineTo(MAC.x1-4,MAC.y0+14);ctx.lineTo(MAC.x1-4,st.handY||300);ctx.stroke();ctx.restore();}
+  if(st.lens&&st.pins===3&&st.fault&&st.fuse){ctx.save();ctx.strokeStyle='#8ff0b0';ctx.shadowColor='#8ff0b0';ctx.shadowBlur=12;ctx.lineWidth=4;ctx.setLineDash([8,8]);ctx.lineDashOffset=-st.time*120;
+    ctx.beginPath();ctx.moveTo(fx+2,fy);ctx.lineTo(ex+4,ey);ctx.lineTo(tx+4,ey+6);ctx.lineTo(tx+8,ty);ctx.lineTo(ce[0],ce[1]);ctx.stroke();ctx.restore();}
+}
+/* ---------- magnified view of the fault (callout) ---------- */
+function callout(){
+  const C=[218,112],R=92,[fx,fy]=FP();
+  // leader lines to the fault point
+  ctx.strokeStyle='rgba(255,210,122,0.75)';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+  const ang=Math.atan2(fy-C[1],fx-C[0]),pa=ang+0.55,pb=ang-0.55;
+  ctx.beginPath();ctx.moveTo(C[0]+Math.cos(pa)*R,C[1]+Math.sin(pa)*R);ctx.lineTo(fx,fy);ctx.lineTo(C[0]+Math.cos(pb)*R,C[1]+Math.sin(pb)*R);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='rgba(255,210,122,0.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(fx,fy,9,0,7);ctx.stroke();
+  // lens
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.6)';ctx.shadowBlur=20;ctx.fillStyle='#1a1f27';ctx.beginPath();ctx.arc(C[0],C[1],R+6,0,7);ctx.fill();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.arc(C[0],C[1],R,0,7);ctx.clip();
+  let g=ctx.createLinearGradient(C[0]-R,0,C[0]+R,0);g.addColorStop(0,'#3a414b');g.addColorStop(1,'#252a31');ctx.fillStyle=g;ctx.fillRect(C[0]-R,C[1]-R,2*R,2*R);
+  // the steel case wall (section)
+  const wx0=C[0]-R,wx1=C[0]-22;g=ctx.createLinearGradient(wx0,0,wx1,0);g.addColorStop(0,'#eef1f5');g.addColorStop(0.6,'#c3c9d2');g.addColorStop(1,'#8a929e');ctx.fillStyle=g;ctx.fillRect(wx0,C[1]-R,wx1-wx0,2*R);
+  ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=1;for(let y=C[1]-R;y<C[1]+R;y+=5){ctx.beginPath();ctx.moveTo(wx0,y);ctx.lineTo(wx1,y+2);ctx.stroke();}
+  const live=caseVoltage()>50;
+  if(live){ctx.fillStyle=`rgba(255,70,50,${0.3+0.2*Math.sin(st.time*12)})`;ctx.fillRect(wx0,C[1]-R,wx1-wx0,2*R);}
+  ctx.save();ctx.translate(wx1-30,C[1]+6);ctx.rotate(-Math.PI/2);txt('غلاف معدني',0,0,12,'#30363f',800);ctx.restore();
+  // live core: brown insulation round copper strands
+  const ly=C[1]-18,tipX=st.fault?wx1:wx1+26;
+  ctx.fillStyle='#7a4a26';rr(st.fault?wx1+34:tipX,ly-13,C[0]+R-(st.fault?wx1+34:tipX)+10,26,13);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(st.fault?wx1+40:tipX+6,ly-9,C[0]+R-wx1,4);
+  if(st.fault){ // frayed insulation and bare copper strands pressing on the wall
+    ctx.fillStyle='#5a3418';for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(wx1+34,ly-13+k*5);ctx.lineTo(wx1+24+Math.sin(k*2)*4,ly-12+k*6);ctx.lineTo(wx1+34,ly-9+k*5);ctx.fill();}
+    ctx.strokeStyle='#e8a860';ctx.lineWidth=2.2;for(let k=-3;k<=3;k++){ctx.beginPath();ctx.moveTo(wx1+36,ly+k*2.5);ctx.quadraticCurveTo(wx1+16,ly+k*3.5,wx1+1,ly+k*4.5);ctx.stroke();}
+    if(st.fuse){ctx.save();ctx.strokeStyle='#fff6c0';ctx.shadowColor='#ffd27a';ctx.shadowBlur=16;ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<7;k++){const a=Math.PI*0.5+Math.random()*Math.PI*1.0,l=8+Math.random()*16;ctx.moveTo(wx1+1,ly+(Math.random()-0.5)*16);ctx.lineTo(wx1+1+Math.cos(a)*-l*-1,ly+Math.sin(a)*l);}ctx.stroke();ctx.restore();
+      ctx.fillStyle='rgba(255,240,180,0.55)';ctx.beginPath();ctx.arc(wx1+2,ly,10+Math.random()*4,0,7);ctx.fill();}
+  }else{ctx.fillStyle='#e8a860';ctx.beginPath();ctx.arc(tipX,ly,5,0,7);ctx.fill();}
+  txt('L',C[0]+R-30,ly,13,'#ffd9b8',900,'center',MONO);
+  // earth core fixed to the wall with a screw (three-pin plug)
+  const ey=C[1]+36;
+  if(st.pins===3){ctx.fillStyle='#2fa84f';rr(wx1+20,ey-10,C[0]+R-wx1,20,10);ctx.fill();ctx.save();ctx.beginPath();rr(wx1+20,ey-10,C[0]+R-wx1,20,10);ctx.clip();ctx.fillStyle='#e8d23a';for(let x=wx1+20;x<C[0]+R;x+=18){ctx.beginPath();ctx.moveTo(x,ey-10);ctx.lineTo(x+9,ey-10);ctx.lineTo(x+1,ey+10);ctx.lineTo(x-8,ey+10);ctx.fill();}ctx.restore();
+    ctx.fillStyle='#c9a24a';rr(wx1-2,ey-9,26,18,9);ctx.fill();ctx.fillStyle='#e6ebf1';ctx.beginPath();ctx.arc(wx1+8,ey,8,0,7);ctx.fill();ctx.strokeStyle='#555';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(wx1+3,ey);ctx.lineTo(wx1+13,ey);ctx.stroke();
+    txt('E',C[0]+R-30,ey,13,'#10351c',900,'center',MONO);}
+  // where the current goes
+  if(st.fault&&st.fuse){ctx.save();ctx.lineCap='round';
+    ctx.strokeStyle='#ff5a3c';ctx.shadowColor='#ff5a3c';ctx.shadowBlur=10;ctx.lineWidth=4;ctx.setLineDash([9,9]);ctx.lineDashOffset=st.time*60;
+    ctx.beginPath();ctx.moveTo(C[0]+R,ly);ctx.lineTo(wx1+2,ly);ctx.stroke();                       // along the live core into the wall
+    if(st.pins===3){ctx.strokeStyle='#8ff0b0';ctx.shadowColor='#8ff0b0';ctx.lineDashOffset=-st.time*60;ctx.beginPath();ctx.moveTo(wx1-8,ly+8);ctx.lineTo(wx1-8,ey);ctx.lineTo(C[0]+R,ey);ctx.stroke();}   // through the wall into the earth core
+    else{ctx.lineDashOffset=-st.time*60;ctx.beginPath();ctx.moveTo(wx1-14,ly+8);ctx.lineTo(wx1-14,C[1]+R);ctx.stroke();}   // the whole case becomes live
+    ctx.restore();}
+  ctx.restore();
+  ctx.strokeStyle='rgba(255,210,122,0.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(C[0],C[1],R,0,7);ctx.stroke();
+  // magnifier handle
+  ctx.strokeStyle='#5a3a22';ctx.lineWidth=12;ctx.lineCap='round';const ha=Math.PI*0.25;ctx.beginPath();ctx.moveTo(C[0]+Math.cos(ha)*(R+8),C[1]+Math.sin(ha)*(R+8));ctx.lineTo(C[0]+Math.cos(ha)*(R+40),C[1]+Math.sin(ha)*(R+40));ctx.stroke();
+}
+/* a person: drawn as a smooth figure; the arm reaches to the left */
+function person(){
+  const x=st.personX+(st.shake?Math.sin(st.time*80)*3*st.shake:0),fy=GY,shock=bodyCurrent()>0.004;
+  const skin='#d9a27c',shirt='#3c6fb5',trous='#2b3445';
+  ctx.save();ctx.translate(x,fy);
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.beginPath();ctx.ellipse(0,4,46,8,0,0,7);ctx.fill();
+  // legs + shoes
+  ctx.fillStyle=trous;rr(-26,-120,22,118,8);ctx.fill();rr(4,-120,22,118,8);ctx.fill();
+  ctx.fillStyle='#1a1a1a';rr(-32,-12,30,13,6);ctx.fill();rr(0,-12,30,13,6);ctx.fill();
+  // torso
+  const g=ctx.createLinearGradient(-34,0,34,0);g.addColorStop(0,'#2f5a96');g.addColorStop(0.5,shirt);g.addColorStop(1,'#2a4f86');ctx.fillStyle=g;rr(-34,-232,68,120,18);ctx.fill();
+  // far arm (down)
+  ctx.strokeStyle=shirt;ctx.lineWidth=18;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(24,-218);ctx.lineTo(34,-150);ctx.stroke();ctx.strokeStyle=skin;ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(34,-150);ctx.lineTo(38,-118);ctx.stroke();
+  // reaching arm toward the machine
+  const reach=touching()?1:0.25,hx=-92+(1-reach)*40,hy=-178+(1-reach)*30;
+  ctx.strokeStyle=shirt;ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(-24,-218);ctx.lineTo(-56,-188+(1-reach)*12);ctx.stroke();
+  ctx.strokeStyle=skin;ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(-56,-188+(1-reach)*12);ctx.lineTo(hx,hy);ctx.stroke();
+  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(hx-4,hy,10,8,0,0,7);ctx.fill();
+  // neck + head
+  ctx.fillStyle=skin;ctx.fillRect(-8,-248,16,18);ctx.beginPath();ctx.ellipse(0,-272,24,28,0,0,7);ctx.fill();
+  ctx.fillStyle='#2b1d14';ctx.beginPath();ctx.ellipse(0,-288,25,16,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#2b1d14';ctx.beginPath();ctx.arc(-9,-272,2.6,0,7);ctx.arc(9,-272,2.6,0,7);ctx.fill();
+  ctx.strokeStyle='#7a4a35';ctx.lineWidth=2;ctx.beginPath();if(shock){ctx.ellipse(0,-258,6,5,0,0,7);}else{ctx.arc(0,-262,7,0.25,Math.PI-0.25);}ctx.stroke();
+  // current through the body: hand → chest → legs → floor
+  if(shock){const I=bodyCurrent(),a=clamp(I/0.1,0.3,1);ctx.strokeStyle=`rgba(255,90,60,${0.8*a})`;ctx.lineWidth=6;ctx.shadowColor='#ff5a3c';ctx.shadowBlur=16;ctx.setLineDash([10,10]);ctx.lineDashOffset=-st.time*90;
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(-56,-188);ctx.lineTo(-10,-200);ctx.lineTo(-10,-120);ctx.lineTo(-15,-6);ctx.moveTo(-10,-120);ctx.lineTo(15,-6);ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;
+    // into the floor
+    ctx.strokeStyle=`rgba(255,90,60,${0.5*a})`;ctx.lineWidth=3;for(const sx of [-15,15]){ctx.beginPath();ctx.arc(sx,4,8+((st.time*40)%14),0,Math.PI);ctx.stroke();}}
+  ctx.restore();
+  st.handX=st.personX+hx;st.handY=fy+hy;
+  if(!touching()){txt('اسحب الشخص نحو الغسالة',st.personX,GY+34,12.5,'#a3b3cc',600);}
+}
+/* ammeter for the current through the body, with the book's danger levels */
+function bodyMeter(){
+  const cx=845,cy=110,R=78;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=16;ctx.fillStyle='#1b2230';rr(cx-R-14,cy-R-14,2*R+28,R+92,16);ctx.fill();ctx.restore();
+  ctx.fillStyle='#f3efe4';rr(cx-R-4,cy-R-4,2*R+8,R+44,10);ctx.fill();
+  const a0=Math.PI,a1=2*Math.PI,MAX=0.15,ang=v=>a0+(a1-a0)*clamp(v/MAX,0,1);
+  const zones=[[0,0.005,'#7ccf8a'],[0.005,0.01,'#ffd27a'],[0.01,0.1,'#ff9a5a'],[0.1,0.15,'#e0453a']];
+  for(const [z0,z1,c] of zones){ctx.strokeStyle=c;ctx.lineWidth=14;ctx.beginPath();ctx.arc(cx,cy+12,R-18,ang(z0),ang(z1));ctx.stroke();}
+  ctx.save();ctx.direction='ltr';
+  for(const v of [0,0.05,0.1,0.15]){const a=ang(v);txt((v*1000).toFixed(0),cx+Math.cos(a)*(R-40),cy+12+Math.sin(a)*(R-40),10,'#333',800,'center',MONO);}
+  for(const v of [0.005,0.01]){const a=ang(v);ctx.strokeStyle='#333';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*(R-26),cy+12+Math.sin(a)*(R-26));ctx.lineTo(cx+Math.cos(a)*(R-10),cy+12+Math.sin(a)*(R-10));ctx.stroke();}
+  txt('mA',cx,cy-12,11,'#555',800,'center',MONO);
+  const a=ang(st.needle);ctx.strokeStyle='#c22';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx,cy+12);ctx.lineTo(cx+Math.cos(a)*(R-8),cy+12+Math.sin(a)*(R-8));ctx.stroke();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(cx,cy+12,5,0,7);ctx.fill();
+  txt('I = '+(bodyCurrent()*1000).toFixed(0)+' mA',cx,cy+30,14,'#1a1a1a',800,'center',MONO);
+  ctx.restore();
+  const I=bodyCurrent(),lab=I<0.0005?'لا تيار في الجسم':I<0.005?'إحساس خفيف':I<0.01?'ألم بسيط':I<0.1?'تنقبض العضلات':'خطر الموت!';
+  txt('التيار في جسم الشخص',cx,cy-R-26,14,'#a3b3cc',700);
+  txt('5mA ألم · 10mA انقباض · 100mA خطر',cx,cy+68,11.5,'#a3b3cc',600);
+  txt(lab,cx,cy+48,14,I>=0.1?'#ff5a4e':I>=0.01?'#ff9a5a':I>=0.005?'#c9a030':'#2f8f50',800);
+}
+/* current paths drawn as flowing dashes */
+function flows(){
+  ctx.lineCap='round';
+  const path=()=>{ctx.beginPath();ctx.moveTo(...CAB[0]);ctx.bezierCurveTo(...CAB[1],...CAB[2],...CAB[3]);};
+  if(st.fuse&&(st.fault||st.running)){ctx.save();ctx.strokeStyle='rgba(255,210,122,0.9)';ctx.lineWidth=3;ctx.setLineDash([6,14]);ctx.lineDashOffset=-st.time*60;path();ctx.stroke();ctx.restore();}
+  if(earthCurrent()>0){ctx.save();ctx.strokeStyle='#8ff0b0';ctx.shadowColor='#8ff0b0';ctx.shadowBlur=12;ctx.lineWidth=5;ctx.setLineDash([10,10]);ctx.lineDashOffset=-st.time*160;
+    ctx.beginPath();ctx.moveTo(MAC.x0+30,MAC.y1-60);ctx.bezierCurveTo(...CAB[2],...CAB[1],...CAB[0]);ctx.lineTo(34,SOCK[1]+28);ctx.lineTo(34,GY+30);ctx.stroke();ctx.restore();
+    txt('التيار ينساب في سلك التأريض',200,GY-20,13,'#8ff0b0',800);}
+}
+function blowFx(){ // flash when the fuse melts
+  if(st.blowT>0){const a=st.blowT;ctx.fillStyle=`rgba(255,240,200,${0.5*a})`;ctx.beginPath();ctx.arc(SOCK[0]+30,SOCK[1]-15,40*(1.5-a),0,7);ctx.fill();}
+  if(!st.fuse&&st.pins===3){txt('انصهر الفاصم وانقطع التيار',200,GY-20,13,'#ffd27a',800);}
+}
+function pulse(x,y,col){const t=(st.time%1.6)/1.6;for(const o of [0,0.5]){const tt=(t+o)%1;ctx.strokeStyle=`rgba(${col||'127,211,255'},${0.7*(1-tt)})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,16+tt*38,0,7);ctx.stroke();}}
+function render(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const gr=ctx.createRadialGradient(W*0.6,H*0.4,10,W*0.6,H*0.45,Math.max(W,H)*0.9);gr.addColorStop(0,'#1d3d6e');gr.addColorStop(0.45,'#10264a');gr.addColorStop(1,'#060f20');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  ctx.setTransform(dpr*cam.k*K,0,0,dpr*cam.k*K,dpr*(cam.tx+cam.k*OX),dpr*(cam.ty+cam.k*OY));
+  room();socket();cable();machine();flows();blowFx();person();bodyMeter();if(st.lens)callout();
+  if(!st.everDrag&&!touching())pulse(st.personX,GY-150,'255,210,122');
+}
+/* ---------- side text for the current situation ---------- */
+function updNow(){
+  const n=$('now'),I=bodyCurrent();let t,c='';
+  if(!st.fault)t='الجهاز سليم: السلك الحي معزول عن الغلاف المعدني، فلمس الغسالة آمن.';
+  else if(st.pins===2){t=touching()?`قابس ثنائي (الشكل 12-b): الغلاف صار بجهد 220V، والتيار يسري من السلك الحي عبر الغسالة وجسم الشخص إلى الأرض: I = 220V ÷ ${RBODY}Ω ≈ ${(I*1000).toFixed(0)} mA — صعقة شديدة وخطرة.`
+      :'قابس ثنائي (الشكل 12-a): حدث تماس بين السلك الحي والغلاف، والغسالة ما زالت تعمل! الغلاف صار بجهد 220V وأي شخص يلمسه سيُصعق.';c='bad';}
+  else{t=st.fuse?'قابس ثلاثي (الشكل 12-c): سلك التأريض مقاومته صغيرة جداً، فينساب التيار فيه إلى الأرض.'
+      :'قابس ثلاثي (الشكل 12-c): انساب التيار الكبير في سلك التأريض فانصهر الفاصم وانقطع التيار عن الجهاز. لمس الغسالة الآن آمن ولا تحدث صعقة.';c='good';}
+  n.textContent=t;n.className=c;
+  $('bTouch').setAttribute('aria-pressed',touching());
+}
+/* ---------- physics ---------- */
+function step(dt){
+  st.running=st.fuse;
+  if(st.running)st.drum+=dt*3;
+  // fuse: melts quickly when the earth fault current (hundreds of amperes) flows through it
+  if(st.pins===3&&st.fault&&st.fuse&&earthCurrent()>FUSE_A){st.melt=(st.melt||0)+dt;if(st.melt>1.0){st.fuse=false;st.melt=0;st.blowT=1;pop();updNow();}}
+  st.blowT=Math.max(0,st.blowT-dt*2);
+  const I=bodyCurrent();st.Ib=I;
+  st.needle+=(I-st.needle)*Math.min(1,dt*6);
+  st.shake=I>0.01?1:I>0.004?0.3:0;
+  if(I>0.01&&AC&&st.sound){buzz.gain.setTargetAtTime(0.06,AC.currentTime,0.03);}else if(AC)buzz.gain.setTargetAtTime(0,AC.currentTime,0.05);
+}
+/* ---------- audio ---------- */
+let AC=null,master=null,buzz=null;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=st.sound?1:0;master.connect(AC.destination);
+  const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=100;buzz=AC.createGain();buzz.gain.value=0;o.connect(buzz);buzz.connect(master);o.start();}catch(e){AC=null;}}
+function click(fq){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.04),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.004));
+  const s=AC.createBufferSource();s.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq||2200;bp.Q.value=2;const g=AC.createGain();g.gain.value=0.3;s.connect(bp);bp.connect(g);g.connect(master);s.start(t);}
+function pop(){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.15),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.025));
+  const s=AC.createBufferSource();s.buffer=buf;const g=AC.createGain();g.gain.value=0.7;s.connect(g);g.connect(master);s.start(t);}
+/* ---------- controls ---------- */
+document.querySelectorAll('#plug button').forEach(b=>b.onclick=()=>{initAudio();st.pins=+b.dataset.p;st.fuse=true;document.querySelectorAll('#plug button').forEach(x=>x.setAttribute('aria-pressed',x===b));click(2000);updNow();});
+$('bFault').onclick=()=>{initAudio();st.fault=!st.fault;st.fuse=true;$('bFault').setAttribute('aria-pressed',st.fault);click(st.fault?3000:1500);updNow();};
+$('bTouch').onclick=()=>{initAudio();st.everDrag=true;st.personX=touching()?715:MAC.x1+92;click(1800);updNow();};
+$('bLens').onclick=()=>{st.lens=!st.lens;$('bLens').setAttribute('aria-pressed',st.lens);click(2200);};
+$('bPanel').onclick=()=>{st.panel=!st.panel;$('bPanel').setAttribute('aria-pressed',st.panel);layout();};
+const bSound=$('bSound');bSound.onclick=()=>{st.sound=!st.sound;bSound.setAttribute('aria-pressed',st.sound);bSound.querySelector('.w').style.opacity=st.sound?1:0.15;if(master)master.gain.value=st.sound?1:0;};
+$('bReset').onclick=()=>{Object.assign(st,{pins:2,fault:false,fuse:true,personX:715,needle:0});document.querySelectorAll('#plug button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p==='2'));$('bFault').setAttribute('aria-pressed',false);cam.k=1;cam.tx=0;cam.ty=0;updNow();click(1500);};
+const toast=$('toast');function showToast(t){toast.textContent=t;toast.classList.add('on');clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.classList.remove('on'),2000);}
+$('bFull').onclick=()=>{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>showToast('ملء الشاشة غير متاح هنا'));}catch(_){showToast('ملء الشاشة غير متاح هنا');}}else showToast('ملء الشاشة غير متاح هنا');};
+/* drag the person; zoom & pan */
+function toLocal(x,y){return [((x-cam.tx)/cam.k-OX)/K,((y-cam.ty)/cam.k-OY)/K];}
+function hitPerson(x,y){const [lx,ly]=toLocal(x,y);return lx>st.personX-100&&lx<st.personX+50&&ly>GY-310&&ly<GY+10;}
+function clampCam(){cam.k=clamp(cam.k,1,5);cam.tx=Math.min(0,Math.max(W*(1-cam.k),cam.tx));cam.ty=Math.min(0,Math.max(H*(1-cam.k),cam.ty));}
+function zoomAt(k,px,py){const k0=cam.k;k=clamp(k,1,5);cam.tx=px-(px-cam.tx)*k/k0;cam.ty=py-(py-cam.ty)*k/k0;cam.k=k;clampCam();}
+$('bZin').onclick=()=>zoomAt(cam.k*1.3,OX+CW*K/2,OY+CH*K/2);
+$('bZout').onclick=()=>zoomAt(cam.k/1.3,OX+CW*K/2,OY+CH*K/2);
+const ptrs=new Map();let pinch=null,pan=null,lastTap=0,drag=null;
+cv.addEventListener('pointerdown',e=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){drag=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k,tx:cam.tx,ty:cam.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};pan=null;return;}
+  if(hitPerson(e.clientX,e.clientY)){const [lx]=toLocal(e.clientX,e.clientY);drag={id:e.pointerId,ox:lx-st.personX};st.everDrag=true;return;}
+  pan={x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty,t:performance.now()};});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)){cv.style.cursor=hitPerson(e.clientX,e.clientY)?'grab':(cam.k>1?'grab':'default');return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,k=clamp(pinch.k*d/pinch.d,1,5);cam.tx=cx-(pinch.cx-pinch.tx)*k/pinch.k;cam.ty=cy-(pinch.cy-pinch.ty)*k/pinch.k;cam.k=k;clampCam();return;}
+  if(drag&&drag.id===e.pointerId){const [lx]=toLocal(e.clientX,e.clientY);const was=touching();st.personX=clamp(lx-drag.ox,MAC.x1+92,722);if(touching()!==was){click(1800);updNow();}return;}
+  if(pan){cam.tx=pan.tx+e.clientX-pan.x;cam.ty=pan.ty+e.clientY-pan.y;clampCam();}});
+function up(e){if(pan&&ptrs.size===1){const now=performance.now(),mv=Math.hypot(e.clientX-pan.x,e.clientY-pan.y);if(mv<8&&now-pan.t<300){if(now-lastTap<320){cam.k=1;cam.tx=0;cam.ty=0;lastTap=0;}else lastTap=now;}}
+  ptrs.delete(e.pointerId);if(drag&&drag.id===e.pointerId)drag=null;if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.k*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY);},{passive:false});
+addEventListener('resize',()=>{clearTimeout(layout.t);layout.t=setTimeout(layout,100);});
+let last=performance.now(),fps=60,fc=0,ft=0,ut=0;
+function frame(now){let dt=(now-last)/1000;last=now;if(dt>0.05)dt=0.05;if(dt<=0)dt=1/60;st.dt=dt;st.time+=dt;step(dt);render();ut+=dt;if(ut>0.3){ut=0;updNow();}fc++;ft+=dt;if(ft>1){fps=fc/ft;fc=0;ft=0;}requestAnimationFrame(frame);}
+window.__sim={st,get fps(){return fps;},bodyCurrent};
+if(innerHeight>innerWidth*1.05){st.panel=true;$('bPanel').setAttribute('aria-pressed',true);}
+layout();updNow();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
