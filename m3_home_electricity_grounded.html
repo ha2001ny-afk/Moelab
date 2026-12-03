@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>الكهرباء في بيوتنا</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081429;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:#eaf0fa}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;z-index:5;direction:ltr}
+.ib{height:42px;width:42px;border-radius:21px;border:1px solid rgba(160,190,230,.16);background:rgba(8,20,41,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a3b3cc;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s,box-shadow .2s,transform .12s}
+.ib:hover{color:#eaf0fa;border-color:rgba(127,211,255,.4)}
+.ib:active{transform:scale(.94)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{color:#081429;background:#7fd3ff;border-color:#7fd3ff;box-shadow:0 0 18px rgba(127,211,255,.55)}
+#side{position:fixed;z-index:4;overflow:auto;box-sizing:border-box;transition:opacity .25s,transform .25s;background:linear-gradient(180deg,rgba(20,34,58,.86),rgba(10,18,34,.86));border:1px solid rgba(160,190,230,.14);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:14px 16px}
+#side.hide{opacity:0;pointer-events:none;transform:translateX(-24px)}
+#side h1{margin:0 0 8px;font-size:21px;font-weight:800}
+#side h1 span{display:inline-block;background:#0ea5e9;color:#fff;font-size:13px;padding:3px 9px;border-radius:12px;margin-left:8px;vertical-align:middle;direction:ltr}
+.pt{display:flex;gap:9px;align-items:flex-start;margin:7px 0;font-size:14.5px;line-height:1.6;color:#dde6f3}
+.pt b.k{flex:none;min-width:28px;height:24px;border-radius:12px;display:grid;place-items:center;font:800 13px ui-monospace,Menlo,monospace;color:#081429}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
+th{color:#a3b3cc;font-weight:600;text-align:right;padding:5px 4px;border-bottom:1px solid rgba(160,190,230,.18)}
+td{padding:6px 4px;border-bottom:1px solid rgba(160,190,230,.08)}
+td.n{direction:ltr;text-align:left;font:700 13.5px ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+tr.off td{color:#6d7a90}
+tr.tot td{font-weight:800;color:#ffd27a;border-top:1px solid rgba(255,210,122,.35)}
+.eq{direction:ltr;text-align:left;font:600 13.5px ui-monospace,Menlo,Consolas,monospace;background:#04161d;border:1px solid rgba(127,211,255,.14);border-radius:10px;padding:6px 10px;margin:8px 0 0;color:#eaf0fa;white-space:nowrap;overflow-x:auto}
+.warn{margin-top:8px;font-size:13.5px;color:#ff9a8a;display:none}
+.tip{margin-top:10px;font-size:13px;color:#a3b3cc;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(8,20,41,.9);color:#eaf0fa;font:500 14px system-ui;padding:9px 16px;border-radius:20px;transition:.3s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:760px){#side{padding:10px 12px}#side h1{font-size:17px}.pt{font-size:13px;margin:4px 0}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button class="ib" id="bPanel" aria-pressed="false" aria-label="إظهار أو إخفاء الشرح"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/></svg></button>
+  <button class="ib" id="bZin" aria-label="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></button>
+  <button class="ib" id="bZout" aria-label="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></button>
+  <button class="ib" id="bSound" aria-pressed="true" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button class="ib" id="bReset" aria-label="إعادة"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+  <button class="ib" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="side">
+  <h1><span>3-5</span>الكهرباء في بيوتنا</h1>
+  <div class="pt"><b class="k" style="background:#ff7a6e">L</b><div>السلك الحي (الحار): جهده <b>220V</b>.</div></div>
+  <div class="pt"><b class="k" style="background:#7fb6ff">N</b><div>السلك المتعادل (البارد): يحمل التيار أيضاً، لكنه مؤرض عند محطة القدرة فجهده ليس عالياً.</div></div>
+  <div class="pt"><b class="k" style="background:#8ff0b0">~</b><div>يمر في السلكين تيار متناوب، وفرق الجهد بينهما <b>220V</b>.</div></div>
+  <div class="pt"><b class="k" style="background:#ffd27a">∥</b><div>الأجهزة مربوطة على التوازي، فكل جهاز يعمل على فرق جهد 220V مستقلاً عن غيره.</div></div>
+  <table><thead><tr><th>الجهاز</th><th>القدرة</th><th>I = P / V</th></tr></thead><tbody id="tb"></tbody></table>
+  <div class="eq" id="eqI"></div>
+  <div class="warn" id="warn">التيار الكلي تجاوز حدّ قاطع الدورة (16A) ففصل الدائرة. أطفئ جهازاً ثم ارفع ذراع القاطع.</div>
+  <div class="tip">جرّب: اسحب <b>المفك الفاحص</b> وضعه على أي سلك؛ يضيء مصباحه على السلك الحي فقط.</div>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{const C=CanvasRenderingContext2D.prototype,z=v=>v>0?v:0;
+const a=C.arc;C.arc=function(x,y,r,s,e,cc){return a.call(this,x,y,z(r),s,e,cc);};
+const el=C.ellipse;C.ellipse=function(x,y,rx,ry,ro,s,e,cc){return el.call(this,x,y,z(rx),z(ry),ro,s,e,cc);};
+const rg=C.createRadialGradient;C.createRadialGradient=function(x0,y0,r0,x1,y1,r1){return rg.call(this,x0,y0,z(r0),x1,y1,z(r1));};
+if(C.roundRect){const rr=C.roundRect;C.roundRect=function(x,y,w,h,r){return rr.call(this,x,y,w,h,typeof r==='number'?z(r):r);};}})();
+(()=>{
+'use strict';
+/* Book §3-5, Fig. 6: supply wires L (220 V) and N (earthed at the power station), meter, circuit breaker,
+   three loads R1, R2, R3 each with its own switch, all in parallel between L and N; earth wire.            */
+const V=220,BREAKER=16;
+const LOADS=[{k:'lamp',n:'مصباح',P:100,on:true,x:390},{k:'heater',n:'مدفأة',P:2000,on:false,x:510},{k:'kettle',n:'غلاية',P:1600,on:false,x:630}];
+const st={sound:true,time:0,dt:0.016,panel:false,breaker:true,over:0,heat:LOADS.map(()=>0),disc:0};
+const cam={k:1,tx:0,ty:0};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,K=1,OX=0,OY=0;
+let CW=720,CH=560;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const FONT="system-ui,'Segoe UI',Tahoma,sans-serif",MONO="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+/* geometry (local units) */
+const YL=50,YN=94,XLD=300,XND=200,YBUS=288,YNB=474,YSW=326,YAP=390,METER=[XLD,150],BRK=[XLD,230],YE=512;
+const tester={x:110,y:220,drag:null,tipX:0,tipY:0,lit:0};
+/* electrical state */
+const live=()=>st.breaker;
+const I=i=>(live()&&LOADS[i].on)?LOADS[i].P/V:0;
+const Itot=()=>LOADS.reduce((s,_,i)=>s+I(i),0);
+/* wire segments: [x1,y1,x2,y2, kind, current()] — kind decides what the tester sees */
+function segs(){
+  const s=[],It=Itot();
+  s.push([20,YL,XLD,YL,'L',()=>It],[XLD,YL,XLD,METER[1]-34,'L',()=>It],[XLD,METER[1]+34,XLD,BRK[1]-30,'L',()=>It],[XLD,BRK[1]+30,XLD,YBUS,'L1',()=>It]);
+  let x0=XLD;LOADS.forEach((l,i)=>{const rest=()=>LOADS.slice(i).reduce((a,_,j)=>a+I(i+j),0);s.push([x0,YBUS,l.x,YBUS,'L1',rest]);x0=l.x;});
+  LOADS.forEach((l,i)=>{s.push([l.x,YBUS,l.x,YSW-16,'L1',()=>I(i)],[l.x,YSW+16,l.x,YAP-34,'S'+i,()=>I(i)],[l.x,YAP+34,l.x,YNB,'N',()=>I(i)]);});
+  x0=XND;LOADS.forEach((l,i)=>{const rest=()=>LOADS.slice(i).reduce((a,_,j)=>a+I(i+j),0);s.push([l.x,YNB,x0,YNB,'N',rest]);x0=l.x;});
+  // fix order: N bus segments drawn from the load back toward the N down-lead
+  s.push([XND,YNB,XND,YN,'N',()=>It],[XND,YN,20,YN,'N',()=>It]);
+  return s;
+}
+function potential(kind){ // what the neon tester shows (true = live)
+  if(kind==='L')return true;
+  if(kind==='L1')return live();
+  if(kind[0]==='S'){const i=+kind[1];return live()&&LOADS[i].on;}
+  return false;
+}
+/* ---------- layout ---------- */
+const side=$('side');let portrait=false;
+function layout(){
+  W=Math.max(innerWidth,360);H=Math.max(innerHeight,360);dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  portrait=W<820||H>W*1.05;side.classList.toggle('hide',!st.panel);
+  let ax,ay,aw,ah;
+  if(!st.panel){ax=4;ay=58;aw=W-8;ah=H-60;}
+  else if(!portrait){const sw=Math.min(400,W*0.32);side.style.cssText=`left:14px;top:66px;width:${sw}px;max-height:${H-80}px`;ax=sw+26;ay=56;aw=W-ax-10;ah=H-64;}
+  else{const sh=Math.round(H*0.42);side.style.cssText=`left:8px;right:8px;bottom:8px;max-height:${sh}px`;ax=6;ay=60;aw=W-12;ah=H-60-sh-12;}
+  const wide=aw/ah>1.25;CW=wide?830:720;[390,510,630].forEach((x,i)=>LOADS[i].x=wide?[410,575,740][i]:x);
+  const BX0=-4,BY0=22,BW=CW+8,BH=CH-22;K=Math.min(aw/BW,ah/BH);OX=ax+(aw-BW*K)/2-BX0*K;OY=ay+(ah-BH*K)/2-BY0*K;cam.k=1;cam.tx=0;cam.ty=0;
+}
+/* ---------- drawing helpers ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function txt(s,x,y,size,col,weight,align,font){ctx.font=`${weight||600} ${size}px ${font||FONT}`;ctx.fillStyle=col;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+const COL={L:'#c62f24',L1:'#c62f24',N:'#2f68d0',E:'#2fa84f'};
+function wire(x1,y1,x2,y2,col){ctx.lineCap='round';ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x1,y1+3);ctx.lineTo(x2,y2+3);ctx.stroke();
+  ctx.strokeStyle=col;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1-1.5,y1-1.5);ctx.lineTo(x2-1.5,y2-1.5);ctx.stroke();}
+function drawWires(){
+  const S=segs();
+  for(const sg of S){const kind=sg[4];wire(sg[0],sg[1],sg[2],sg[3],kind[0]==='S'?'#c62f24':COL[kind]);}
+  // junction dots
+  for(const l of LOADS){for(const y of [YBUS,YNB]){ctx.fillStyle='#d9e2ee';ctx.beginPath();ctx.arc(l.x,y,5,0,7);ctx.fill();}}
+  // alternating current: charges swing back and forth (slowed right down so it can be seen)
+  const w=2*Math.PI*0.9,sw=Math.sin(st.time*w);
+  ctx.fillStyle='#ffd27a';ctx.shadowColor='#ffd27a';ctx.shadowBlur=6;
+  for(const sg of S){const i=sg[5]();if(i<=0.01)continue;const L=Math.hypot(sg[2]-sg[0],sg[3]-sg[1]),amp=Math.min(14,3+i*0.9),gap=22;
+    for(let d=gap/2;d<L;d+=gap){const dd=d+sw*amp;if(dd<0||dd>L)continue;const t=dd/L;ctx.beginPath();ctx.arc(sg[0]+(sg[2]-sg[0])*t,sg[1]+(sg[3]-sg[1])*t,2.6,0,7);ctx.fill();}}
+  ctx.shadowBlur=0;
+}
+function drawSupply(){
+  // two cables arriving from the power station (pole on the left)
+  ctx.fillStyle='#5a3a22';ctx.fillRect(8,20,10,110);ctx.fillStyle='#3d2a1a';ctx.fillRect(0,26,26,6);
+  txt('السلك الحي (L)',90,YL-20,14,'#ff8a7e',700);txt('السلك المتعادل (N)',100,YN+20,14,'#8fb8ff',700);
+  ctx.save();ctx.direction='ltr';txt('220 V',250,YL-20,14,'#ffd27a',800,'center',MONO);txt('≈ 0 V',140,YN-16,12,'#8fb8ff',700,'center',MONO);ctx.restore();
+  // ~ sign between the wires
+  ctx.strokeStyle='#8ff0b0';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=26;x++){const y=(YL+YN)/2+Math.sin(x/26*Math.PI*2)*6;x?ctx.lineTo(40+x,y):ctx.moveTo(40+x,y);}ctx.stroke();
+}
+function drawMeter(){
+  const [x,y]=METER,r=34;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=12;ctx.fillStyle='#1b1e24';ctx.beginPath();ctx.arc(x,y,r+6,0,7);ctx.fill();ctx.restore();
+  let g=ctx.createRadialGradient(x-8,y-10,2,x,y,r);g.addColorStop(0,'#fff6d8');g.addColorStop(1,'#e8d9a8');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  // disc edge rotating with the power
+  ctx.save();ctx.beginPath();ctx.rect(x-22,y+6,44,10);ctx.clip();ctx.fillStyle='#b9c0ca';ctx.fillRect(x-22,y+6,44,10);
+  const ph=st.disc%1,mx=x-22+44*ph;ctx.fillStyle='#c22';ctx.fillRect(mx-3,y+6,6,10);ctx.restore();ctx.strokeStyle='#333';ctx.strokeRect(x-22,y+6,44,10);
+  ctx.save();ctx.direction='ltr';txt((Itot()*V/1000).toFixed(2)+' kW',x,y-10,12,'#1a1a1a',800,'center',MONO);ctx.restore();
+  txt('مقياس',x+62,y,14,'#a3b3cc',600);
+}
+function drawBreaker(){
+  const [x,y]=BRK,w=46,h=60;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=12;ctx.fillStyle='#f1f2ee';rr(x-w/2,y-h/2,w,h,6);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#bfc3c9';ctx.lineWidth=1;rr(x-w/2,y-h/2,w,h,6);ctx.stroke();
+  ctx.fillStyle='#2b2f37';rr(x-10,y-18,20,36,4);ctx.fill();
+  st.lev=(st.lev??1)+((st.breaker?1:0)-(st.lev??1))*Math.min(1,st.dt*14);
+  const ly=y+(st.lev>0.5?-1:1)*0+(-12+24*(1-st.lev));
+  ctx.fillStyle=st.breaker?'#2fbf71':'#e0534a';rr(x-8,ly-8,16,16,3);ctx.fill();
+  ctx.save();ctx.direction='ltr';txt('C16',x,y+h/2-8,10,'#333',800,'center',MONO);txt(st.breaker?'ON':'OFF',x,y-h/2+8,9,st.breaker?'#1f8f50':'#c03a32',800,'center',MONO);ctx.restore();
+  txt('قاطع دورة',x+70,y,14,'#a3b3cc',600);
+  if(!st.breaker)pulse(x,y,'255,120,110');
+}
+function drawSwitch(i){
+  const l=LOADS[i],x=l.x,y=YSW;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=8;ctx.fillStyle='#f4f4f0';rr(x-18,y-20,36,40,6);ctx.fill();ctx.restore();
+  ctx.fillStyle=l.on?'#d8dad6':'#c4c6c2';rr(x-11,y-13,22,26,4);ctx.fill();
+  ctx.fillStyle=l.on?'#2fbf71':'#9aa0a6';rr(x-9,l.on?y-11:y+1,18,10,3);ctx.fill();
+}
+function drawLoad(i){
+  const l=LOADS[i],x=l.x,y=YAP,b=st.heat[i];
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=10;ctx.fillStyle='#1d2430';rr(x-44,y-34,88,68,10);ctx.fill();ctx.restore();
+  ctx.strokeStyle='rgba(160,190,230,0.25)';ctx.lineWidth=1;rr(x-44,y-34,88,68,10);ctx.stroke();
+  if(l.k==='lamp'){
+    if(b>0.02){const g=ctx.createRadialGradient(x,y-4,0,x,y-4,60*b);g.addColorStop(0,`rgba(255,226,150,${0.55*b})`);g.addColorStop(1,'rgba(255,200,110,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-4,60*b,0,7);ctx.fill();}
+    let g=ctx.createRadialGradient(x-5,y-10,2,x,y-6,18);g.addColorStop(0,b>0.02?`rgba(255,250,220,${0.4+0.6*b})`:'rgba(255,255,255,0.25)');g.addColorStop(1,b>0.02?`rgba(255,205,120,${0.3+0.4*b})`:'rgba(200,220,240,0.08)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-6,16,0,7);ctx.fill();ctx.strokeStyle='rgba(230,240,255,0.5)';ctx.stroke();
+    ctx.fillStyle='#c9b06a';ctx.fillRect(x-7,y+9,14,9);
+  }else if(l.k==='heater'){
+    for(let k=0;k<3;k++){const yy=y-14+k*12;ctx.strokeStyle=b>0.05?`rgb(255,${Math.round(90+80*b)},${Math.round(30+40*b)})`:'#6b5a50';ctx.lineWidth=4;if(b>0.05){ctx.shadowColor='#ff7a3d';ctx.shadowBlur=12*b;}
+      ctx.beginPath();ctx.moveTo(x-30,yy);ctx.lineTo(x+30,yy);ctx.stroke();ctx.shadowBlur=0;}
+    ctx.strokeStyle='#8995a8';ctx.lineWidth=1.5;for(let k=-30;k<=30;k+=10){ctx.beginPath();ctx.moveTo(x+k,y-22);ctx.lineTo(x+k,y+14);ctx.stroke();}
+  }else{
+    ctx.fillStyle='#d9dee6';ctx.beginPath();ctx.moveTo(x-20,y+20);ctx.lineTo(x-16,y-14);ctx.quadraticCurveTo(x,y-22,x+16,y-14);ctx.lineTo(x+20,y+20);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#d9dee6';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+16,y-8);ctx.quadraticCurveTo(x+32,y-2,x+18,y+12);ctx.stroke();
+    ctx.fillStyle='#555';ctx.fillRect(x-22,y+18,44,5);ctx.fillStyle=b>0.05?'#ff4a3d':'#4a1512';ctx.beginPath();ctx.arc(x-10,y+11,2.5,0,7);ctx.fill();
+    if(b>0.4){ctx.strokeStyle=`rgba(230,240,255,${0.35*b})`;ctx.lineWidth=2;for(let k=0;k<3;k++){const ph=(st.time*0.8+k/3)%1;ctx.globalAlpha=1-ph;ctx.beginPath();ctx.moveTo(x-6+k*6,y-22-ph*30);ctx.quadraticCurveTo(x-12+k*6,y-30-ph*30,x-6+k*6,y-38-ph*30);ctx.stroke();}ctx.globalAlpha=1;}
+  }
+  txt(`R${i+1}`,x-31,y-23,11,'#7fd3ff',800,'center',MONO);
+  ctx.fillStyle='rgba(8,16,30,0.92)';rr(x-50,y+36,100,44,8);ctx.fill();ctx.strokeStyle='rgba(160,190,230,0.2)';ctx.lineWidth=1;ctx.stroke();
+  txt(l.n,x,y+48,14,'#cfd8e6',700);
+  ctx.save();ctx.direction='ltr';txt(l.P+' W',x-22,y+68,12.5,'#ffd27a',800,'center',MONO);txt(I(i).toFixed(2)+' A',x+26,y+68,12.5,'#7fd3ff',700,'center',MONO);ctx.restore();
+}
+function drawEarth(){
+  // earth wire (green/yellow) from each appliance's metal case to the earth rod
+  ctx.setLineDash([10,7]);ctx.strokeStyle='#d8c33a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(LOADS[0].x-44,YAP+20);ctx.lineTo(LOADS[0].x-60,YAP+20);ctx.lineTo(LOADS[0].x-60,YE);ctx.lineTo(LOADS[2].x+44+16,YE);ctx.stroke();
+  ctx.strokeStyle='#2fa84f';ctx.lineDashOffset=8.5;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
+  for(const l of LOADS){ctx.strokeStyle='#2fa84f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(l.x+44,YAP+20);ctx.lineTo(l.x+56,YAP+20);ctx.lineTo(l.x+56,YE);ctx.stroke();}
+  const gx=LOADS[2].x+60;ctx.strokeStyle='#cfe8d6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(gx,YE);ctx.lineTo(gx,YE+12);ctx.moveTo(gx-14,YE+12);ctx.lineTo(gx+14,YE+12);ctx.moveTo(gx-9,YE+18);ctx.lineTo(gx+9,YE+18);ctx.moveTo(gx-4,YE+24);ctx.lineTo(gx+4,YE+24);ctx.stroke();
+  txt('سلك تأريض',LOADS[1].x,YE+16,13,'#8ff0b0',700);
+}
+function drawTester(){
+  const t=tester,ang=-0.55;
+  ctx.save();ctx.translate(t.x,t.y);ctx.rotate(ang);
+  // blade
+  ctx.fillStyle='#c9d3e0';ctx.fillRect(-56,-2.5,30,5);ctx.beginPath();ctx.moveTo(-56,-3);ctx.lineTo(-62,0);ctx.lineTo(-56,3);ctx.fill();
+  // transparent handle with neon lamp
+  let g=ctx.createLinearGradient(0,-9,0,9);g.addColorStop(0,'rgba(255,90,60,0.55)');g.addColorStop(0.5,'rgba(255,200,180,0.35)');g.addColorStop(1,'rgba(160,30,20,0.65)');
+  ctx.fillStyle=g;rr(-28,-9,70,18,8);ctx.fill();ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=1;ctx.stroke();
+  const lit=t.lit;ctx.fillStyle=lit>0.05?`rgba(255,${Math.round(120+60*lit)},60,${0.5+0.5*lit})`:'rgba(120,60,40,0.6)';if(lit>0.05){ctx.shadowColor='#ff7a3d';ctx.shadowBlur=18*lit;}
+  rr(-14,-4,22,8,4);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='#c9a24a';ctx.beginPath();ctx.arc(44,0,5,0,7);ctx.fill();   // metal cap touched by the finger
+  ctx.restore();
+  t.tipX=t.x+Math.cos(ang)*-62;t.tipY=t.y+Math.sin(ang)*-62;
+  txt('مفك فاحص',t.x+20,t.y+30,12.5,'#a3b3cc',600);
+}
+function pulse(x,y,col){const t=(st.time%1.6)/1.6;for(const o of [0,0.5]){const tt=(t+o)%1;ctx.strokeStyle=`rgba(${col||'127,211,255'},${0.7*(1-tt)})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,14+tt*36,0,7);ctx.stroke();}}
+function render(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const gr=ctx.createRadialGradient(W*0.65,H*0.4,10,W*0.65,H*0.45,Math.max(W,H)*0.9);gr.addColorStop(0,'#1d3d6e');gr.addColorStop(0.45,'#10264a');gr.addColorStop(1,'#060f20');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  ctx.setTransform(dpr*cam.k*K,0,0,dpr*cam.k*K,dpr*(cam.tx+cam.k*OX),dpr*(cam.ty+cam.k*OY));
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.45)';ctx.shadowBlur=24;ctx.shadowOffsetY=8;const g2=ctx.createLinearGradient(0,0,0,CH);g2.addColorStop(0,'rgba(20,34,58,0.85)');g2.addColorStop(1,'rgba(10,18,34,0.85)');ctx.fillStyle=g2;rr(-4,18,CW+8,CH-14,18);ctx.fill();ctx.restore();
+  drawEarth();drawWires();drawSupply();drawMeter();drawBreaker();
+  LOADS.forEach((_,i)=>{drawSwitch(i);drawLoad(i);});
+  drawTester();
+  if(!st.touched)pulse(LOADS[1].x,YSW);
+}
+/* ---------- side panel ---------- */
+function updPanel(){
+  $('tb').innerHTML=LOADS.map((l,i)=>`<tr class="${l.on&&live()?'':'off'}"><td>${l.n} (R${i+1})</td><td class="n">${l.P} W</td><td class="n">${l.P}/220 = ${(l.P/V).toFixed(2)} A</td></tr>`).join('')
+    +`<tr class="tot"><td>المجموع</td><td class="n">${LOADS.reduce((s,l,i)=>s+(I(i)?l.P:0),0)} W</td><td class="n">${Itot().toFixed(2)} A</td></tr>`;
+  const on=LOADS.map((_,i)=>I(i)).filter(v=>v>0);
+  $('eqI').textContent=`I = ${on.length?on.map(v=>v.toFixed(2)).join(' + ')+' = ':''}${Itot().toFixed(2)} A   (C16: ${BREAKER} A)`;
+  $('warn').style.display=st.breaker?'none':'block';
+}
+/* ---------- physics ---------- */
+function step(dt){
+  LOADS.forEach((l,i)=>{const on=I(i)>0;st.heat[i]+=((on?1:0)-st.heat[i])*(1-Math.exp(-dt/(l.k==='lamp'?0.08:1.2)));});
+  st.disc+=Itot()*V/1000*dt*1.5;
+  // thermal-magnetic breaker: trips if the total current stays above its rating
+  if(st.breaker&&Itot()>BREAKER){st.over+=dt*(Itot()/BREAKER);if(st.over>1.2){st.breaker=false;st.over=0;bang();updPanel();}}else st.over=Math.max(0,st.over-dt);
+  // neon tester
+  let lit=0;for(const sg of segs()){const [x1,y1,x2,y2,kind]=sg,vx=x2-x1,vy=y2-y1,L2=vx*vx+vy*vy||1,t=clamp(((tester.tipX-x1)*vx+(tester.tipY-y1)*vy)/L2,0,1),d=Math.hypot(tester.tipX-x1-vx*t,tester.tipY-y1-vy*t);if(d<9&&potential(kind))lit=1;}
+  if(lit&&tester.lit<0.5)click(3600);tester.lit+=(lit-tester.lit)*Math.min(1,dt*20);
+}
+/* ---------- audio ---------- */
+let AC=null,master=null;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=st.sound?1:0;master.connect(AC.destination);}catch(e){AC=null;}}
+function click(fq){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.04),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.004));
+  const s=AC.createBufferSource();s.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq||2200;bp.Q.value=2;const g=AC.createGain();g.gain.value=0.3;s.connect(bp);bp.connect(g);g.connect(master);s.start(t);}
+function bang(){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.12),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.02));
+  const s=AC.createBufferSource();s.buffer=buf;const g=AC.createGain();g.gain.value=0.6;s.connect(g);g.connect(master);s.start(t);}
+/* ---------- input ---------- */
+const toast=$('toast');function showToast(t){toast.textContent=t;toast.classList.add('on');clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.classList.remove('on'),2200);}
+function toLocal(x,y){return [((x-cam.tx)/cam.k-OX)/K,((y-cam.ty)/cam.k-OY)/K];}
+function hit(x,y){const [lx,ly]=toLocal(x,y);
+  if(Math.hypot(lx-tester.x,ly-tester.y)<44||Math.hypot(lx-(tester.x-30),ly-(tester.y+18))<20)return {k:'tester',lx,ly};
+  if(Math.abs(lx-BRK[0])<30&&Math.abs(ly-BRK[1])<36)return {k:'brk'};
+  for(let i=0;i<LOADS.length;i++){const l=LOADS[i];if(Math.abs(lx-l.x)<26&&Math.abs(ly-YSW)<26)return {k:'sw',i};if(Math.abs(lx-l.x)<46&&Math.abs(ly-YAP)<36)return {k:'sw',i};}
+  return null;}
+function clampCam(){cam.k=clamp(cam.k,1,5);cam.tx=Math.min(0,Math.max(W*(1-cam.k),cam.tx));cam.ty=Math.min(0,Math.max(H*(1-cam.k),cam.ty));}
+function zoomAt(k,px,py){const k0=cam.k;k=clamp(k,1,5);cam.tx=px-(px-cam.tx)*k/k0;cam.ty=py-(py-cam.ty)*k/k0;cam.k=k;clampCam();}
+const ptrs=new Map();let pinch=null,pan=null,lastTap=0,drag=null;
+cv.addEventListener('pointerdown',e=>{
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){drag=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k,tx:cam.tx,ty:cam.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};pan=null;return;}
+  const h=hit(e.clientX,e.clientY);
+  if(h){st.touched=true;
+    if(h.k==='tester'){drag={id:e.pointerId,ox:h.lx-tester.x,oy:h.ly-tester.y};return;}
+    if(h.k==='brk'){if(st.breaker){st.breaker=false;click(1400);}else{st.breaker=true;st.over=0;click(2000);if(Itot()>BREAKER)showToast('التيار أكبر من 16A — سيفصل القاطع مرة أخرى. أطفئ جهازاً أولاً');}updPanel();return;}
+    if(h.k==='sw'){LOADS[h.i].on=!LOADS[h.i].on;click(LOADS[h.i].on?2400:1500);updPanel();return;}}
+  pan={x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty,t:performance.now()};
+});
+cv.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)){cv.style.cursor=hit(e.clientX,e.clientY)?'pointer':(cam.k>1?'grab':'default');return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,k=clamp(pinch.k*d/pinch.d,1,5);cam.tx=cx-(pinch.cx-pinch.tx)*k/pinch.k;cam.ty=cy-(pinch.cy-pinch.ty)*k/pinch.k;cam.k=k;clampCam();return;}
+  if(drag&&drag.id===e.pointerId){const [lx,ly]=toLocal(e.clientX,e.clientY);tester.x=clamp(lx-drag.ox,40,CW+20);tester.y=clamp(ly-drag.oy,0,CH);return;}
+  if(pan){cam.tx=pan.tx+e.clientX-pan.x;cam.ty=pan.ty+e.clientY-pan.y;clampCam();}
+});
+function up(e){if(pan&&ptrs.size===1){const now=performance.now(),mv=Math.hypot(e.clientX-pan.x,e.clientY-pan.y);if(mv<8&&now-pan.t<300){if(now-lastTap<320){cam.k=1;cam.tx=0;cam.ty=0;lastTap=0;}else lastTap=now;}}
+  ptrs.delete(e.pointerId);if(drag&&drag.id===e.pointerId)drag=null;if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.k*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY);},{passive:false});
+$('bZin').onclick=()=>zoomAt(cam.k*1.3,OX+CW*K/2,OY+CH*K/2);
+$('bZout').onclick=()=>zoomAt(cam.k/1.3,OX+CW*K/2,OY+CH*K/2);
+$('bPanel').onclick=()=>{st.panel=!st.panel;$('bPanel').setAttribute('aria-pressed',st.panel);layout();};
+const bSound=$('bSound');bSound.onclick=()=>{st.sound=!st.sound;bSound.setAttribute('aria-pressed',st.sound);bSound.querySelector('.w').style.opacity=st.sound?1:0.15;if(master)master.gain.value=st.sound?1:0;};
+$('bReset').onclick=()=>{LOADS[0].on=true;LOADS[1].on=false;LOADS[2].on=false;st.breaker=true;st.over=0;tester.x=110;tester.y=220;cam.k=1;cam.tx=0;cam.ty=0;updPanel();click(1500);};
+$('bFull').onclick=()=>{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>showToast('ملء الشاشة غير متاح هنا'));}catch(_){showToast('ملء الشاشة غير متاح هنا');}}else showToast('ملء الشاشة غير متاح هنا');};
+addEventListener('resize',()=>{clearTimeout(layout.t);layout.t=setTimeout(layout,100);});
+let last=performance.now(),fps=60,fc=0,ft=0;
+function frame(now){let dt=(now-last)/1000;last=now;if(dt>0.05)dt=0.05;if(dt<=0)dt=1/60;st.dt=dt;st.time+=dt;step(dt);render();fc++;ft+=dt;if(ft>1){fps=fc/ft;fc=0;ft=0;}requestAnimationFrame(frame);}
+window.__sim={st,LOADS,tester,get fps(){return fps;},Itot,updPanel};
+if(innerHeight>innerWidth*1.05){st.panel=true;$('bPanel').setAttribute('aria-pressed',true);}   // on a phone held upright the explanation fills the space under the drawing
+layout();updPanel();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
