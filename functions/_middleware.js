@@ -9,8 +9,11 @@ const PUBLIC_KEY_B64 = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvVxUxIItvLiV
 // صفحات عامة (بدون .html): المنصات وصفحات الدخول والتحويل
 const PUBLIC_PAGES = new Set([
   '', 'index', 'app', 'portal', 'portal_test', 'portal_pen', 'biology', 'biology_en',
-  'portal_old', 'biology_old', 'biology_en_old'
+  'portal_old', 'biology_old', 'biology_en_old', 'portal_dev', 'app_dev'
 ]);
+
+// الفصل الأول من كل مادة مجاني للجميع (نفس FREE_CHAPTERS في portal.html)
+const FREE_CHAPTERS = new Set(['phy_ch1', 'chem_ch1', 'bio_ch1', 'm3_phy_ch1', 'm3_chem_ch1', 'm3_bio_ch1']);
 const PUBLIC_DIRS = /^\/(bio-quiz|bio-quiz-dev)(\/|$)/i;
 
 // ملفات الكود والإعدادات لا تُعرض أبداً
@@ -128,6 +131,11 @@ export async function onRequest(ctx) {
   const isPublic = !isPage || PUBLIC_PAGES.has(name) || PUBLIC_DIRS.test(path);
 
   if (isPublic) return withHeaders(await ctx.next(), {});
+
+  const freeChapters = EXP_MAP[name.toLowerCase()];
+  if (freeChapters && freeChapters.some((ch) => FREE_CHAPTERS.has(ch))) {
+    return withHeaders(await ctx.next(), { 'Cache-Control': 'private, no-cache' });
+  }
 
   const payload = await verifyToken(tokenFrom(request, url));
   if (!payload) return denied(false);

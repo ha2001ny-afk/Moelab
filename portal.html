@@ -651,18 +651,26 @@
     .credit-name { color: #3b1d00; font-weight: bold; font-size: 0.95rem; line-height: 1.9; }
     .grade-card.locked { opacity: .6; filter: grayscale(.5); }
 </style>
+<style>#teacherDisplay{color:#EE6200 !important;background:#ffffff !important;border:1.5px solid #EE6200 !important}#subBtn{background:#EE6200;color:#ffffff;border:1.5px solid #EE6200;border-radius:8px;padding:5px 14px;font-size:.85rem;font-weight:900;cursor:pointer;font-family:inherit;margin-inline-start:6px}#subBtn:hover{background:#FF9A00;border-color:#FF9A00}</style>
+<style>.moeContact{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:14px 0 4px;font-size:14px;color:#7a5a3a;font-weight:bold}
+.licL{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 6px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14.5px;border:1.5px solid}
+.licL i{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center}
+.licL svg{width:15px;height:15px;fill:#fff}
+.licL.tg{color:#1c8ad6;border-color:#bfe0f5;background:#f1f8fd}.licL.tg i{background:#2aa3e6}
+.licL.wa{color:#159447;border-color:#c3ecd2;background:#f1fbf5}.licL.wa i{background:#25c063}</style>
 </head>
 <body>
 
   <header>
     <div class="brand">🧪 منصة المختبرات العلمية التفاعلية</div>
     <div class="header-left">
-      <div class="teacher-badge" id="teacherDisplay">@DESNEOO</div>
+      <div class="teacher-badge" id="teacherDisplay" style="display:none">@DESNEOO</div>
+      <button type="button" id="subBtn" onclick="openAccount()" title="الاشتراك">🔑 تفعيل الاشتراك</button>
       <!-- زر التحديث السريع والآمن -->
-      <button class="btn-key-change" onclick="forceSyncPermissions()" title="تحديث الصلاحيات والفصول" style="border-color:#ffffff; color:#ffffff;">🔄 تحديث الصلاحيات</button>
+      <button class="btn-key-change" onclick="refreshAll()" title="تحديث الصفحة والصلاحيات وجلب أحدث نسخة من الموقع" style="border-color:#ffffff; color:#ffffff;">🔄 تحديث الصلاحيات</button>
       <button class="btn-key-change btn-site-fs" id="siteFsBtn" onclick="toggleSiteFullscreen()" title="ملء الشاشة" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path id="siteFsIco" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="fs-label">ملء الشاشة</span></button>
       <button class="btn-key-change" onclick="lockPlatform()" title="قفل المختبر حتى لا يستخدمه غيرك" style="border-color:#ffffff; color:#ffffff;">🔒 قفل</button>
-      <button class="btn-key-change" onclick="openKeyModal()" title="تغيير كود الاشتراك">🔑 الكود</button>
+      
     </div>
   </header>
 
@@ -2407,7 +2415,8 @@
 
   <!-- نافذة تفعيل الكود -->
   <div class="modal-overlay" id="keyModal">
-    <div class="modal-card">
+    <div class="modal-card" style="position:relative">
+      <button type="button" id="keyModalClose" onclick="closeKeyModalFree()" aria-label="إغلاق" title="إغلاق" style="position:absolute;top:10px;left:10px;width:38px;height:38px;border-radius:50%;border:2px solid #EE6200;background:#ffffff;color:#EE6200;font-size:22px;font-weight:bold;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0">×</button>
       <h2>🔐 تفعيل اشتراك المنصة</h2>
       <p>يرجى إدخال كود الاشتراك الخاص بك للوصول إلى المواد والمختبرات المصرح بها:</p>
       
@@ -2415,7 +2424,19 @@
       
       <button class="modal-btn" onclick="submitKey()">تفعيل الحساب والبدء</button>
       <div class="modal-status" id="modalStatus"></div>
+      <div id="accountBox" style="display:none;margin:4px 0 6px;padding:14px;border:2px solid #EE6200;border-radius:14px;background:#FFF7ED;color:#3b1d00;text-align:center">
+        <div style="font-size:14px;color:#7a5a3a">الاشتراك مفعّل باسم</div>
+        <div id="accName" style="font-weight:900;font-size:18px;color:#EE6200;margin:2px 0"></div>
+        <div id="accCode" style="font-size:14px;margin-bottom:10px"></div>
+        <button type="button" id="logoutBtn" onclick="logoutAccount()" style="width:100%;background:#ffffff;border:2px solid #DC2626;color:#DC2626;border-radius:12px;padding:10px;font-weight:bold;font-size:15px;cursor:pointer;font-family:inherit">🚪 تسجيل الخروج</button>
+      </div>
+      <button type="button" id="freeBrowseBtn" onclick="closeKeyModalFree()" style="margin-top:10px;width:100%;background:#FFF7ED;border:2px solid #EE6200;color:#EE6200;border-radius:12px;padding:11px;font-weight:bold;font-size:15px;cursor:pointer;font-family:inherit">🎁 كمّل على الفصول المجانية</button>
 
+      <div class="moeContact">
+        <span>للاشتراك تواصل ويانا:</span>
+        <a class="licL tg" href="https://t.me/desneoo" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24"><path d="M3 11.5 20.5 4.5 17 20l-5.2-4.2-2.8 2.7.4-4.1 7.6-7-9.4 5.9z"/></svg></i><b dir="ltr">desneoo</b></a>
+        <a class="licL wa" href="https://wa.me/9647752176146" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24"><path d="M7 3.5h2.6l1.3 4.2-1.8 1.4a11 11 0 0 0 5.8 5.8l1.4-1.8 4.2 1.3V17c0 1.9-1.6 3.5-3.5 3.5C9.6 20.5 3.5 14.4 3.5 7 3.5 5.1 5.1 3.5 7 3.5z"/></svg></i><b dir="ltr">07752176146</b></a>
+      </div>
       <div class="modal-credit">
         <div class="credit-title">إشراف المنصة</div>
         <div class="credit-name">المهندس محمد حسن</div>
@@ -2543,7 +2564,9 @@
 
     function verifySubscription(keyToTest) {
       if (!keyToTest) {
-        openKeyModal();
+        rawPermissions = "";
+        renderPortals();
+        showFreeBadge();
         return;
       }
 
@@ -2714,7 +2737,22 @@
       return false;
     }
 
+    // ===== الفصل الأول من كل مادة مجاني للجميع (بدون كود) =====
+    const FREE_CHAPTERS = ['phy_ch1', 'chem_ch1', 'bio_ch1', 'm3_phy_ch1', 'm3_chem_ch1', 'm3_bio_ch1'];
+    const FREE_SUBJECTS = { physics: 'phy_ch1', chemistry: 'chem_ch1', biology: 'bio_ch1', m3_physics: 'm3_phy_ch1', m3_chemistry: 'm3_chem_ch1', m3_biology: 'm3_bio_ch1' };
+    const isFreeChapter = ch => FREE_CHAPTERS.includes(String(ch || '').toLowerCase());
+    const hasFreeChapter = subj => !!FREE_SUBJECTS[subj];
+    const canOpenSubject = subj => isSubjectAllowed(subj) || hasFreeChapter(subj);
+    function needCode(msg) { openKeyModal(msg || "🔒 هذا المحتوى للمشتركين. ادخل كود الاشتراك حتى ينفتح، أو كمّل على الفصول المجانية."); }
+    function showFreeBadge() {
+      const b = document.getElementById('teacherDisplay');
+      if (!b) return;
+      b.style.display = 'none';
+      updateSubBtn();
+    }
+
     function isChapterAllowed(subj, chapter) {
+      if (isFreeChapter(chapter)) return true;
       if (!rawPermissions) return false;
       const perms = rawPermissions.split(',').map(s => s.trim().toLowerCase());
 
@@ -2737,12 +2775,12 @@
     let gradeAutoDone = false;
 
     function isGradeAllowed(g) {
-      return (GRADE_SUBJECTS[g] || []).some(isSubjectAllowed);
+      return (GRADE_SUBJECTS[g] || []).some(canOpenSubject);
     }
 
     function selectGrade(g) {
       if (!isGradeAllowed(g)) {
-        alert("⚠️ هذا الصف غير مفعّل ضمن اشتراكك الحالي. يرجى التواصل مع الإدارة لتفعيله.");
+        needCode("⚠️ هذا الصف غير مفعّل ضمن اشتراكك الحالي. يرجى التواصل مع الإدارة لتفعيله.");
         return;
       }
       currentGrade = g;
@@ -2772,7 +2810,7 @@
         const ok = isGradeAllowed(g);
         card.classList.toggle('locked', !ok);
         card.classList.toggle('active-sub', ok);
-        pill.innerText = ok ? "🟢 مفعّل بالاشتراك" : "🔒 غير مفعّل";
+        pill.innerText = !ok ? "🔒 غير مفعّل" : (GRADE_SUBJECTS[g] || []).some(isSubjectAllowed) ? "🟢 مفعّل بالاشتراك" : "🎁 الفصل الأول مجاني";
       });
       // يظهر الصفان دائماً: المفعّل بالاشتراك أخضر، وغير المفعّل مقفل
       if (currentGrade) document.getElementById('gradesBackRow').style.display = '';
@@ -2780,6 +2818,7 @@
 
     function renderPortals() {
       renderGrades();
+      try { updateSubBtn(); } catch (e) {}
       const subjects = ['physics', 'chemistry', 'biology', 'm3_biology', 'm3_physics', 'm3_chemistry'];
 
       subjects.forEach(subj => {
@@ -2791,6 +2830,10 @@
           card.classList.remove('locked');
           card.classList.add('active-sub');
           statusPill.innerText = "🟢 مفعّل بالاشتراك";
+        } else if (hasFreeChapter(subj)) {
+          card.classList.remove('locked');
+          card.classList.remove('active-sub');
+          statusPill.innerText = "🎁 الفصل الأول مجاني";
         } else {
           card.classList.add('locked');
           card.classList.remove('active-sub');
@@ -2800,8 +2843,8 @@
     }
 
     function selectSubject(subj) {
-      if (!isSubjectAllowed(subj)) {
-        alert("⚠️ هذه المادة غير مفعّلة ضمن اشتراكك الحالي. يرجى التواصل مع الإدارة لتفعيلها.");
+      if (!canOpenSubject(subj)) {
+        needCode("⚠️ هذه المادة غير مفعّلة ضمن اشتراكك الحالي. يرجى التواصل مع الإدارة لتفعيلها.");
         return;
       }
 
@@ -2836,7 +2879,7 @@
             if (!card.querySelector('.lock-overlay')) {
               const badge = document.createElement('div');
               badge.className = 'lock-overlay';
-              badge.innerText = '🔒 غير مفعّل';
+              badge.innerText = rawPermissions ? '🔒 غير مفعّل' : '🔒 للمشتركين';
               card.appendChild(badge);
             }
           }
@@ -2969,7 +3012,7 @@
     function openExp(chapter, fileName, expTitle) {
       const subj = chapter.startsWith('m3_bio') ? 'm3_biology' : chapter.startsWith('m3_phy') ? 'm3_physics' : chapter.startsWith('m3_chem') ? 'm3_chemistry' : chapter.startsWith('phy') ? 'physics' : chapter.startsWith('chem') ? 'chemistry' : 'biology';
       if (!isChapterAllowed(subj, chapter)) {
-        alert("⚠️ هذا الفصل غير مفعّل ضمن اشتراكك الحالي. يرجى التواصل مع الإدارة لتفعيله.");
+        needCode(rawPermissions ? "⚠️ هذا الفصل غير مفعّل ضمن اشتراكك الحالي. يرجى التواصل مع الإدارة لتفعيله." : "🔒 هذا الفصل للمشتركين. ادخل كود الاشتراك حتى تنفتح كل الفصول.");
         return;
       }
       document.getElementById('activeExpName').innerText = expTitle || "المحاكاة التفاعلية";
@@ -2987,6 +3030,7 @@
 
     function openKeyModal(errorMsg = "") {
       manualSync = false;
+      setTimeout(updateAccountBox, 0);
       const modal = document.getElementById('keyModal');
       const input = document.getElementById('inputTeacherKey');
       const status = document.getElementById('modalStatus');
@@ -2998,6 +3042,71 @@
       status.innerText = errorMsg;
       status.style.color = "#ffffff";
       modal.style.display = 'flex';
+    }
+
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('keyModal').style.display === 'flex') closeKeyModalFree(); });
+    document.addEventListener('click', function (e) { if (e.target && e.target.id === 'keyModal') closeKeyModalFree(); });
+
+    function openAccount() { openKeyModal(); }
+
+    function updateSubBtn() {
+      const on = !!(rawPermissions && currentKey);
+      const b = document.getElementById('subBtn'), t = document.getElementById('teacherDisplay');
+      if (b) b.innerText = on ? "👤 الاشتراك" : "🔑 تفعيل الاشتراك";
+      if (t) t.style.display = on ? '' : 'none';
+    }
+
+    function refreshAll() {
+      if (!navigator.onLine) { forceSyncPermissions(); return; }
+      const b = document.getElementById('subBtn');
+      if (b) b.innerText = "⏳ جاري التحديث...";
+      const go = () => location.replace(location.pathname + '?r=' + Date.now());
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+          navigator.serviceWorker.getRegistration().then(r => r ? r.update().catch(() => {}) : null).then(go, go);
+          setTimeout(go, 2500);
+          return;
+        }
+      } catch (e) {}
+      go();
+    }
+
+    function updateAccountBox() {
+      const box = document.getElementById('accountBox');
+      if (!box) return;
+      const on = !!(rawPermissions && currentKey);
+      let lic = null;
+      try { lic = JSON.parse(localStorage.getItem('moe_offline_license') || 'null'); } catch (e) {}
+      box.style.display = on ? 'block' : 'none';
+      document.getElementById('freeBrowseBtn').style.display = on ? 'none' : 'block';
+      if (on) {
+        document.getElementById('accName').innerText = isAdminPerms(rawPermissions) ? "👑 المدير العام" : ((lic && lic.teacher) || "مشترك");
+        document.getElementById('accCode').innerText = "الكود: \u2066••••" + String(currentKey).slice(-2) + "\u2069";
+      }
+      const lb = document.getElementById('logoutBtn');
+      lb.dataset.armed = ''; lb.innerText = "🚪 تسجيل الخروج";
+    }
+
+    function logoutAccount() {
+      const lb = document.getElementById('logoutBtn');
+      if (!lb.dataset.armed) {   // ضغطتين حتى ما يطلع بالغلط
+        lb.dataset.armed = '1';
+        lb.innerText = "⚠️ متأكد؟ اضغط مرة ثانية للخروج";
+        clearTimeout(logoutAccount._t);
+        logoutAccount._t = setTimeout(() => { lb.dataset.armed = ''; lb.innerText = "🚪 تسجيل الخروج"; }, 4000);
+        return;
+      }
+      ['moe_offline_license', 'moe_teacher_key', 'moe_home'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      try { document.cookie = 'moe_t=; Max-Age=0; path=/'; } catch (e) {}
+      currentKey = ""; rawPermissions = "";
+      try { closeExp(); } catch (e) {}
+      document.getElementById('keyModal').style.display = 'none';
+      renderPortals(); showFreeBadge(); showGradesView();
+    }
+
+    function closeKeyModalFree() {
+      document.getElementById('keyModal').style.display = 'none';
+      if (!rawPermissions) { renderPortals(); showFreeBadge(); }
     }
 
     function submitKey() {
@@ -3176,7 +3285,7 @@
   <!-- ===== قفل المختبر: يعمل بدون إنترنت (يقارن بالكود المحفوظ على الجهاز) ===== -->
   <style>
     #lockScreen{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:16px;
-      background:#EE6200 radial-gradient(circle at top,rgba(255,255,255,.14),#EE6200 65%);font-family:'Tajawal',Tahoma,sans-serif;direction:rtl}
+      background:#ffffff;font-family:'Tajawal',Tahoma,sans-serif;direction:rtl}
     #lockScreen .lk-card{width:100%;max-width:420px;background:#EE6200;border:1px solid rgba(255,255,255,.45);border-radius:20px;padding:26px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
     #lockScreen .lk-ico{font-size:52px;line-height:1}
     #lockScreen h2{margin:10px 0 4px;color:#fff;font-size:1.4rem}
