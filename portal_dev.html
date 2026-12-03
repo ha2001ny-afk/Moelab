@@ -658,12 +658,12 @@
   <header>
     <div class="brand">🧪 منصة المختبرات العلمية التفاعلية</div>
     <div class="header-left">
-      <div class="teacher-badge" id="teacherDisplay">@DESNEOO</div>
+      <button type="button" class="teacher-badge" id="teacherDisplay" onclick="openAccount()" title="الاشتراك" style="cursor:pointer;font-family:inherit">🔑 تفعيل الاشتراك</button>
       <!-- زر التحديث السريع والآمن -->
       <button class="btn-key-change" onclick="forceSyncPermissions()" title="تحديث الصلاحيات والفصول" style="border-color:#ffffff; color:#ffffff;">🔄 تحديث الصلاحيات</button>
       <button class="btn-key-change btn-site-fs" id="siteFsBtn" onclick="toggleSiteFullscreen()" title="ملء الشاشة" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path id="siteFsIco" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="fs-label">ملء الشاشة</span></button>
       <button class="btn-key-change" onclick="lockPlatform()" title="قفل المختبر حتى لا يستخدمه غيرك" style="border-color:#ffffff; color:#ffffff;">🔒 قفل</button>
-      <button class="btn-key-change" onclick="openKeyModal()" title="تغيير كود الاشتراك">🔑 الكود</button>
+      
     </div>
   </header>
 
@@ -2417,6 +2417,12 @@
       
       <button class="modal-btn" onclick="submitKey()">تفعيل الحساب والبدء</button>
       <div class="modal-status" id="modalStatus"></div>
+      <div id="accountBox" style="display:none;margin:4px 0 6px;padding:14px;border:2px solid #EE6200;border-radius:14px;background:#FFF7ED;color:#3b1d00;text-align:center">
+        <div style="font-size:14px;color:#7a5a3a">الاشتراك مفعّل باسم</div>
+        <div id="accName" style="font-weight:900;font-size:18px;color:#EE6200;margin:2px 0"></div>
+        <div id="accCode" style="font-size:14px;margin-bottom:10px"></div>
+        <button type="button" id="logoutBtn" onclick="logoutAccount()" style="width:100%;background:#ffffff;border:2px solid #DC2626;color:#DC2626;border-radius:12px;padding:10px;font-weight:bold;font-size:15px;cursor:pointer;font-family:inherit">🚪 تسجيل الخروج</button>
+      </div>
       <button type="button" id="freeBrowseBtn" onclick="closeKeyModalFree()" style="margin-top:10px;width:100%;background:#FFF7ED;border:2px solid #EE6200;color:#EE6200;border-radius:12px;padding:11px;font-weight:bold;font-size:15px;cursor:pointer;font-family:inherit">🎁 كمّل على الفصول المجانية</button>
 
       <div class="modal-credit">
@@ -2729,7 +2735,7 @@
     function showFreeBadge() {
       const b = document.getElementById('teacherDisplay');
       if (!b) return;
-      b.innerText = "🎁 النسخة المجانية";
+      b.innerText = "🔑 تفعيل الاشتراك";
       b.style.color = "#ffffff";
     }
 
@@ -3011,6 +3017,7 @@
 
     function openKeyModal(errorMsg = "") {
       manualSync = false;
+      setTimeout(updateAccountBox, 0);
       const modal = document.getElementById('keyModal');
       const input = document.getElementById('inputTeacherKey');
       const status = document.getElementById('modalStatus');
@@ -3026,6 +3033,41 @@
 
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('keyModal').style.display === 'flex') closeKeyModalFree(); });
     document.addEventListener('click', function (e) { if (e.target && e.target.id === 'keyModal') closeKeyModalFree(); });
+
+    function openAccount() { openKeyModal(); }
+
+    function updateAccountBox() {
+      const box = document.getElementById('accountBox');
+      if (!box) return;
+      const on = !!(rawPermissions && currentKey);
+      let lic = null;
+      try { lic = JSON.parse(localStorage.getItem('moe_offline_license') || 'null'); } catch (e) {}
+      box.style.display = on ? 'block' : 'none';
+      document.getElementById('freeBrowseBtn').style.display = on ? 'none' : 'block';
+      if (on) {
+        document.getElementById('accName').innerText = isAdminPerms(rawPermissions) ? "👑 المدير العام" : ((lic && lic.teacher) || "مشترك");
+        document.getElementById('accCode').innerText = "الكود: \u2066••••" + String(currentKey).slice(-2) + "\u2069";
+      }
+      const lb = document.getElementById('logoutBtn');
+      lb.dataset.armed = ''; lb.innerText = "🚪 تسجيل الخروج";
+    }
+
+    function logoutAccount() {
+      const lb = document.getElementById('logoutBtn');
+      if (!lb.dataset.armed) {   // ضغطتين حتى ما يطلع بالغلط
+        lb.dataset.armed = '1';
+        lb.innerText = "⚠️ متأكد؟ اضغط مرة ثانية للخروج";
+        clearTimeout(logoutAccount._t);
+        logoutAccount._t = setTimeout(() => { lb.dataset.armed = ''; lb.innerText = "🚪 تسجيل الخروج"; }, 4000);
+        return;
+      }
+      ['moe_offline_license', 'moe_teacher_key', 'moe_home'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      try { document.cookie = 'moe_t=; Max-Age=0; path=/'; } catch (e) {}
+      currentKey = ""; rawPermissions = "";
+      try { closeExp(); } catch (e) {}
+      document.getElementById('keyModal').style.display = 'none';
+      renderPortals(); showFreeBadge(); showGradesView();
+    }
 
     function closeKeyModalFree() {
       document.getElementById('keyModal').style.display = 'none';
