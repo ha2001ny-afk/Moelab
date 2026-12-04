@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>طبقات الغلاف الجوي</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081429;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:#eaf0fa}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;z-index:5;direction:ltr}
+.ib{height:42px;width:42px;border-radius:21px;border:1px solid rgba(160,190,230,.16);background:rgba(8,20,41,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a3b3cc;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s,box-shadow .2s,transform .12s}
+.ib:hover{color:#eaf0fa;border-color:rgba(127,211,255,.4)}
+.ib:active{transform:scale(.94)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{color:#081429;background:#7fd3ff;border-color:#7fd3ff;box-shadow:0 0 18px rgba(127,211,255,.55)}
+#bar{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;padding:6px;border-radius:24px;background:rgba(8,20,41,.6);border:1px solid rgba(160,190,230,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:calc(100vw - 20px);box-sizing:border-box}
+.seg{display:flex;gap:3px;background:rgba(255,255,255,.05);border-radius:18px;padding:3px}
+.seg button,.tg{border:0;border-radius:15px;padding:7px 13px;font:700 14px inherit;font-family:inherit;background:transparent;color:#cfd8e6;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#7fd3ff;color:#081429}
+.tg{background:rgba(255,255,255,.06);border:1px solid rgba(160,190,230,.2)}
+.tg[aria-pressed=true]{background:#e0534a;color:#fff;border-color:#e0534a}
+.tg.ok{background:#2fbf71;color:#fff;border-color:#2fbf71}
+#side{position:fixed;z-index:4;overflow:auto;box-sizing:border-box;transition:opacity .25s,transform .25s;background:linear-gradient(180deg,rgba(20,34,58,.9),rgba(10,18,34,.9));border:1px solid rgba(160,190,230,.14);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:14px 16px}
+#side.hide{opacity:0;pointer-events:none;transform:translateX(-24px)}
+#side h1{margin:0 0 8px;font-size:20px;font-weight:800}
+#side h1 span{display:inline-block;background:#0ea5e9;color:#fff;font-size:13px;padding:3px 9px;border-radius:12px;margin-left:8px;vertical-align:middle;direction:ltr}
+#side p{margin:6px 0;font-size:14.5px;line-height:1.65;color:#dde6f3}
+#side h3{margin:12px 0 4px;font-size:14px;color:#7fd3ff}
+#side ol{margin:0;padding-right:20px;font-size:13.5px;line-height:1.7;color:#cfd8e6}
+#now{margin-top:8px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.6;background:rgba(127,211,255,.08);border:1px solid rgba(127,211,255,.3)}
+#now.bad{background:rgba(224,83,74,.14);border-color:rgba(255,120,110,.5)}
+#now.good{background:rgba(47,191,113,.12);border-color:rgba(120,230,160,.45)}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(8,20,41,.9);color:#eaf0fa;font:500 14px system-ui;padding:9px 16px;border-radius:20px;transition:.3s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:620px){.seg button,.tg{padding:6px 9px;font-size:13px}}
+
+/* lock the page: no browser zoom, scroll or rubber-band on phones */
+html,body{position:fixed;inset:0;width:100%;height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+*{touch-action:manipulation;-webkit-touch-callout:none}
+canvas{touch-action:none}
+#side{touch-action:pan-y;overscroll-behavior:contain}
+.num{display:flex;align-items:center;gap:4px;background:rgba(8,20,41,.55);border:1px solid rgba(160,190,230,.16);border-radius:22px;padding:3px}
+.num .tg{min-width:36px;padding-left:0;padding-right:0}
+.num span{font-size:12.5px;color:#a3b3cc;padding:0 6px}
+</style>
+</head>
+<body>
+<canvas id="g" style="position:fixed;inset:0;pointer-events:none"></canvas>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button class="ib" id="bPanel" aria-pressed="false" aria-label="إظهار أو إخفاء الشرح"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/></svg></button>
+  <button class="ib" id="bLens" aria-pressed="true" aria-label="إظهار أو إخفاء الأسماء"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/><path d="M7.5 10h5" stroke-width="1.6"/></svg></button>
+  <button class="ib" id="bZin" aria-label="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></button>
+  <button class="ib" id="bZout" aria-label="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></button>
+  <button class="ib" id="bSound" aria-pressed="true" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button class="ib" id="bReset" aria-label="إعادة"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+  <button class="ib" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="bar">
+  <div class="seg" id="jump"><button data-l="tro">التروبوسفير</button><button data-l="str">الستراتوسفير</button><button data-l="mes">الميزوسفير</button><button data-l="the">الثرموسفير</button><button data-l="exo">الإكسوسفير</button></div>
+  <div class="num"><span>الارتفاع</span><button class="tg" id="hDn">▼</button><button class="tg" id="hUp">▲</button></div>
+  <button class="tg" id="bUV" aria-pressed="false">☀ الأشعة فوق البنفسجية والأوزون</button>
+  <button class="tg" id="bRad" aria-pressed="false">📡 بث راديو</button>
+  <button class="tg" id="bFP" aria-pressed="false">👁 منظر من البالون</button>
+  <div class="seg" id="freq" style="display:none"><button data-f="100" aria-pressed="true">تردد 100 kHz</button><button data-f="1000">تردد 1 MHz</button></div>
+</div>
+<div id="side">
+  <h1><span>2-9</span>طبقات الغلاف الجوي</h1>
+  <p style="font-size:13.5px">الغلاف الجوي للأرض كتلة غير متجانسة يتكون من طبقات بعضها فوق بعض، تُحدد حسب ما تحتويه من غازات اعتماداً على ضغطها ودرجة حرارتها. ويتكون من خمس طبقات رئيسة: التروبوسفير، الستراتوسفير، الميزوسفير، الثرموسفير، الإكسوسفير.</p>
+  <div id="now"></div>
+  <h3>طبقة الأوزون</h3>
+  <p style="font-size:13.5px">الأشعة فوق البنفسجية ثلاثة أنواع (A و B و C). طبقة الأوزون تحجب النوع C المؤذي عن سطح الأرض، أما A و B فلهما دور في توليد الأوزون: O₂ + UV → O + O ثم O + O₂ → O₃</p>
+  <p style="font-size:13px;color:#a3b3cc">التعرض للأشعة فوق البنفسجية نوع B لفترة طويلة قد يسبب حروقاً للجلد وأحياناً سرطان الجلد. ومصطلح ثقب الأوزون يدل على انخفاض تركيز الأوزون، ويتضح حول القطبين.</p>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{const C=CanvasRenderingContext2D.prototype,z=v=>v>0?v:0;
+const a=C.arc;C.arc=function(x,y,r,s,e,cc){return a.call(this,x,y,z(r),s,e,cc);};
+const el=C.ellipse;C.ellipse=function(x,y,rx,ry,ro,s,e,cc){return el.call(this,x,y,z(rx),z(ry),ro,s,e,cc);};
+const rg=C.createRadialGradient;C.createRadialGradient=function(x0,y0,r0,x1,y1,r1){return rg.call(this,x0,y0,z(r0),x1,y1,z(r1));};
+if(C.roundRect){const rr=C.roundRect;C.roundRect=function(x,y,w,h,r){return rr.call(this,x,y,w,h,typeof r==='number'?z(r):r);};}})();
+(()=>{
+'use strict';
+/* Book ch.9 §2-9 (pp.164–167): the layers of the atmosphere — heights, temperature profile, ozone and the ionosphere. */
+const st={lens:true,sound:true,time:0,panel:false,fp:false,h:2,goTo:null,uv:false,radio:false,freq:100,everDrag:false};
+const cam={k:1,tx:0,ty:0};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,K=1,OX=0,OY=0;
+const CW=1200,CH=680,GY=560;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const FONT="system-ui,'Segoe UI',Tahoma,sans-serif",MONO="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+const side=$('side');let portrait=false;
+function layout(){
+  W=Math.max(innerWidth,360);H=Math.max(innerHeight,360);dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';glResize();
+  portrait=W<820||H>W*1.05;side.classList.toggle('hide',!st.panel);
+  const barH=$('bar').offsetHeight+14;let ax,ay,aw,ah;
+  if(!st.panel){ax=0;ay=54;aw=W;ah=H-54-barH;}
+  else if(!portrait){const sw=Math.min(400,W*0.3);side.style.cssText=`left:14px;top:66px;width:${sw}px;max-height:${H-80-barH}px`;ax=sw+20;ay=50;aw=W-ax;ah=H-50-barH;}
+  else{const sh=Math.round(H*0.34);side.style.cssText=`left:8px;right:8px;top:60px;max-height:${sh}px`;ax=0;ay=60+sh+6;aw=W;ah=H-ay-barH;}
+  K=Math.min(ah/600,aw/720);OX=ax+aw/2-600*K;OY=ay+(ah-600*K)/2-40*K;cam.k=1;cam.tx=0;cam.ty=0;
+}
+function toLocal(x,y){return [((x-cam.tx)/cam.k-OX)/K,((y-cam.ty)/cam.k-OY)/K];}
+/* ---------- helpers ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function txt(s,x,y,size,col,weight,align,font){ctx.font=`${weight||600} ${size}px ${font||FONT}`;ctx.fillStyle=col;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+function poly(p){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();}
+function lab(s,x,y,tx,ty,col){if(!st.lens)return;ctx.font=`700 14px ${FONT}`;const w=ctx.measureText(s).width+16;
+  if(tx!==undefined){ctx.strokeStyle='rgba(230,238,250,0.6)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();ctx.fillStyle='rgba(230,238,250,0.85)';ctx.beginPath();ctx.arc(tx,ty,2.6,0,7);ctx.fill();}
+  ctx.fillStyle='rgba(8,20,41,0.86)';rr(x-w/2,y-12,w,24,9);ctx.fill();ctx.strokeStyle='rgba(160,190,230,0.25)';ctx.lineWidth=1;rr(x-w/2,y-12,w,24,9);ctx.stroke();txt(s,x,y+0.5,14,col||'#e9eef7',700);}
+function metal(x0,x1,c){const g=ctx.createLinearGradient(x0,0,x1,0);const a=c||['#5e6670','#d4d9de','#59616b'];g.addColorStop(0,a[0]);g.addColorStop(0.45,a[1]);g.addColorStop(1,a[2]);return g;}
+function vmetal(y0,y1,c){const g=ctx.createLinearGradient(0,y0,0,y1);const a=c||['#d4d9de','#8a929c','#4e565f'];g.addColorStop(0,a[0]);g.addColorStop(0.5,a[1]);g.addColorStop(1,a[2]);return g;}
+function pipe(pts,w,col,flow,fcol,speed){ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=w+4;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,0.22)';ctx.lineWidth=w*0.25;ctx.stroke();
+  if(flow>0.02){ctx.save();ctx.strokeStyle=fcol;ctx.globalAlpha=Math.min(1,0.3+flow);ctx.lineWidth=w*0.45;ctx.setLineDash([w*0.6,w*1.2]);ctx.lineDashOffset=-st.time*(speed||80)*flow;ctx.stroke();ctx.restore();}}
+/* ---------- atmosphere model (book values) ---------- */
+const LAYERS=[{k:'tro',n:'التروبوسفير',e:'Troposphere',h0:0,h1:14,c:'#7fb8ef'},{k:'str',n:'الستراتوسفير',e:'Stratosphere',h0:14,h1:50,c:'#5a8fd6'},{k:'mes',n:'الميزوسفير',e:'Mesosphere',h0:50,h1:90,c:'#3a5fae'},{k:'the',n:'الثرموسفير (الأيونوسفير)',e:'Thermosphere',h0:90,h1:500,c:'#27397a'},{k:'exo',n:'الإكسوسفير',e:'Exosphere',h0:500,h1:700,c:'#141a3a'}];
+const GYa=610,SEG=[[0,14,150],[14,50,130],[50,90,105],[90,500,115],[500,700,60]];   // [h0,h1,px]
+function hY(h){let y=GYa;for(const [a,b,p] of SEG){if(h<=b){return y-p*(h-a)/(b-a);}y-=p;}return y;}
+function yH(y){let base=GYa;for(const [a,b,p] of SEG){if(y>=base-p){return a+(base-y)/p*(b-a);}base-=p;}return 700;}
+function Temp(h){if(h<=14)return Math.max(-60,15-6.5*h);if(h<=50)return -60+45*(h-14)/36;if(h<=90)return -15-105*(h-50)/40;if(h<=500)return -120+1120*(h-90)/410;return 1000;}
+const Pres=h=>h<=100?1013*Math.exp(-h/7.6):1013*Math.exp(-100/7.6)*Math.exp(-(h-100)/40);
+const layerOf=h=>LAYERS.find(l=>h<l.h1)||LAYERS[4];
+/* ---------- WebGL realistic sky / earth renderer ---------- */
+const gc=document.getElementById('g');const gl=gc.getContext('webgl',{antialias:false,alpha:false})||gc.getContext('experimental-webgl');
+const VSH=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const FSH=`precision highp float;
+uniform vec2 uRes;uniform float uT,uMode,uH,uS;uniform vec3 uXf;uniform vec2 uYoff;
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return v;}
+const float GY=610.;
+float yH(float y){float b=GY;
+  if(y>=b-150.)return (b-y)/150.*14.;b-=150.;
+  if(y>=b-130.)return 14.+(b-y)/130.*36.;b-=130.;
+  if(y>=b-105.)return 50.+(b-y)/105.*40.;b-=105.;
+  if(y>=b-115.)return 90.+(b-y)/115.*410.;b-=115.;
+  return 500.+(b-y)/60.*200.;}
+vec3 skyCol(float h){float rho=exp(-h/8.);vec3 c=mix(vec3(.004,.006,.02),vec3(.30,.56,.96),pow(rho,.22));c+=vec3(.02,.04,.12)*smoothstep(500.,90.,h);c+=vec3(.30,.32,.28)*exp(-h/1.6);
+  c+=vec3(.36,.14,.62)*.28*exp(-pow((h-25.)/8.,2.));return c;}
+float cloudD(float x,float h){
+  float d=0.;
+  // cumulus 1..4 km
+  float cu=fbm(vec2(x*.010+uT*.004,h*.55))*smoothstep(.9,1.6,h)*(1.-smoothstep(3.2,4.4,h));d=max(d,(cu-.42)*2.6);
+  // cirrus 8..11 km (stretched)
+  float ci=fbm(vec2(x*.004-uT*.002,h*2.2))*smoothstep(8.,9.,h)*(1.-smoothstep(10.2,11.,h));d=max(d,(ci-.5)*1.6);
+  // cumulonimbus tower with anvil
+  float xc=uYoff.x;float w=mix(70.,60.,h/11.)+ (h>10.?(h-10.)*140.:0.);float tower=(1.-smoothstep(w*.7,w,abs(x-xc)+ (fbm(vec2(x*.03,h*.8))-.5)*40.))*smoothstep(.8,1.4,h)*(1.-smoothstep(11.6,12.2,h));
+  d=max(d,tower*(.6+.5*fbm(vec2(x*.02,h*.9+uT*.01))));
+  return clamp(d,0.,1.);}
+vec3 sideView(vec2 L){
+  float x=L.x,y=L.y;float gy=GY-6.+pow(x-600.,2.)/24000.;
+  if(y>gy){ // earth surface seen from the side, darker with depth
+    float dpt=y-gy;vec3 land=mix(vec3(.33,.47,.22),vec3(.42,.38,.25),fbm(vec2(x*.03,dpt*.06)));land*=1.-.35*smoothstep(0.,60.,dpt);
+    vec3 sea=mix(vec3(.12,.34,.58),vec3(.05,.17,.33),smoothstep(0.,50.,dpt));sea+=vec3(.6)*pow(noise(vec2(x*.35+uT*.6,dpt*.6)),24.)*(1.-smoothstep(0.,20.,dpt));
+    return x<260.?sea:land;}
+  float h=y<50.?700.+(50.-y)*3.:yH(y);vec3 c=skyCol(h);
+  // limb glow
+  c+=vec3(.45,.62,.9)*.35*exp(-(gy-y)/14.);
+  // stars
+  vec2 sp=floor(gl_FragCoord.xy/1.5);float s=step(.9965,hash(sp));c+=vec3(s)*(1.-pow(exp(-h/8.),.15))*(.5+.5*sin(uT*3.+hash(sp+3.)*40.));
+  // aurora curtains
+  if(h>92.&&h<360.){float a=fbm(vec2(x*.010+uT*.05,uT*.07));float cur=smoothstep(.45,.75,a)*smoothstep(92.,110.,h)*(1.-smoothstep(170.,340.,h));
+    cur*=.55+.45*noise(vec2(x*.25,h*.015-uT*.3));vec3 ac=mix(vec3(.15,1.,.45),vec3(.65,.25,1.),smoothstep(110.,260.,h));c+=ac*cur*.75;}
+  // mountains (behind clouds near the ground)
+  float mh=max(0.,fbm(vec2(x*.0065,3.1))*190.-70.)*step(260.,x)*(1.-smoothstep(880.,980.,x));
+  if(y>gy-mh){float rel=(gy-y)/max(mh,1.);vec3 rock=mix(vec3(.36,.38,.36),vec3(.52,.5,.46),noise(vec2(x*.08,y*.08)));
+    float snow=step(.72,rel+ .12*noise(vec2(x*.2,y*.2)))*step(55.,mh);rock=mix(rock,vec3(.95,.97,1.),snow);rock=mix(rock,skyCol(.5),.25);c=rock;}
+  // clouds with simple self-shadowing
+  float d=cloudD(x,h);if(d>0.){float above=cloudD(x,h+.35);float lit=clamp(1.-above*1.4,0.,1.);vec3 cc=mix(vec3(.55,.59,.66),vec3(1.,1.,1.),lit);c=mix(c,cc,smoothstep(0.,.25,d));}
+  return c;}
+vec3 fpView(vec2 fc){ // first-person view from the probe, looking at the horizon
+  const float R=6371.;float h=max(uH,.02);vec2 uv=(fc-.5*uRes)/uRes.y;
+  float dip=acos(R/(R+h));vec3 dir=normalize(vec3(uv.x,uv.y,1.4));float cp=cos(dip*.85+.06),sp=sin(dip*.85+.06);dir=vec3(dir.x,dir.y*cp-dir.z*sp,dir.y*sp+dir.z*cp);
+  vec3 ro=vec3(0.,R+h,0.);vec3 sun=normalize(vec3(.5,.35,1.));
+  float b=dot(ro,dir),cc=dot(ro,ro)-R*R,disc=b*b-cc;float elev=dir.y;
+  // sky
+  float zen=smoothstep(8.,85.,h);vec3 zenith=mix(vec3(.18,.42,.92),vec3(.0,.0,.012),zen);vec3 hor=mix(vec3(.72,.84,1.),vec3(.22,.45,.95),smoothstep(10.,60.,h));
+  float horEl=-dip;float k=mix(6.,90.,smoothstep(5.,200.,h));float t=exp(-max(elev-horEl,0.)*k);
+  vec3 col=mix(zenith,hor,t);col+=vec3(1.,.9,.7)*smoothstep(.9995,.9998,dot(dir,sun))*3.+vec3(1.,.85,.6)*pow(max(dot(dir,sun),0.),12.)*.25*(1.-zen*.7);
+  vec2 sg=floor(fc/1.5);col+=vec3(step(.997,hash(sg)))*zen*(.6+.4*sin(uT*3.+hash(sg)*30.));
+  if(h>90.){float a=fbm(vec2(atan(dir.x,dir.z)*8.+uT*.05,uT*.06));float band=exp(-pow((elev-horEl-.03)/.025,2.));col+=mix(vec3(.15,1.,.45),vec3(.6,.25,1.),.3)*smoothstep(.45,.75,a)*band*.8;}
+  if(h<3.&&elev>0.){float tt=(R+2.5-ro.y)/max(dir.y,1e-3);vec2 q=(ro+dir*tt).xz*.35+uT*.02;float cl=smoothstep(.45,.75,fbm(q));col=mix(col,mix(vec3(.7,.74,.8),vec3(1.),fbm(q+.4)),cl*(1.-exp(-tt*.02))*.9+0.*cl);}
+  if(disc>0.){float tt=-b-sqrt(disc);if(tt>0.){vec3 p=ro+dir*tt;vec3 n=normalize(p);vec2 g=vec2(atan(p.x,p.y),atan(p.z,p.y))*R/60.;
+      float cont=fbm(g*.6);vec3 sc=cont>.52?mix(vec3(.30,.45,.20),vec3(.55,.48,.33),fbm(g*2.)):mix(vec3(.05,.16,.34),vec3(.09,.25,.45),fbm(g*3.));
+      float cl=smoothstep(.5,.78,fbm(g*1.3+uT*.01));sc=mix(sc,vec3(.95),cl*.85);float lam=max(dot(n,sun),0.)*.8+.25;sc*=lam;
+      float haze=1.-exp(-tt/mix(70.,3000.,smoothstep(1.,300.,h)));sc=mix(sc,hor*1.05,haze*mix(.85,.35,zen));col=sc;}}
+  else{} if(h>40.){float rim=exp(-max(elev-horEl,0.)*60.)*step(horEl-.002,elev);col+=vec3(.25,.5,1.)*rim*.7*smoothstep(40.,150.,h);}
+  return col;}
+void main(){vec2 fc=gl_FragCoord.xy;vec3 c;
+  if(uMode<.5){vec2 css=vec2(fc.x,uRes.y-fc.y);vec2 L=(css-uXf.yz)/uXf.x;c=sideView(L);}else c=fpView(fc);
+  c=pow(c,vec3(.95));gl_FragColor=vec4(c,1.);}`;
+let gprog=null,gU={};
+function glInit(){if(!gl)return;const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o;};
+  gprog=gl.createProgram();gl.attachShader(gprog,sh(gl.VERTEX_SHADER,VSH));gl.attachShader(gprog,sh(gl.FRAGMENT_SHADER,FSH));gl.linkProgram(gprog);gl.useProgram(gprog);
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(gprog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  for(const u of ['uRes','uT','uMode','uH','uS','uXf','uYoff'])gU[u]=gl.getUniformLocation(gprog,u);}
+const GQ=0.75;   // render scale of the shader (performance)
+function glResize(){const s=dpr*GQ;gc.width=Math.round(W*s);gc.height=Math.round(H*s);gc.style.width=W+'px';gc.style.height=H+'px';}
+function glDraw(){if(!gl||!gprog)return;const s=dpr*GQ;gl.viewport(0,0,gc.width,gc.height);gl.useProgram(gprog);
+  gl.uniform2f(gU.uRes,gc.width,gc.height);gl.uniform1f(gU.uT,st.time);gl.uniform1f(gU.uMode,st.fp?1:0);gl.uniform1f(gU.uH,st.h);
+  gl.uniform3f(gU.uXf,s*cam.k*K,s*(cam.tx+cam.k*OX),s*(cam.ty+cam.k*OY));gl.uniform2f(gU.uYoff,labR()-260,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+
+/* ---------- drawing (full-screen, realistic) ---------- */
+const MIDX=600;let VB=[0,0,1200,680];
+function visB(){const a=toLocal(0,0),b=toLocal(W,H);VB=[a[0],a[1],b[0],b[1]];}
+const GW=270;const gX=()=>VB[2]-GW-12,labR=()=>gX()-14,colL=()=>VB[0]+262;
+function hash(i){const x=Math.sin(i*127.1)*43758.5453;return x-Math.floor(x);}
+function skyAtm(){
+  const [x0,y0,x1,y1]=VB;ctx.fillStyle='#02040c';ctx.fillRect(x0,y0,x1-x0,y1-y0);
+  const g=ctx.createLinearGradient(0,GYa,0,hY(650));const st_=[[0,'#b4d8f6'],[4,'#86bdf0'],[14,'#4f8fd8'],[50,'#22468f'],[90,'#11245a'],[250,'#080f2c'],[650,'#02040c']];
+  const span=GYa-hY(650);for(const [h,c] of st_)g.addColorStop(clamp((GYa-hY(h))/span,0,1),c);ctx.fillStyle=g;ctx.fillRect(x0,hY(650),x1-x0,GYa-hY(650)+2);ctx.fillStyle='#b4d8f6';ctx.fillRect(x0,GYa,x1-x0,Math.max(0,y1-GYa));
+  // stars (fade in with height)
+  for(let i=0;i<220;i++){const x=x0+hash(i)*(x1-x0),h=55+hash(i+500)*650,y=hY(Math.min(h,700));if(y<y0)continue;const a=clamp((h-55)/120,0,1)*(0.45+0.55*Math.abs(Math.sin(st.time*(0.5+hash(i+9))*2+i)));ctx.fillStyle=`rgba(255,255,255,${a})`;const r=hash(i+77)<0.08?1.8:1;ctx.fillRect(x,y,r,r);}
+  for(let i=0;i<40;i++){const x=x0+hash(i+900)*(x1-x0),y=y0+hash(i+950)*(hY(700)-y0);ctx.fillStyle=`rgba(255,255,255,${0.4+0.5*hash(i+3)})`;ctx.fillRect(x,y,1.2,1.2);}
+}
+function earth(){
+  const [x0,,x1,y1]=VB,R=12000,cy=GYa+R-6;
+  // atmospheric limb glow
+  const gl=ctx.createLinearGradient(0,GYa-50,0,GYa);gl.addColorStop(0,'rgba(190,225,255,0)');gl.addColorStop(1,'rgba(210,235,255,0.55)');ctx.fillStyle=gl;ctx.fillRect(x0,GYa-50,x1-x0,52);
+  ctx.save();ctx.beginPath();ctx.arc(MIDX,cy,R,0,7);ctx.clip();
+  const g=ctx.createLinearGradient(0,GYa-10,0,Math.max(y1,GYa+60));g.addColorStop(0,'#6f9a4c');g.addColorStop(0.25,'#4e7536');g.addColorStop(1,'#2a3a1e');ctx.fillStyle=g;ctx.fillRect(x0,GYa-20,x1-x0,Math.max(y1,GYa+80)-GYa+400);
+  // sea on the left
+  const sg=ctx.createLinearGradient(0,GYa-10,0,GYa+60);sg.addColorStop(0,'#3a7fc0');sg.addColorStop(1,'#1b4a7a');ctx.fillStyle=sg;ctx.fillRect(x0,GYa-20,(MIDX-340)-x0,400);
+  ctx.restore();
+  // mountains with snow caps
+  for(const [mx,h,w] of [[MIDX-200,70,140],[MIDX-90,95,160],[MIDX+40,60,120],[MIDX+170,80,150]]){const yb=GYa+2,top=yb-h;const mg=ctx.createLinearGradient(mx-w/2,0,mx+w/2,0);mg.addColorStop(0,'#5d6b58');mg.addColorStop(0.5,'#7d8a72');mg.addColorStop(1,'#46523f');ctx.fillStyle=mg;poly([[mx-w/2,yb],[mx-w*0.12,top+12],[mx,top],[mx+w*0.15,top+16],[mx+w/2,yb]]);ctx.fill();
+    ctx.fillStyle='#f4f7fb';poly([[mx-w*0.12,top+12],[mx,top],[mx+w*0.15,top+16],[mx+w*0.06,top+22],[mx-0.02*w,top+18],[mx-w*0.07,top+24]]);ctx.fill();}
+  // small city
+  for(let i=0;i<9;i++){const bx=MIDX+250+i*16,bh=12+hash(i+40)*34;ctx.fillStyle='#3a4250';ctx.fillRect(bx,GYa+2-bh,13,bh);for(let r=0;r<bh/7-1;r++){ctx.fillStyle=hash(i*9+r)<0.5?'#ffd98a':'#56607a';ctx.fillRect(bx+3,GYa-bh+5+r*7,3,3);ctx.fillRect(bx+8,GYa-bh+5+r*7,3,3);}}
+}
+function cumulus(x,y,s,dark){const blobs=[[0,0,22],[22,-10,20],[44,-4,24],[66,2,18],[30,6,22],[12,8,18],[52,8,18]];
+  for(const [dx,dy,r] of blobs){const cx=x+dx*s,cy=y+dy*s,R=r*s;const g=ctx.createRadialGradient(cx-R*0.3,cy-R*0.5,R*0.1,cx,cy,R);g.addColorStop(0,dark?'#e3e6ea':'#ffffff');g.addColorStop(0.7,dark?'#b8bec7':'#eef2f6');g.addColorStop(1,dark?'#8d95a1':'#cfd7e2');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();}
+  ctx.fillStyle=dark?'rgba(110,118,130,0.6)':'rgba(190,200,215,0.55)';ctx.beginPath();ctx.ellipse(x+33*s,y+18*s,44*s,6*s,0,0,7);ctx.fill();}
+function cumulonimbus(x){const yb=hY(1.5),yt=hY(12);ctx.fillStyle='rgba(205,212,222,0.95)';ctx.beginPath();ctx.moveTo(x-50,yb);ctx.quadraticCurveTo(x-60,(yb+yt)/2,x-20,yt+20);ctx.quadraticCurveTo(x-120,yt,x-130,yt-4);ctx.lineTo(x+150,yt-4);ctx.quadraticCurveTo(x+120,yt+4,x+40,yt+22);ctx.quadraticCurveTo(x+70,(yb+yt)/2,x+60,yb);ctx.closePath();ctx.fill();
+  cumulus(x-55,yb-14,1.1,true);ctx.strokeStyle='rgba(180,210,240,0.75)';ctx.lineWidth=1.3;for(let k=0;k<14;k++){const rx=x-50+k*8,ry=yb+8+((st.time*90+k*17)%(GYa-yb-10));ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx-3,ry+8);ctx.stroke();}}
+function cirrus(x,y){ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=2;ctx.lineCap='round';for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(x+i*12,y+i*3);ctx.quadraticCurveTo(x+40+i*12,y-8+i*3,x+90+i*10,y+4+i*2);ctx.stroke();}}
+function planeR(x,y){ctx.strokeStyle='rgba(255,255,255,0.6)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-30,y+1);ctx.lineTo(x-230,y+3);ctx.stroke();
+  ctx.fillStyle='#eef2f6';ctx.beginPath();ctx.moveTo(x+26,y);ctx.quadraticCurveTo(x+30,y-4,x+20,y-5);ctx.lineTo(x-24,y-4);ctx.lineTo(x-32,y-14);ctx.lineTo(x-36,y-14);ctx.lineTo(x-32,y+3);ctx.lineTo(x+20,y+4);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#c9d1da';ctx.beginPath();ctx.moveTo(x+4,y);ctx.lineTo(x-12,y+12);ctx.lineTo(x-4,y+12);ctx.lineTo(x+10,y+1);ctx.fill();ctx.fillStyle='#2a4f86';ctx.fillRect(x+12,y-3,6,2);}
+function meteor(x,y,a){const L=70;const g=ctx.createLinearGradient(x,y,x-L*0.8,y-L*0.6);g.addColorStop(0,`rgba(255,240,200,${a})`);g.addColorStop(1,'rgba(255,140,60,0)');ctx.strokeStyle=g;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-L*0.8,y-L*0.6);ctx.stroke();
+  const r=ctx.createRadialGradient(x,y,0,x,y,9);r.addColorStop(0,`rgba(255,255,230,${a})`);r.addColorStop(1,'rgba(255,180,90,0)');ctx.fillStyle=r;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();}
+function aurora(){const [x0,,x1]=VB;for(let x=x0;x<x1;x+=4){const n=0.5+0.5*Math.sin(x/37+st.time*0.9)*Math.sin(x/91-st.time*0.4);if(n<0.25)continue;const yb=hY(100+10*Math.sin(x/60+st.time)),yt=hY(230+40*n);
+  const g=ctx.createLinearGradient(0,yb,0,yt);g.addColorStop(0,`rgba(90,255,150,${0.35*n})`);g.addColorStop(0.6,`rgba(80,220,160,${0.15*n})`);g.addColorStop(1,`rgba(170,90,255,${0.12*n})`);ctx.fillStyle=g;ctx.fillRect(x,yt,4,yb-yt);}}
+function satR(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#1d3f7a';for(const d of [-1,1]){ctx.fillRect(d>0?12:-44,-6,32,12);ctx.strokeStyle='rgba(160,200,255,0.6)';ctx.lineWidth=0.6;for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo((d>0?12:-44)+k*8,-6);ctx.lineTo((d>0?12:-44)+k*8,6);ctx.stroke();}}
+  const g=ctx.createLinearGradient(-10,-9,10,9);g.addColorStop(0,'#ffe08a');g.addColorStop(1,'#b8862a');ctx.fillStyle=g;rr(-10,-9,20,18,3);ctx.fill();ctx.strokeStyle='#ddd';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,9);ctx.lineTo(0,16);ctx.stroke();ctx.restore();}
+function column(){
+  visB();if(!gl)skyAtm();
+  const [x0,,x1]=VB,W_=x1-x0;
+  // ozone glow band
+  const og=ctx.createLinearGradient(0,hY(38),0,hY(15));og.addColorStop(0,'rgba(150,100,255,0)');og.addColorStop(0.5,'rgba(175,120,255,0.42)');og.addColorStop(1,'rgba(150,100,255,0)');if(!gl){ctx.fillStyle=og;ctx.fillRect(x0,hY(38),W_,hY(15)-hY(38));}
+  if(!gl)aurora();
+  // ions in the ionosphere
+  for(let i=0;i<46;i++){const x=x0+((hash(i+300)*W_+st.time*(6+hash(i)*8))%W_),y=hY(95+hash(i+700)*380);ctx.fillStyle=i%2?'rgba(255,210,122,0.8)':'rgba(127,211,255,0.8)';ctx.font=`800 10px ${MONO}`;ctx.fillText(i%2?'+':'−',x,y);}
+  // meteors in the mesosphere
+  for(let i=0;i<4;i++){const t=((st.time*0.35+i*0.29)%1),x=x0+W_*(0.2+0.22*i)+t*110,y=hY(88)+t*(hY(58)-hY(88));if(t<0.9)meteor(x,y,1-t);}
+  // satellites & escaping molecules
+  satR(x0+((st.time*22)%(W_+120))-60,hY(420),0.9);satR(x0+W_-((st.time*14)%(W_+120))+60,hY(600),0.7);
+  for(let i=0;i<18;i++){const t=((st.time*0.25+i/18)%1),x=x0+hash(i+60)*W_,y=hY(510)-t*70;ctx.fillStyle=`rgba(220,230,255,${0.9*(1-t)})`;ctx.beginPath();ctx.arc(x,y,2.2,0,7);ctx.fill();}
+  // weather in the troposphere
+  if(!gl){cirrus(x0+W_*0.12+((st.time*4)%60),hY(10.5));cirrus(x0+W_*0.62,hY(9.5));cumulonimbus(labR()-260);for(const [f,h,s] of [[0.28,2.2,1],[0.5,3.6,0.8],[0.7,1.6,0.9]]){const x=x0+((W_*f+st.time*6*s)%W_);cumulus(x,hY(h),s);}}
+  planeR(x0+((st.time*36)%(W_+300))-80,hY(10.8));
+  if(!gl)earth();
+  else{for(let i=0;i<9;i++){const bx=MIDX+300+i*15,bh=10+hash(i+40)*30,gy=GYa-6+Math.pow(bx-600,2)/24000;ctx.fillStyle='rgba(40,46,58,0.95)';ctx.fillRect(bx,gy-bh,12,bh+2);for(let r=0;r<bh/7-1;r++){ctx.fillStyle=hash(i*9+r)<0.5?'#ffd98a':'#56607a';ctx.fillRect(bx+2,gy-bh+4+r*7,3,3);ctx.fillRect(bx+7,gy-bh+4+r*7,3,3);}}}
+  // layer boundaries + km marks
+  for(const l of LAYERS.slice(0,4)){const y=hY(l.h1);ctx.strokeStyle='rgba(255,255,255,0.28)';ctx.setLineDash([10,8]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(labR(),y);ctx.stroke();ctx.setLineDash([]);
+    ctx.save();ctx.direction='ltr';ctx.fillStyle='rgba(8,20,41,0.6)';rr(colL()-4,y-11,62,20,8);ctx.fill();txt(l.h1+' km',colL()+27,y-1,12,'#e9eef7',800,'center',MONO);ctx.restore();}
+  for(const l of LAYERS){const y=(hY(l.h0)+hY(Math.min(l.h1,640)))/2,act=layerOf(st.h).k===l.k;ctx.font=`800 15px ${FONT}`;const w=ctx.measureText(l.n).width+24,xr=labR();
+    ctx.fillStyle=act?'rgba(255,210,122,0.95)':'rgba(8,20,41,0.72)';rr(xr-w,y-15,w,30,12);ctx.fill();ctx.strokeStyle=act?'#fff':'rgba(255,255,255,0.25)';ctx.lineWidth=1;rr(xr-w,y-15,w,30,12);ctx.stroke();txt(l.n,xr-w/2,y+1,15,act?'#081429':'#e9eef7',800);}
+  if(st.lens){lab('طبقة الأوزون (O₃) — أكبر تركيز عند 25 km',MIDX+150,hY(25));lab('شفق قطبي',x0+W_*0.3,hY(240));lab('شهب تحترق',x0+W_*0.55,hY(80));lab('قمر صناعي',x0+((st.time*22)%(W_+120))-60,hY(420)-28);lab('غيمة ركامية مزنية (ظواهر جوية)',labR()-260,hY(13.4));}
+}
+/* ---------- probe ---------- */
+const PRX=MIDX-30;
+function probe(){
+  const y=hY(st.h),x=PRX;ctx.strokeStyle='rgba(255,210,122,0.75)';ctx.lineWidth=1.3;ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(colL()+60,y);ctx.lineTo(labR(),y);ctx.stroke();ctx.setLineDash([]);
+  if(st.h<40){const R=16+st.h*0.35;ctx.strokeStyle='rgba(230,230,230,0.9)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y-R*0.2);ctx.lineTo(x-8,y+18);ctx.moveTo(x,y-R*0.2);ctx.lineTo(x+8,y+18);ctx.stroke();
+    const g=ctx.createRadialGradient(x-R*0.35,y-R*1.4,R*0.1,x,y-R*1.0,R*1.1);g.addColorStop(0,'rgba(255,255,255,0.98)');g.addColorStop(0.7,'rgba(235,238,244,0.9)');g.addColorStop(1,'rgba(190,198,210,0.85)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y-R*1.05,R*0.92,R,0,0,7);ctx.fill();
+    ctx.fillStyle='#ff7a3a';ctx.beginPath();ctx.moveTo(x-9,y+18);ctx.quadraticCurveTo(x,y+10,x+9,y+18);ctx.fill();ctx.fillStyle='#e8ecf0';rr(x-7,y+22,14,12,2);ctx.fill();ctx.strokeStyle='#888';ctx.beginPath();ctx.moveTo(x,y+18);ctx.lineTo(x,y+22);ctx.moveTo(x+7,y+28);ctx.lineTo(x+14,y+36);ctx.stroke();}
+  else{const fl=6+4*Math.sin(st.time*40);const fg=ctx.createLinearGradient(0,y+14,0,y+30+fl);fg.addColorStop(0,'#fff3a0');fg.addColorStop(0.5,'#ff9a2a');fg.addColorStop(1,'rgba(255,80,20,0)');ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(x-6,y+14);ctx.quadraticCurveTo(x,y+34+fl,x+6,y+14);ctx.fill();
+    const g=ctx.createLinearGradient(x-10,0,x+10,0);g.addColorStop(0,'#aab2bb');g.addColorStop(0.5,'#ffffff');g.addColorStop(1,'#9aa3ad');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y-38);ctx.quadraticCurveTo(x+11,y-22,x+9,y+14);ctx.lineTo(x-9,y+14);ctx.quadraticCurveTo(x-11,y-22,x,y-38);ctx.fill();
+    ctx.fillStyle='#d1312a';ctx.beginPath();ctx.moveTo(x-9,y+4);ctx.lineTo(x-17,y+18);ctx.lineTo(x-9,y+14);ctx.fill();ctx.beginPath();ctx.moveTo(x+9,y+4);ctx.lineTo(x+17,y+18);ctx.lineTo(x+9,y+14);ctx.fill();ctx.fillStyle='#2a4f86';ctx.beginPath();ctx.arc(x,y-16,4,0,7);ctx.fill();}
+  if(!st.everDrag)pulseA(x,y);
+}
+function pulseA(x,y){const t=(st.time%1.6)/1.6;for(const o of [0,0.5]){const tt=(t+o)%1;ctx.strokeStyle=`rgba(255,210,122,${0.7*(1-tt)})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,18+tt*34,0,7);ctx.stroke();}}
+/* ---------- UV demo (ozone) ---------- */
+function uvDemo(){
+  if(!st.uv)return;const t=st.time,oy=hY(25);
+  const cols={A:'#c58bff',B:'#9b6bff',C:'#ff5ad0'};
+  [['A',MIDX-250],['B',MIDX-190],['C',MIDX-130]].forEach(([k,x],i)=>{const stop=k==='C'?oy:GYa-6;ctx.strokeStyle=cols[k];ctx.lineWidth=3;ctx.beginPath();for(let y=hY(700)+10;y<stop;y+=4){const xx=x+6*Math.sin(y/8-t*8);y===hY(700)+10?ctx.moveTo(xx,y):ctx.lineTo(xx,y);}ctx.stroke();
+    txt('UV-'+k,x,hY(700)+28,13,cols[k],900,'center',MONO);if(k==='C'){ctx.fillStyle='#ff5ad0';ctx.beginPath();ctx.arc(x,oy,7+2*Math.sin(t*10),0,7);ctx.fill();txt('تُحجب',x+40,oy+20,12,'#ffd0f0',800);}});
+  // ozone formation inset
+  const bx=MIDX-110,by=hY(62);ctx.fillStyle='rgba(8,20,41,0.88)';rr(bx-10,by-30,270,70,12);ctx.fill();
+  const ph=(t*0.5)%1;const O=(x,y,c)=>{ctx.fillStyle=c||'#ff6b5b';ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font=`800 9px ${MONO}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('O',x,y);};
+  if(ph<0.33){O(bx+20,by);O(bx+36,by);txt('O₂ + UV',bx+120,by,13,'#e9eef7',800);}else if(ph<0.66){const d=(ph-0.33)*80;O(bx+20-d,by);O(bx+36+d,by);txt('O + O',bx+130,by,13,'#e9eef7',800);}
+  else{O(bx+190,by);O(bx+206,by);O(bx+222,by,'#b07cff');txt('O + O₂ → O₃',bx+110,by,13,'#e9eef7',800);}
+  txt('تكوّن الأوزون بالأشعة UV (A و B)',bx+125,by+26,12,'#cbb6ff',700);
+}
+/* ---------- radio demo (ionosphere) ---------- */
+function radioDemo(){
+  if(!st.radio)return;const sx=MIDX-330,sy=GYa-4,rx=MIDX+130,ry=GYa-6,top=hY(160),t=st.time;
+  ctx.strokeStyle='#cfd8e6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx,sy-60);ctx.moveTo(rx,ry);ctx.lineTo(rx,ry-40);ctx.stroke();
+  const low=st.freq<300,mx=(sx+rx)/2,f=(t*0.4)%1;
+  ctx.strokeStyle='#ffd27a';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);ctx.lineDashOffset=-t*60;ctx.beginPath();ctx.moveTo(sx,sy-60);
+  if(low){ctx.lineTo(mx,top);ctx.lineTo(rx,ry-40);}else{ctx.lineTo(sx+(mx-sx)*1.6,hY(700)+20);}ctx.stroke();ctx.setLineDash([]);
+  txt(low?'تنعكس عن الأيونوسفير وتصل لمسافات بعيدة':'تخترق الأيونوسفير ولا تنعكس',mx,top+40,13,low?'#8ff0b0':'#ff9b8a',800);
+  txt('محطة بث',sx,sy-74,12,'#fff',800);txt('مستقبل بعيد',rx,ry-54,12,'#fff',800);
+}
+/* ---------- temperature graph (book figure 4) ---------- */
+function graph(){
+  const gx=gX(),gw=GW,T2X=T=>gx+20+(T+130)/(1130)*(gw-40)*0.999;
+  ctx.fillStyle='rgba(8,20,41,0.86)';rr(gx,hY(700)-10,gw,GYa-hY(700)+40,16);ctx.fill();
+  txt('درجة الحرارة مع الارتفاع',gx+gw/2,hY(700)+8,14,'#a3b3cc',800);
+  for(const l of LAYERS){ctx.fillStyle=l.c;ctx.globalAlpha=0.25;ctx.fillRect(gx+8,hY(l.h1),gw-16,hY(l.h0)-hY(l.h1));ctx.globalAlpha=1;}
+  // axis (log-ish visual by piecewise x: −130..40 °C wide, 40..1000 compressed)
+  const tx=T=>T<=40?gx+20+(T+130)/170*(gw*0.6):gx+20+gw*0.6+(T-40)/960*(gw*0.24);
+  ctx.strokeStyle='rgba(160,190,230,0.4)';ctx.lineWidth=1;for(const T of [-120,-60,0,1000]){const x=tx(T);ctx.beginPath();ctx.moveTo(x,hY(700)+20);ctx.lineTo(x,GYa);ctx.stroke();ctx.save();ctx.direction='ltr';txt(T+'°C',x,GYa+16,11,'#a3b3cc',700,'center',MONO);ctx.restore();}
+  ctx.strokeStyle='#ff6b5b';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=300;i++){const h=700*i/300,x=tx(Temp(h)),y=hY(h);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+  const x=tx(Temp(st.h)),y=hY(st.h);ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.strokeStyle='#081429';ctx.lineWidth=2;ctx.stroke();
+}
+function readout(){
+  const l=layerOf(st.h),x=VB[0]+12,y=hY(700)-6,w=235;ctx.fillStyle='rgba(8,20,41,0.95)';rr(x,y,w,150,16);ctx.fill();ctx.strokeStyle='rgba(255,210,122,0.5)';ctx.lineWidth=1.5;rr(x,y,w,150,16);ctx.stroke();ctx.font=`800 18px ${FONT}`;
+  txt(l.n.replace(' (الأيونوسفير)',''),x+w/2,y+22,17,'#ffd27a',800);ctx.save();ctx.direction='ltr';txt(l.e,x+w/2,y+44,12,'#a3b3cc',700,'center',MONO);
+ctx.restore();
+  const row=(a,b,yy)=>{txt(a,x+w-20,yy,14,'#a3b3cc',700,'right');ctx.save();ctx.direction='ltr';txt(b,x+20,yy,16,'#8ff0b0',800,'left',MONO);ctx.restore();};
+  row('الارتفاع',st.h.toFixed(st.h<100?1:0)+' km',y+72);row('درجة الحرارة',Math.round(Temp(st.h))+' °C',y+98);
+  const p=Pres(st.h);row('الضغط الجوي',(p>=1?p.toFixed(0):p>=0.001?p.toFixed(3):p.toExponential(1))+' hPa',y+124);
+}
+/* ---------- first-person view HUD ---------- */
+function fpHud(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);const l=layerOf(st.h);
+  const x=W-56,y0=80,y1=H-130;ctx.fillStyle='rgba(8,20,41,0.55)';rr(x-34,y0-16,84,y1-y0+32,14);ctx.fill();
+  const yy=h=>y1-(GYa-hY(h))/(GYa-hY(700))*(y1-y0);
+  for(const L of LAYERS){ctx.fillStyle=L.c;ctx.fillRect(x-8,yy(L.h1),16,yy(L.h0)-yy(L.h1));}
+  ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.moveTo(x+10,yy(st.h));ctx.lineTo(x+24,yy(st.h)-8);ctx.lineTo(x+24,yy(st.h)+8);ctx.closePath();ctx.fill();
+  ctx.save();ctx.direction='ltr';for(const h of [0,14,50,90,500])txt(h+'',x-14,yy(h),10,'#cfd8e6',700,'right',MONO);ctx.restore();
+  ctx.font=`800 20px ${FONT}`;const t='أنت الآن في طبقة '+l.n;const w=ctx.measureText(t).width+40;ctx.fillStyle='rgba(8,20,41,0.6)';rr(W/2-w/2,64,w,40,14);ctx.fill();txt(t,W/2,85,20,'#ffd27a',800);
+  const p=Pres(st.h),r=[['الارتفاع',st.h.toFixed(st.h<100?1:0)+' km'],['درجة الحرارة',Math.round(Temp(st.h))+' °C'],['الضغط',(p>=1?p.toFixed(0):p>=0.001?p.toFixed(3):p.toExponential(1))+' hPa']];
+  const bw=Math.min(170,(W-40)/3-10);r.forEach(([a,b],i)=>{const bx=W/2-(bw*3+20)/2+i*(bw+10);ctx.fillStyle='rgba(8,20,41,0.6)';rr(bx,112,bw,52,12);ctx.fill();txt(a,bx+bw/2,126,12,'#a3b3cc',700);ctx.save();ctx.direction='ltr';txt(b,bx+bw/2,148,16,'#8ff0b0',800,'center',MONO);ctx.restore();});
+  ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(W/2-20,H/2);ctx.lineTo(W/2-6,H/2);ctx.moveTo(W/2+6,H/2);ctx.lineTo(W/2+20,H/2);ctx.stroke();
+  txt('منظر حقيقي من البالون — اسحب للأعلى والأسفل أو استعمل ▲▼ لتغيير الارتفاع',W/2,H-112,13,'rgba(233,238,247,0.85)',700);
+}
+
+/* ---------- simulation ---------- */
+function step(dt){if(st.goTo!==null){const d=st.goTo-st.h;st.h+=Math.sign(d)*Math.min(Math.abs(d),Math.max(5,Math.abs(d)*3)*dt);if(Math.abs(d)<0.05){st.h=st.goTo;st.goTo=null;}}}
+function render(){
+  visB();glDraw();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);if(!gl){ctx.fillStyle='#02040c';ctx.fillRect(0,0,W,H);}
+  if(st.fp&&gl){fpHud();return;}
+  ctx.setTransform(dpr*cam.k*K,0,0,dpr*cam.k*K,dpr*(cam.tx+cam.k*OX),dpr*(cam.ty+cam.k*OY));
+  column();uvDemo();radioDemo();probe();graph();readout();
+}
+/* ---------- text ---------- */
+const INFO={tro:'الطبقة الأولى القريبة من سطح الأرض، تمتد إلى ارتفاع 14 km تقريباً وتشكل 80% من الغلاف الجوي. أكثر الطبقات اضطراباً ففيها تحدث جميع الظواهر المناخية. يتناقص فيها الضغط والكثافة سريعاً مع الارتفاع، وتهبط درجة الحرارة بمعدل ثابت (ثابت التناقص) حوالي 6.5°C لكل كيلومتر.',
+ str:'تمتد من 14 km حتى 50 km وتمتاز باحتوائها على طبقة الأوزون، وأكبر تركيز للأوزون على ارتفاع 25 km. تزداد فيها درجة الحرارة مع الارتفاع من −60°C عند الحافة السفلى إلى −15°C عند الحافة العليا.',
+ mes:'تمتد من 50 km حتى 90 km، مكوناتها الغازية الهيليوم والهيدروجين، ذات ضغط منخفض وقليلة الكثافة. تقل درجة الحرارة فيها مع الارتفاع حتى تبلغ أقصى انخفاض نحو −120°C في منطقتها العليا.',
+ the:'طبقة ساخنة (الطبقة الحرارية) من 90 km حتى 500 km، تحتوي على إلكترونات حرة وأيونات وتعرف بالطبقة المتأينة (الأيونوسفير). تزداد درجة الحرارة فيها مع الارتفاع حتى نحو 1000°C، وتعكس الموجات الراديوية ذوات الترددات الأقل من 300 kHz.',
+ exo:'أعلى طبقات جو الأرض فوق 500 km وتمثل الغلاف الغازي الخارجي. جزيئات الغاز فيها تتحرك بسرعة كبيرة جداً فتمتلك طاقة حركية كافية للإفلات من جذب الأرض والهروب إلى الفضاء.'};
+function updNow(){const l=layerOf(st.h);const n=$('now');n.textContent=l.n+': '+INFO[l.k];n.className='good';
+  document.querySelectorAll('#jump button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l.k));$('bUV').setAttribute('aria-pressed',st.uv);$('bRad').setAttribute('aria-pressed',st.radio);
+  document.querySelectorAll('#freq button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===st.freq));$('freq').style.display=st.radio?'':'none';}
+/* ---------- audio ---------- */
+let AC=null,master=null,hum=null,ho=null;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=st.sound?1:0;master.connect(AC.destination);
+  ho=AC.createOscillator();ho.type='sawtooth';ho.frequency.value=40;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;hum=AC.createGain();hum.gain.value=0;ho.connect(lp);lp.connect(hum);hum.connect(master);ho.start();}catch(e){AC=null;}}
+function click(fq,g){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.05),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.005));
+  const s=AC.createBufferSource();s.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq||2200;bp.Q.value=2;const gg=AC.createGain();gg.gain.value=g||0.35;s.connect(bp);bp.connect(gg);gg.connect(master);s.start(t);}
+let lastTick=0;function tick(){if(!AC||!st.sound)return;const t=AC.currentTime;if(t-lastTick<0.04)return;lastTick=t;click(4200,0.06);}
+/* ---------- controls ---------- */
+const wake=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();};
+const holdRep=(el,fn)=>{let t1,t2;const stop=()=>{clearTimeout(t1);clearInterval(t2);};el.addEventListener('pointerdown',e=>{e.preventDefault();fn();t1=setTimeout(()=>t2=setInterval(fn,60),350);});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,stop));};
+const stepH=d=>{const y=hY(st.h);st.h=clamp(yH(y-d*4),0,700);st.goTo=null;st.everDrag=true;updNow();};
+holdRep($('hUp'),()=>{wake();stepH(1);});holdRep($('hDn'),()=>{wake();stepH(-1);});
+const MID={tro:7,str:25,mes:70,the:200,exo:600};
+document.querySelectorAll('#jump button').forEach(b=>b.onclick=()=>{wake();st.goTo=MID[b.dataset.l];st.everDrag=true;click(1800);});
+$('bUV').onclick=()=>{wake();st.uv=!st.uv;if(st.uv)st.goTo=25;click(1800);updNow();};
+$('bFP').onclick=()=>{wake();st.fp=!st.fp;$('bFP').setAttribute('aria-pressed',st.fp);click(1800);updNow();};
+$('bRad').onclick=()=>{wake();st.radio=!st.radio;if(st.radio)st.goTo=420;click(1800);updNow();};
+document.querySelectorAll('#freq button').forEach(b=>b.onclick=()=>{wake();st.freq=+b.dataset.f;click(1800);updNow();});
+$('bLens').onclick=()=>{st.lens=!st.lens;$('bLens').setAttribute('aria-pressed',st.lens);click(2200);};
+$('bPanel').onclick=()=>{st.panel=!st.panel;$('bPanel').setAttribute('aria-pressed',st.panel);layout();};
+const bSound=$('bSound');bSound.onclick=()=>{wake();st.sound=!st.sound;bSound.setAttribute('aria-pressed',st.sound);bSound.querySelector('.w').style.opacity=st.sound?1:0.15;if(master)master.gain.value=st.sound?1:0;};
+function resetView(){cam.k=1;cam.tx=0;cam.ty=0;}
+$('bReset').onclick=()=>{Object.assign(st,{h:2,goTo:null,uv:false,radio:false,freq:100});resetView();click(1500);updNow();};
+const toast=$('toast');function showToast(t){toast.textContent=t;toast.classList.add('on');clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.classList.remove('on'),2600);}
+$('bFull').onclick=()=>{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>showToast('ملء الشاشة غير متاح هنا'));}catch(_){showToast('ملء الشاشة غير متاح هنا');}}else showToast('ملء الشاشة غير متاح هنا');};
+/* pointer: tap a node on the map; pinch/wheel zoom; drag to pan when zoomed */
+
+/* pointer: drag the balloon/rocket (or anywhere in the column) up and down; pinch/wheel zoom */
+function inCol(lx,ly){if(st.fp)return true;return lx>colL()+60&&lx<labR()&&ly>hY(700)-30&&ly<GYa+20;}
+function clampCam(){cam.k=clamp(cam.k,1,5);cam.tx=Math.min(0,Math.max(W*(1-cam.k),cam.tx));cam.ty=Math.min(0,Math.max(H*(1-cam.k),cam.ty));}
+function zoomAt(k,px,py){const k0=cam.k;k=clamp(k,1,5);cam.tx=px-(px-cam.tx)*k/k0;cam.ty=py-(py-cam.ty)*k/k0;cam.k=k;clampCam();}
+$('bZin').onclick=()=>zoomAt(cam.k*1.3,OX+CW*K/2,OY+CH*K/2);$('bZout').onclick=()=>zoomAt(cam.k/1.3,OX+CW*K/2,OY+CH*K/2);
+const ptrs=new Map();let pinch=null,pan=null,drag=false,lastTap=0,lastLayer='';
+cv.addEventListener('pointerdown',e=>{wake();cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){drag=false;pan=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k,tx:cam.tx,ty:cam.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;}
+  const [lx,ly]=toLocal(e.clientX,e.clientY);if(inCol(lx,ly)){drag={sy:e.clientY,ly0:hY(st.h)};st.everDrag=true;st.goTo=null;if(!st.fp)st.h=clamp(yH(ly),0,700);updNow();return;}
+  pan={x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty,t:performance.now()};});
+cv.addEventListener('pointermove',e=>{const [lx,ly]=toLocal(e.clientX,e.clientY);
+  if(!ptrs.has(e.pointerId)){cv.style.cursor=inCol(lx,ly)?'ns-resize':(cam.k>1?'grab':'default');return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,k=clamp(pinch.k*d/pinch.d,1,5);cam.tx=cx-(pinch.cx-pinch.tx)*k/pinch.k;cam.ty=cy-(pinch.cy-pinch.ty)*k/pinch.k;cam.k=k;clampCam();return;}
+  if(drag){st.h=st.fp?clamp(yH(drag.ly0+(e.clientY-drag.sy)/(K*cam.k)),0,700):clamp(yH(ly),0,700);const l=layerOf(st.h).k;if(l!==lastLayer){lastLayer=l;click(1600,0.2);updNow();}return;}
+  if(pan&&cam.k>1){cam.tx=pan.tx+e.clientX-pan.x;cam.ty=pan.ty+e.clientY-pan.y;clampCam();}});
+function up(e){if(pan&&ptrs.size===1){const now=performance.now(),mv=Math.hypot(e.clientX-pan.x,e.clientY-pan.y);if(mv<8&&now-pan.t<300){if(now-lastTap<320){resetView();lastTap=0;}else lastTap=now;}}
+  ptrs.delete(e.pointerId);drag=false;if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.k*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY);},{passive:false});
+addEventListener('resize',()=>{clearTimeout(layout.t);layout.t=setTimeout(()=>{updNow();layout();},100);});
+let last=performance.now(),fps=60,fc=0,ft=0,ut=0;
+function frame(now){let dt=(now-last)/1000;last=now;if(dt>0.05)dt=0.05;if(dt<=0)dt=1/60;st.time+=dt;step(dt);render();ut+=dt;if(ut>0.3){ut=0;updNow();}fc++;ft+=dt;if(ft>1){fps=fc/ft;fc=0;ft=0;}requestAnimationFrame(frame);}
+window.__sim={st,get fps(){return fps;}};
+if(innerHeight>innerWidth*1.05){st.panel=true;$('bPanel').setAttribute('aria-pressed',true);}
+glInit();updNow();layout();requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(()=>{ // stop double-tap / pinch zoom and page dragging outside the canvas
+  const inSide=t=>t&&t.closest&&t.closest('#side');
+  document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+  for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1||!inSide(e.target))e.preventDefault();},{passive:false});
+  let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&!inSide(e.target)&&e.target.tagName!=='CANVAS')e.preventDefault();lastT=n;},{passive:false});
+  addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);});
+})();
+</script>
+</body>
+</html>
