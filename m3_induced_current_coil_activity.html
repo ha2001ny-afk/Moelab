@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>توليد تيار محتث في ملف</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081429;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:#eaf0fa}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;z-index:5;direction:ltr}
+.ib{height:42px;width:42px;border-radius:21px;border:1px solid rgba(160,190,230,.16);background:rgba(8,20,41,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a3b3cc;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s,box-shadow .2s,transform .12s}
+.ib:hover{color:#eaf0fa;border-color:rgba(127,211,255,.4)}
+.ib:active{transform:scale(.94)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{color:#081429;background:#7fd3ff;border-color:#7fd3ff;box-shadow:0 0 18px rgba(127,211,255,.55)}
+#bar{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;padding:6px;border-radius:24px;background:rgba(8,20,41,.6);border:1px solid rgba(160,190,230,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:calc(100vw - 20px);box-sizing:border-box}
+.seg{display:flex;gap:3px;background:rgba(255,255,255,.05);border-radius:18px;padding:3px}
+.seg button,.tg{border:0;border-radius:15px;padding:7px 13px;font:700 14px inherit;font-family:inherit;background:transparent;color:#cfd8e6;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#7fd3ff;color:#081429}
+.tg{background:rgba(255,255,255,.06);border:1px solid rgba(160,190,230,.2)}
+.tg[aria-pressed=true]{background:#e0534a;color:#fff;border-color:#e0534a}
+.tg.ok{background:#2fbf71;color:#fff;border-color:#2fbf71}
+#side{position:fixed;z-index:4;overflow:auto;box-sizing:border-box;transition:opacity .25s,transform .25s;background:linear-gradient(180deg,rgba(20,34,58,.9),rgba(10,18,34,.9));border:1px solid rgba(160,190,230,.14);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:14px 16px}
+#side.hide{opacity:0;pointer-events:none;transform:translateX(-24px)}
+#side h1{margin:0 0 8px;font-size:20px;font-weight:800}
+#side h1 span{display:inline-block;background:#0ea5e9;color:#fff;font-size:13px;padding:3px 9px;border-radius:12px;margin-left:8px;vertical-align:middle;direction:ltr}
+#side p{margin:6px 0;font-size:14.5px;line-height:1.65;color:#dde6f3}
+#side h3{margin:12px 0 4px;font-size:14px;color:#7fd3ff}
+#side ol{margin:0;padding-right:20px;font-size:13.5px;line-height:1.7;color:#cfd8e6}
+#now{margin-top:8px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.6;background:rgba(127,211,255,.08);border:1px solid rgba(127,211,255,.3)}
+#now.bad{background:rgba(224,83,74,.14);border-color:rgba(255,120,110,.5)}
+#now.good{background:rgba(47,191,113,.12);border-color:rgba(120,230,160,.45)}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(8,20,41,.9);color:#eaf0fa;font:500 14px system-ui;padding:9px 16px;border-radius:20px;transition:.3s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:620px){.seg button,.tg{padding:6px 9px;font-size:13px}}
+
+/* lock the page: no browser zoom, scroll or rubber-band on phones */
+html,body{position:fixed;inset:0;width:100%;height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+*{touch-action:manipulation;-webkit-touch-callout:none}
+canvas{touch-action:none}
+#side{touch-action:pan-y;overscroll-behavior:contain}
+.num{display:flex;align-items:center;gap:4px;background:rgba(8,20,41,.55);border:1px solid rgba(160,190,230,.16);border-radius:22px;padding:3px}
+.num b{min-width:52px;text-align:center;font:800 14px ui-monospace,Menlo,monospace;color:#ffd27a}
+.num .tg{min-width:36px;padding-left:0;padding-right:0}
+.num span{font-size:12.5px;color:#a3b3cc;padding:0 6px}
+</style>
+</head>
+<body>
+<canvas id="g" style="pointer-events:none;background:radial-gradient(ellipse at 50% 30%,#2a4a78 0%,#142b4d 55%,#070f1e 100%)"></canvas>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button class="ib" id="bPanel" aria-pressed="false" aria-label="إظهار أو إخفاء الشرح"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/></svg></button>
+  <button class="ib" id="bLens" aria-pressed="true" aria-label="إظهار أو إخفاء خطوط المجال والأسماء"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/><path d="M7.5 10h5" stroke-width="1.6"/></svg></button>
+  <button class="ib" id="bZin" aria-label="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></button>
+  <button class="ib" id="bZout" aria-label="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></button>
+  <button class="ib" id="bSound" aria-pressed="true" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button class="ib" id="bReset" aria-label="إعادة"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+  <button class="ib" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="bar">
+  <button class="tg" id="bSw" aria-pressed="false">🔌 أغلق المفتاح</button>
+  <div class="seg" id="src"><button data-s="ac" aria-pressed="true">مصدر متناوب ~</button><button data-s="dc" aria-pressed="false">مصدر مستمر</button></div>
+  <div class="seg" id="iron"><button data-i="y" aria-pressed="true">مع ساق الحديد</button><button data-i="n" aria-pressed="false">بدون ساق الحديد</button></div>
+  <div class="num"><span>الملف الحلقي</span><button class="tg" id="rDn">▼</button><button class="tg" id="rUp">▲</button></div>
+</div>
+<div id="side">
+  <h1><span>نشاط 7-1</span>توليد تيار محتث في ملف</h1>
+  <p style="font-size:13.5px"><b>أدوات النشاط:</b> ملف بشكل اسطوانة مجوفة، ملف حلقي الشكل، مصباح كهربائي يعمل بفولطية مناسبة، مصدر للفولطية المتناوبة، مفتاح، ساق من الحديد المطاوع طويل نسبياً.</p>
+  <h3>خطوات العمل</h3>
+  <ol><li>نضع داخل الملف الاسطواني ساق حديد مطاوع طويل نسبياً.</li><li>نربط مصدر الفولطية المتناوبة والمفتاح على التوالي بين طرفي الملف الاسطواني (دائرة الملف الابتدائي).</li><li>نربط المصباح الكهربائي بالملف الحلقي (الملف الثانوي).</li><li>نغلق دائرة الملف الابتدائي ونلاحظ توهج المصباح.</li></ol>
+  <div id="now"></div>
+  <h3>نستنتج</h3>
+  <p style="color:#ff9bd0;font-weight:700">تولد تيار محتث في الملف الثانوي نتيجة لتغير خطوط المجال المغناطيسي في وحدة الزمن المتولد في الملف الابتدائي، والذي سببه انسياب التيار المتناوب فيه.</p>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{const C=CanvasRenderingContext2D.prototype,z=v=>v>0?v:0;
+const a=C.arc;C.arc=function(x,y,r,s,e,cc){return a.call(this,x,y,z(r),s,e,cc);};
+const el=C.ellipse;C.ellipse=function(x,y,rx,ry,ro,s,e,cc){return el.call(this,x,y,z(rx),z(ry),ro,s,e,cc);};
+const rg=C.createRadialGradient;C.createRadialGradient=function(x0,y0,r0,x1,y1,r1){return rg.call(this,x0,y0,z(r0),x1,y1,z(r1));};
+if(C.roundRect){const rr=C.roundRect;C.roundRect=function(x,y,w,h,r){return rr.call(this,x,y,w,h,typeof r==='number'?z(r):r);};}})();
+(()=>{
+'use strict';
+/* Book ch.7, Activity (pp.135–136, figure 2): generating an induced current in a coil. A cylindrical primary coil on an
+   AC source with a long soft-iron rod inside; a ring-shaped secondary coil with a lamp is moved along the rod.
+   The changing flux, guided by the iron, links the ring and induces a current that lights the lamp. */
+const st={lens:true,sound:true,time:0,panel:false,closed:false,ac:true,iron:true,hr:160,swA:1,ph:0,flashT:0,bright:0,k:0};
+const cam={k:1,tx:0,ty:0};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,K=1,OX=0,OY=0;
+const CW=1200,CH=700;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const FONT="system-ui,'Segoe UI',Tahoma,sans-serif",MONO="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+const side=$('side');let portrait=false;
+function layout(){
+  W=Math.max(innerWidth,360);H=Math.max(innerHeight,360);dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  gc.width=Math.round(W*dpr);gc.height=Math.round(H*dpr);gc.style.width=W+'px';gc.style.height=H+'px';
+  portrait=W<820||H>W*1.05;side.classList.toggle('hide',!st.panel);
+  const barH=$('bar').offsetHeight+16;let ax,ay,aw,ah;
+  if(!st.panel){ax=0;ay=50;aw=W;ah=H-50-barH;}
+  else if(!portrait){const sw=Math.min(400,W*0.3);side.style.cssText=`left:14px;top:66px;width:${sw}px;max-height:${H-80-barH}px`;ax=sw+20;ay=50;aw=W-ax;ah=H-50-barH;}
+  else{const sh=Math.round(H*0.34);side.style.cssText=`left:8px;right:8px;top:60px;max-height:${sh}px`;ax=0;ay=60+sh+6;aw=W;ah=H-ay-barH;}
+  K=Math.min(aw/CW,ah/CH);OX=ax+(aw-CW*K)/2;OY=ay+(ah-CH*K)/2;cam.k=1;cam.tx=0;cam.ty=0;
+}
+/* ---------- helpers ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function txt(s,x,y,size,col,weight,align,font){ctx.font=`${weight||600} ${size}px ${font||FONT}`;ctx.fillStyle=col;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+function poly(p){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();}
+function lab(s,x,y,tx,ty,col){if(!st.lens)return;ctx.font=`700 14px ${FONT}`;const w=ctx.measureText(s).width+16;
+  if(tx!==undefined){ctx.strokeStyle='rgba(220,230,245,0.55)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();ctx.fillStyle='rgba(220,230,245,0.8)';ctx.beginPath();ctx.arc(tx,ty,2.6,0,7);ctx.fill();}
+  ctx.fillStyle='rgba(8,20,41,0.85)';rr(x-w/2,y-12,w,24,9);ctx.fill();ctx.strokeStyle='rgba(160,190,230,0.25)';ctx.lineWidth=1;rr(x-w/2,y-12,w,24,9);ctx.stroke();txt(s,x,y+0.5,14,col||'#e9eef7',700);}
+/* ---------- 3D camera (drag to orbit 360°) ---------- */
+const C0=[600,330],FOC=1420,DIST=1650;
+const view={yaw:0,pitch:0.3};
+let cyw=1,syw=0,cpp=1,spp=0,CAM=[0,0,DIST];
+function setCam(){cyw=Math.cos(view.yaw);syw=Math.sin(view.yaw);cpp=Math.cos(view.pitch);spp=Math.sin(view.pitch);CAM=[DIST*cpp*syw,DIST*spp,DIST*cpp*cyw];}
+function Pd(x,y,z){const X=x*cyw-z*syw,Z=x*syw+z*cyw,Y=y*cpp-Z*spp,Z2=y*spp+Z*cpp,s=FOC/(DIST-Z2);return [C0[0]+X*s,C0[1]-Y*s,Z2,s];}
+const P=(x,y,z)=>{const p=Pd(x,y,z);return [p[0],p[1]];};
+/* ---------- WebGL renderer with a real depth buffer ---------- */
+const gc=document.getElementById('g');
+const gl=gc.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false})||gc.getContext('experimental-webgl');
+const VS=`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec2 aT;attribute vec2 aM;
+uniform mat3 uR;uniform vec4 uS;uniform vec4 uS2;uniform vec2 uZ;uniform float uD;
+varying vec3 vN;varying vec4 vC;varying vec2 vT;varying vec3 vW;varying vec2 vM;
+void main(){vec3 v=uR*aP;float w=uD-v.z;float px=uS.x*w+uS.z*(uS2.x*w+uS.w*v.x);float py=uS.y*w+uS.z*(uS2.y*w-uS.w*v.y);
+gl_Position=vec4(2.0*px/uS2.z-w,w-2.0*py/uS2.w,uZ.x*w+uZ.y,w);vN=aN;vC=aC;vT=aT;vW=aP;vM=aM;}`;
+const FS=`precision mediump float;varying vec3 vN;varying vec4 vC;varying vec2 vT;varying vec3 vW;varying vec2 vM;
+uniform vec3 uCam;uniform sampler2D uTex;uniform float uUse;
+void main(){vec3 n=normalize(vN);vec3 V=normalize(uCam-vW);if(dot(n,V)<0.0)n=-n;
+vec3 L=normalize(vec3(-0.35,0.8,0.5));float d=max(dot(n,L),0.0);float d2=max(dot(n,normalize(vec3(0.5,0.3,-0.6))),0.0);
+vec3 H=normalize(L+V);float sp=pow(max(dot(n,H),0.0),38.0);
+vec4 b=vC;if(uUse>0.5){vec4 t=texture2D(uTex,vT);b=vec4(mix(b.rgb,t.rgb,t.a),b.a*max(t.a,uUse>1.5?0.0:1.0));}
+vec3 c=b.rgb*(0.34+0.62*d+0.16*d2)+vec3(sp*vM.x);c=mix(c,b.rgb,vM.y);gl_FragColor=vec4(c,b.a);}`;
+let prog=null,LOC={},GLB=null;
+function glInit(){
+  if(!gl)return;const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;};
+  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+  for(const a of ['aP','aN','aC','aT','aM'])LOC[a]=gl.getAttribLocation(prog,a);
+  for(const u of ['uR','uS','uS2','uZ','uD','uCam','uTex','uUse'])LOC[u]=gl.getUniformLocation(prog,u);
+  GLB=gl.createBuffer();gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+}
+/* textures drawn with the 2D canvas API */
+const TEX={};
+function makeTex(key,w,h,draw){let t=TEX[key];if(!t){const c=document.createElement('canvas');c.width=w;c.height=h;t=TEX[key]={c,g:c.getContext('2d'),tex:gl?gl.createTexture():null,ok:false};}
+  if(draw){t.g.clearRect(0,0,w,h);draw(t.g,w,h);if(gl){gl.bindTexture(gl.TEXTURE_2D,t.tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,t.c);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}t.ok=true;}
+  return t;}
+/* mesh batches: key '' = plain opaque, 'T' = translucent, otherwise a texture key */
+let BT={};
+function B(key){return BT[key]||(BT[key]={d:[]});}
+function hexc(h,a){const n=parseInt(h.slice(1),16);return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255,a===undefined?1:a];}
+function vsub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function vcross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function vnorm(a){const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l];}
+function tri(a,b,c,col,o){o=o||{};const n=o.n||vnorm(vcross(vsub(b,a),vsub(c,a)));const k=o.key!==undefined?o.key:(col[3]<1?'T':'');const d=B(k).d,uv=o.uv||[[0,0],[0,0],[0,0]],sp=o.spec===undefined?0.25:o.spec,em=o.emis||0;
+  const na=o.ns?o.ns[0]:n,nb=o.ns?o.ns[1]:n,nc=o.ns?o.ns[2]:n;
+  for(const [p,nn,t] of [[a,na,uv[0]],[b,nb,uv[1]],[c,nc,uv[2]]])d.push(p[0],p[1],p[2],nn[0],nn[1],nn[2],col[0],col[1],col[2],col[3],t[0],t[1],sp,em);}
+function quad(a,b,c,d,col,o){o=o||{};const uv=o.uv||[[0,0],[1,0],[1,1],[0,1]];tri(a,b,c,col,Object.assign({},o,{uv:[uv[0],uv[1],uv[2]],ns:o.ns?[o.ns[0],o.ns[1],o.ns[2]]:null}));tri(a,c,d,col,Object.assign({},o,{uv:[uv[0],uv[2],uv[3]],ns:o.ns?[o.ns[0],o.ns[2],o.ns[3]]:null}));}
+function box(x0,x1,y0,y1,z0,z1,col,o){const v=(i,j,k)=>[i?x1:x0,j?y1:y0,k?z1:z0],c=Array.isArray(col[0])?col:[col,col,col,col,col,col];
+  quad(v(0,0,1),v(1,0,1),v(1,1,1),v(0,1,1),c[0],o);quad(v(1,0,0),v(0,0,0),v(0,1,0),v(1,1,0),c[1],o);quad(v(0,1,0),v(0,1,1),v(1,1,1),v(1,1,0),c[2],o);
+  quad(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1),c[3],o);quad(v(1,0,0),v(1,1,0),v(1,1,1),v(1,0,1),c[4],o);quad(v(0,0,0),v(0,0,1),v(0,1,1),v(0,1,0),c[5],o);}
+// cylinder about the z axis between z0 and z1, from angle a0 to a1 (smooth normals); opt.alt for striped colours, opt.inward
+function cylZ(r,z0,z1,a0,a1,N,col,o){o=o||{};for(let i=0;i<N;i++){const t0=a0+(a1-a0)*i/N,t1=a0+(a1-a0)*(i+1)/N,s=o.inward?-1:1,n0=[Math.cos(t0)*s,Math.sin(t0)*s,0],n1=[Math.cos(t1)*s,Math.sin(t1)*s,0],c=o.alt?o.alt[i%o.alt.length]:col;
+  quad([r*Math.cos(t0),r*Math.sin(t0),z1],[r*Math.cos(t1),r*Math.sin(t1),z1],[r*Math.cos(t1),r*Math.sin(t1),z0],[r*Math.cos(t0),r*Math.sin(t0),z0],c,Object.assign({},o,{ns:o.flat?null:[n0,n1,n1,n0]}));}}
+function discZ(z,r0,r1,a0,a1,N,col,nz,o){for(let i=0;i<N;i++){const t0=a0+(a1-a0)*i/N,t1=a0+(a1-a0)*(i+1)/N;quad([r0*Math.cos(t0),r0*Math.sin(t0),z],[r1*Math.cos(t0),r1*Math.sin(t0),z],[r1*Math.cos(t1),r1*Math.sin(t1),z],[r0*Math.cos(t1),r0*Math.sin(t1),z],col,Object.assign({n:[0,0,nz]},o||{}));}}
+function tube(a,b,r,col,o){o=o||{};const ax=vsub(b,a),L=Math.hypot(...ax);if(L<1e-6)return;const w=vnorm(ax),t=Math.abs(w[1])<0.9?[0,1,0]:[1,0,0],u=vnorm(vcross(w,t)),v=vcross(w,u),N=o.sides||10;
+  for(let i=0;i<N;i++){const t0=i/N*Math.PI*2,t1=(i+1)/N*Math.PI*2,n0=[0,1,2].map(k=>u[k]*Math.cos(t0)+v[k]*Math.sin(t0)),n1=[0,1,2].map(k=>u[k]*Math.cos(t1)+v[k]*Math.sin(t1));
+    const p=(base,n)=>[base[0]+n[0]*r,base[1]+n[1]*r,base[2]+n[2]*r];quad(p(a,n0),p(a,n1),p(b,n1),p(b,n0),col,Object.assign({},o,{ns:[n0,n1,n1,n0]}));}}
+function sphere(c,r,col,o){const big=r>12,NU=big?16:8,NV=big?10:6;for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const f=(a,b)=>{const th=a/NU*Math.PI*2,ph=b/NV*Math.PI-Math.PI/2;return [Math.cos(ph)*Math.cos(th),Math.sin(ph),Math.cos(ph)*Math.sin(th)];};
+  const n=[f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1)],p=n.map(q=>[c[0]+q[0]*r,c[1]+q[1]*r,c[2]+q[2]*r]);quad(p[0],p[1],p[2],p[3],col,Object.assign({},o||{},{ns:n}));}}
+function cone(base,tip,r,col,o){const ax=vsub(tip,base),w=vnorm(ax),t=Math.abs(w[1])<0.9?[0,1,0]:[1,0,0],u=vnorm(vcross(w,t)),v=vcross(w,u),N=12;
+  for(let i=0;i<N;i++){const t0=i/N*Math.PI*2,t1=(i+1)/N*Math.PI*2,q=a=>[0,1,2].map(k=>base[k]+(u[k]*Math.cos(a)+v[k]*Math.sin(a))*r);tri(q(t0),q(t1),tip,col,o);tri(q(t1),q(t0),base,col,o);}}
+function glDraw(){
+  if(!gl||!prog)return;gl.viewport(0,0,gc.width,gc.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(prog);
+  gl.uniformMatrix3fv(LOC.uR,false,new Float32Array([cyw,-spp*syw,cpp*syw,0,cpp,spp,-syw,-spp*cyw,cpp*cyw]));
+  gl.uniform4f(LOC.uS,cam.tx+cam.k*OX,cam.ty+cam.k*OY,cam.k*K,FOC);gl.uniform4f(LOC.uS2,C0[0],C0[1],W,H);
+  const n=150,f=5000,b=-2/(1/n-1/f),a=1-b/f;gl.uniform2f(LOC.uZ,a,b);gl.uniform1f(LOC.uD,DIST);gl.uniform3f(LOC.uCam,CAM[0],CAM[1],CAM[2]);gl.uniform1i(LOC.uTex,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,GLB);const S=14*4;
+  const bind=()=>{const at=[['aP',3,0],['aN',3,12],['aC',4,24],['aT',2,40],['aM',2,48]];for(const [nm,sz,off] of at){gl.enableVertexAttribArray(LOC[nm]);gl.vertexAttribPointer(LOC[nm],sz,gl.FLOAT,false,S,off);}};
+  const keys=Object.keys(BT).sort((p,q)=>(p==='T')-(q==='T'));
+  for(const k of keys){const d=BT[k].d;if(!d.length)continue;
+    if(k==='T'){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);}else if(TEX[k]){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);}else{gl.disable(gl.BLEND);gl.depthMask(true);}
+    if(TEX[k]){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TEX[k].tex);gl.uniform1f(LOC.uUse,TEX[k].decal?2:1);}else gl.uniform1f(LOC.uUse,0);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.DYNAMIC_DRAW);bind();gl.drawArrays(gl.TRIANGLES,0,d.length/14);}
+  gl.depthMask(true);gl.disable(gl.BLEND);BT={};
+}
+/* ---------- physics ---------- */
+const COIL_TOP=30,ROD_TOP=330,RING_MIN=COIL_TOP+22,RING_MAX=470,RR=82;
+function coupling(){ // fraction of the primary's changing flux that passes through the ring
+  const d=Math.max(0,st.hr-COIL_TOP);
+  if(st.iron){if(st.hr<=ROD_TOP)return Math.exp(-d/900);return Math.exp(-(ROD_TOP-COIL_TOP)/900)*Math.exp(-(st.hr-ROD_TOP)/45);}
+  return 0.32*Math.exp(-d/70);
+}
+function step(dt){
+  st.swA=lerp(st.swA,st.closed?0:1,Math.min(1,dt*8));st.ph+=2*Math.PI*0.6*dt;st.flashT=Math.max(0,st.flashT-dt);
+  st.k=coupling();
+  let target=0;if(st.closed&&st.ac)target=st.k;else if(!st.ac&&st.flashT>0)target=st.k*st.flashT/0.35;
+  st.bright=lerp(st.bright,target,Math.min(1,dt*(st.ac?4:14)));
+  if(AC){hum.gain.setTargetAtTime(st.sound&&st.closed&&st.ac?0.02:0,AC.currentTime,0.1);}
+}
+function pulse(x,y,col){const t=(st.time%1.6)/1.6;for(const o of [0,0.5]){const tt=(t+o)%1;ctx.strokeStyle=`rgba(${col||'127,211,255'},${0.7*(1-tt)})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,18+tt*34,0,7);ctx.stroke();}}
+/* ---------- textures ---------- */
+const TY=-200;
+function initTextures(){
+  makeTex('table',1024,1024,(g,w,h)=>{g.fillStyle='#3a4558';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,0.07)';g.lineWidth=2;for(let i=0;i<=26;i++){const p=i/26*w;g.beginPath();g.moveTo(p,0);g.lineTo(p,h);g.stroke();g.beginPath();g.moveTo(0,p);g.lineTo(w,p);g.stroke();}
+    const r=g.createRadialGradient(w/2,h*0.45,20,w/2,h*0.45,w*0.6);r.addColorStop(0,'rgba(255,255,255,0.06)');r.addColorStop(1,'rgba(0,0,0,0.25)');g.fillStyle=r;g.fillRect(0,0,w,h);});
+  makeTex('src',256,256,(g,w,h)=>{const r=g.createRadialGradient(100,90,10,128,128,120);r.addColorStop(0,'#fffbe8');r.addColorStop(1,'#f1c64a');g.fillStyle=r;g.beginPath();g.arc(128,128,120,0,7);g.fill();g.strokeStyle='#6b4a10';g.lineWidth=10;g.stroke();
+    g.strokeStyle='#3a2a08';g.lineWidth=14;g.lineCap='round';g.beginPath();for(let i=0;i<=60;i++){const x=58+140*i/60,y=128-34*Math.sin(i/60*Math.PI*2);i?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();});TEX.src.decal=true;
+  makeTex('srcdc',256,256,(g,w,h)=>{const r=g.createRadialGradient(100,90,10,128,128,120);r.addColorStop(0,'#f4f7fb');r.addColorStop(1,'#9fb3c8');g.fillStyle=r;g.beginPath();g.arc(128,128,120,0,7);g.fill();g.strokeStyle='#33475e';g.lineWidth=10;g.stroke();g.fillStyle='#3a2a08';g.fillRect(60,96,136,14);g.fillRect(60,146,136,14);});TEX.srcdc.decal=true;
+}
+/* ---------- geometry helpers about the vertical (y) axis ---------- */
+function cylY(r,y0,y1,N,col,o){for(let i=0;i<N;i++){const t0=i/N*Math.PI*2,t1=(i+1)/N*Math.PI*2,n0=[Math.cos(t0),0,Math.sin(t0)],n1=[Math.cos(t1),0,Math.sin(t1)];
+  quad([r*n0[0],y1,r*n0[2]],[r*n1[0],y1,r*n1[2]],[r*n1[0],y0,r*n1[2]],[r*n0[0],y0,r*n0[2]],col,Object.assign({},o||{},{ns:[n0,n1,n1,n0]}));}}
+function discY(y,r0,r1,N,col,ny,o){for(let i=0;i<N;i++){const t0=i/N*Math.PI*2,t1=(i+1)/N*Math.PI*2;quad([r0*Math.cos(t0),y,r0*Math.sin(t0)],[r1*Math.cos(t0),y,r1*Math.sin(t0)],[r1*Math.cos(t1),y,r1*Math.sin(t1)],[r0*Math.cos(t1),y,r0*Math.sin(t1)],col,Object.assign({n:[0,ny,0]},o||{}));}}
+function table(){quad([-1300,TY,1100],[1300,TY,1100],[1300,TY,-900],[-1300,TY,-900],[1,1,1,1],{key:'table',uv:[[0,1],[1,1],[1,0],[0,0]],n:[0,1,0],spec:0.05});
+  for(let i=0;i<32;i++){const t0=i/32*Math.PI*2,t1=(i+1)/32*Math.PI*2;tri([0,TY+0.6,0],[260*Math.cos(t0),TY+0.6,200*Math.sin(t0)],[260*Math.cos(t1),TY+0.6,200*Math.sin(t1)],[0,0,0,0.25],{n:[0,1,0],spec:0});}}
+/* stand, cylindrical coil (primary), soft-iron rod */
+function apparatus(){
+  const base=hexc('#b9bcc0');cylY(160,TY,TY+16,48,base,{spec:0.4});discY(TY+16,0,160,48,hexc('#c9ccd0'),1);
+  // primary coil: many turns of enamelled copper (bands)
+  const NB=46,y0=TY+16,y1=COIL_TOP;for(let i=0;i<NB;i++){const a=y0+(y1-y0)*i/NB,b=y0+(y1-y0)*(i+1)/NB;cylY(56,a,b,36,hexc(i%2?'#b84a24':'#d0612f'),{spec:0.55});}
+  discY(y1,36,56,36,hexc('#a8441f'),1);
+  if(st.iron){cylY(34,TY+16,ROD_TOP,36,hexc('#5d666e'),{spec:0.35});discY(ROD_TOP,0,34,36,hexc('#7a838b'),1);}
+  else discY(y1,0,36,24,hexc('#20262c'),1);
+  // terminal screws on the base
+  for(const x of [-110,110]){tube([x,TY+16,90],[x,TY+26,90],8,hexc('#d9b25a'),{spec:0.7});}
+  tube([-56,TY+40,10],[-110,TY+26,90],2.4,hexc('#c8642a'));tube([56,TY+40,10],[110,TY+26,90],2.4,hexc('#c8642a'));
+}
+/* ring coil (secondary) with its lamp, carried at height hr */
+function ring(){
+  const y=st.hr,N=48,r=10;
+  for(let i=0;i<N;i++){const t0=i/N*Math.PI*2,t1=(i+1)/N*Math.PI*2,stripe=Math.floor(i/3)%2;
+    tube([RR*Math.cos(t0),y,RR*Math.sin(t0)],[RR*Math.cos(t1),y,RR*Math.sin(t1)],r,stripe?hexc('#f2efe8'):hexc('#c3302a'),{sides:10,spec:0.4});}
+  // lamp fixed to the ring's left side
+  const lx=-RR-20,b=Math.min(1,st.bright*1.1);
+  tube([-RR+4,y,0],[lx,y,0],12,hexc('#c9ced4'),{spec:0.7});for(let k=0;k<3;k++)tube([lx+6+k*8,y,0],[lx+10+k*8,y,0],13,hexc('#9aa0a7'),{spec:0.5});
+  sphere([lx-38,y,0],38,b>0.05?[1,0.86-0.2*b,0.45,0.9]:[0.85,0.9,0.95,0.45],{emis:b>0.05?0.4+0.6*b:0,spec:0.9});
+  const f=hexc(b>0.05?'#fff4b0':'#666');tube([lx-2,y-7,0],[lx-34,y-4,0],1.2,f,{emis:b});tube([lx-2,y+7,0],[lx-34,y+4,0],1.2,f,{emis:b});tube([lx-34,y-4,0],[lx-34,y+4,0],1.6,f,{emis:b});
+  // induced current beads running round the ring
+  if(b>0.05){const dir=Math.cos(st.ph)>=0?1:-1;for(let k=0;k<10;k++){const t=k/10*Math.PI*2+dir*st.time*1.8;sphere([RR*Math.cos(t),y+r*0.2,RR*Math.sin(t)],4.5,hexc('#ffd84a'),{emis:0.8});}}
+}
+/* field lines from the primary: guided up the iron rod */
+function fieldLines(){
+  if(!st.lens)return;const live=(st.closed&&st.ac)||st.flashT>0;if(!live)return;
+  const a=st.ac?Math.abs(Math.cos(st.ph)):st.flashT/0.35,dir=st.ac?(Math.cos(st.ph)>=0?1:-1):1,top=st.iron?ROD_TOP+60:COIL_TOP+120,out=st.iron?190:230;
+  for(let m=0;m<6;m++){const th=m/6*Math.PI*2,c=Math.cos(th),s=Math.sin(th);
+    const loop=[];for(let i=0;i<=40;i++){const t=i/40*Math.PI*2;// rounded loop in the (r,y) plane
+      const r=(40+out)/2-(out-40)/2*Math.cos(t),yy=(TY+40+top)/2+(top-TY-40)/2*Math.sin(t)*0.98;loop.push([r*c,yy,r*s]);}
+    for(let i=0;i<loop.length-1;i++){if(((i+Math.floor(st.time*8*dir))%3+3)%3===0)continue;tube(loop[i],loop[i+1],1.6,[0.25,0.5,1,0.25+0.6*a],{sides:5,emis:0.6,spec:0,key:'T'});}}
+}
+function curve(pts,n){const out=[];for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+  for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;out.push([0,1,2].map(j=>0.5*((2*p1[j])+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)));}}out.push(pts[pts.length-1]);return out;}
+function cable(ctrl,col,on){const c=hexc(col),pts=curve(ctrl,10);for(let i=0;i<pts.length-1;i++)tube(pts[i],pts[i+1],5,c,{sides:8,spec:0.35});
+  if(on){const L=pts.length-1,nb=Math.max(3,Math.round(L/7)),sh=0.05*Math.sin(st.ph);for(let k=0;k<nb;k++){const f=((k/nb+sh)%1+1)%1,x=f*L,i=Math.min(L-1,Math.floor(x)),u=x-i;sphere([0,1,2].map(j=>lerp(pts[i][j],pts[i+1][j],u)),5.6,hexc('#ffd84a'),{emis:0.8});}}}
+const SRC={x:480,z:220},SWT={x:250,z:330};
+function source(){const {x,z}=SRC;box(x-80,x+80,TY,TY+130,z-50,z+50,hexc('#3b4250'),{spec:0.3});
+  quad([x-55,TY+12,z+50.8],[x+55,TY+12,z+50.8],[x+55,TY+122,z+50.8],[x-55,TY+122,z+50.8],[1,1,1,1],{key:st.ac?'src':'srcdc',uv:[[0,1],[1,1],[1,0],[0,0]],n:[0,0,1],emis:0.35});
+  const a=[x-40,TY+130,z],b=[x+40,TY+130,z];tube(a,[a[0],TY+146,z],8,hexc('#2a2e35'),{spec:0.6});tube(b,[b[0],TY+146,z],8,hexc('#d1312a'),{spec:0.6});return [[a[0],TY+146,z],[b[0],TY+146,z]];}
+function knife(){const {x,z}=SWT;box(x-60,x+60,TY,TY+14,z-22,z+22,hexc('#7a5634'),{spec:0.15});
+  const h=[x-44,TY+24,z],c=[x+44,TY+24,z];box(h[0]-7,h[0]+7,TY+14,TY+30,z-9,z+9,hexc('#d9b25a'),{spec:0.6});box(c[0]-7,c[0]+7,TY+14,TY+30,z-9,z+9,hexc('#d9b25a'),{spec:0.6});
+  const a=st.swA*0.9,L=90,tip=[h[0]+L*Math.cos(a),h[1]+L*Math.sin(a),z];tube(h,tip,4.5,hexc('#e2a25a'),{spec:0.6});sphere([tip[0]+8*Math.cos(a),tip[1]+8*Math.sin(a),z],9,hexc('#222222'),{spec:0.5});return [h,c];}
+/* ---------- render ---------- */
+function render(){
+  setCam();BT={};table();apparatus();ring();fieldLines();
+  const [sa,sb]=source(),[kh,kc]=knife(),on=st.closed&&st.ac,col='#b22a2a';
+  cable([[-110,TY+26,90],[-120,TY+8,180],[60,TY+8,420],[kh[0]-60,TY+8,kh[2]],kh],col,on);
+  cable([kc,[kc[0]+40,TY+8,kc[2]],[sa[0]-40,TY+8,sa[2]+80],[sa[0],sa[1]+40,sa[2]+20],sa],col,on);
+  cable([[110,TY+26,90],[140,TY+8,150],[sb[0]-110,TY+8,sb[2]+70],[sb[0]-10,sb[1]+50,sb[2]+30],sb],col,on);
+  glDraw();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  ctx.setTransform(dpr*cam.k*K,0,0,dpr*cam.k*K,dpr*(cam.tx+cam.k*OX),dpr*(cam.ty+cam.k*OY));
+  const b=Math.min(1,st.bright*1.1);if(b>0.03){const p=Pd(-RR-58,st.hr,0),R=38*p[3];const g=ctx.createRadialGradient(p[0],p[1],R*0.6,p[0],p[1],R*3.4);g.addColorStop(0,`rgba(255,235,150,${0.55*b})`);g.addColorStop(1,'rgba(255,200,80,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],R*3.4,0,7);ctx.fill();
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2,r0=R*1.25,r1=R*(1.25+0.8*b);ctx.strokeStyle=`rgba(255,215,80,${0.8*b})`;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(p[0]+Math.cos(a)*r0,p[1]+Math.sin(a)*r0);ctx.lineTo(p[0]+Math.cos(a)*r1,p[1]+Math.sin(a)*r1);ctx.stroke();}}
+  labels();
+  if(!st.closed&&!st.everSw){const q=P(SWT.x,TY+40,SWT.z);pulse(q[0],q[1],'255,210,122');}
+  else if(!st.everDrag){const q=P(RR,st.hr,0);pulse(q[0],q[1],'127,211,255');}
+  if(!gl){ctx.setTransform(dpr,0,0,dpr,0,0);txt('المتصفح لا يدعم WebGL',W/2,H/2,20,'#ffb3a8',800);}
+}
+function lab3(s,anchor,dx,dy,col){const a=P(...anchor);lab(s,a[0]+dx,a[1]+dy,a[0],a[1],col);}
+function labels(){
+  if(!st.lens)return;
+  if(st.iron)lab3('ساق من الحديد المطاوع',[20,ROD_TOP-30,30],150,-40,'#cfd8e6');
+  lab3('ملف حلقي الشكل (الملف الثانوي)',[RR*0.7,st.hr,RR*0.7],170,30,'#ffb3a8');
+  lab3('مصباح كهربائي',[-RR-58,st.hr+38,0],-60,-50);
+  lab3('ملف اسطواني الشكل (الملف الابتدائي)',[-40,-90,40],-190,10,'#ffcf9a');
+  lab3(st.ac?'مصدر الفولطية المتناوبة':'مصدر فولطية مستمرة',[SRC.x,TY+130,SRC.z+50],0,-60);lab3('مفتاح',[SWT.x,TY,SWT.z+22],0,26);
+  if(st.closed&&(st.ac||st.flashT>0))lab3('خطوط المجال المغناطيسي',[-140,COIL_TOP+40,60],-120,-30,'#9cc4ff');
+}
+/* ---------- text ---------- */
+function updNow(){
+  const n=$('now');let t,c='';const near=st.hr<COIL_TOP+80,off=st.iron&&st.hr>ROD_TOP;
+  if(!st.closed)t='أغلق دائرة الملف الابتدائي (الملف الاسطواني) بالمفتاح.';
+  else if(!st.ac)t='المصدر مستمر: المجال المغناطيسي ثابت لا يتغير، فلا يتولد تيار محتث في الملف الحلقي ولا يتوهج المصباح (يومض لحظة فقط عند غلق المفتاح أو فتحه).';
+  else{c='good';t='يتوهج المصباح المربوط مع الملف الثانوي: تولد تيار محتث في الملف الحلقي نتيجة لتغير خطوط المجال المغناطيسي في وحدة الزمن، المتولد في الملف الابتدائي بسبب انسياب التيار المتناوب فيه.';
+    if(!st.iron)t+=' بدون الساق الحديدية يتشتت المجال فيقل التوهج كثيراً، ويكاد ينطفئ عند رفع الحلقة.';
+    else if(off)t+=' رفعتَ الحلقة فوق الساق فخرجت من خطوط المجال، فانطفأ المصباح تقريباً.';
+    else t+=' الساق الحديدية تركّز خطوط المجال وتوصلها إلى الحلقة، لذا يبقى التوهج قوياً حتى عند رفع الحلقة على الساق.';}
+  n.textContent=t;n.className=c;
+  const sm=innerWidth<620;$('bSw').textContent=st.closed?(sm?'🔌 افتح':'🔌 افتح المفتاح'):(sm?'🔌 أغلق':'🔌 أغلق المفتاح');$('bSw').setAttribute('aria-pressed',st.closed);
+  document.querySelectorAll('#src button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.s==='ac')===st.ac));
+  document.querySelectorAll('#iron button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.i==='y')===st.iron));
+}
+/* ---------- audio ---------- */
+let AC=null,master=null,hum=null,ho=null;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=st.sound?1:0;master.connect(AC.destination);
+  ho=AC.createOscillator();ho.type='sawtooth';ho.frequency.value=40;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;hum=AC.createGain();hum.gain.value=0;ho.connect(lp);lp.connect(hum);hum.connect(master);ho.start();}catch(e){AC=null;}}
+function click(fq,g){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.05),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.005));
+  const s=AC.createBufferSource();s.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq||2200;bp.Q.value=2;const gg=AC.createGain();gg.gain.value=g||0.35;s.connect(bp);bp.connect(gg);gg.connect(master);s.start(t);}
+/* ---------- controls ---------- */
+const wake=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();};
+const holdRep=(el,fn)=>{let t1,t2;const stop=()=>{clearTimeout(t1);clearInterval(t2);};el.addEventListener('pointerdown',e=>{e.preventDefault();fn();t1=setTimeout(()=>t2=setInterval(fn,60),350);});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,stop));};
+const toggleSw=()=>{wake();st.closed=!st.closed;st.everSw=true;if(!st.ac)st.flashT=0.35;click(st.closed?1400:2600,0.5);updNow();};
+$('bSw').onclick=toggleSw;
+document.querySelectorAll('#src button').forEach(b=>b.onclick=()=>{wake();st.ac=b.dataset.s==='ac';click(1800);updNow();});
+document.querySelectorAll('#iron button').forEach(b=>b.onclick=()=>{wake();st.iron=b.dataset.i==='y';if(!st.iron)st.hr=Math.min(st.hr,RING_MAX);click(1800);updNow();});
+holdRep($('rUp'),()=>{wake();st.hr=Math.min(RING_MAX,st.hr+12);st.everDrag=true;updNow();});holdRep($('rDn'),()=>{wake();st.hr=Math.max(RING_MIN,st.hr-12);st.everDrag=true;updNow();});
+$('bLens').onclick=()=>{st.lens=!st.lens;$('bLens').setAttribute('aria-pressed',st.lens);click(2200);};
+$('bPanel').onclick=()=>{st.panel=!st.panel;$('bPanel').setAttribute('aria-pressed',st.panel);layout();};
+const bSound=$('bSound');bSound.onclick=()=>{wake();st.sound=!st.sound;bSound.setAttribute('aria-pressed',st.sound);bSound.querySelector('.w').style.opacity=st.sound?1:0.15;if(master)master.gain.value=st.sound?1:0;};
+function resetView(){cam.k=1;cam.tx=0;cam.ty=0;view.yaw=0;view.pitch=0.3;}
+$('bReset').onclick=()=>{Object.assign(st,{closed:false,ac:true,iron:true,hr:160,bright:0});resetView();click(1500);updNow();};
+const toast=$('toast');function showToast(t){toast.textContent=t;toast.classList.add('on');clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.classList.remove('on'),2600);}
+$('bFull').onclick=()=>{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>showToast('ملء الشاشة غير متاح هنا'));}catch(_){showToast('ملء الشاشة غير متاح هنا');}}else showToast('ملء الشاشة غير متاح هنا');};
+/* pointer: tap the crank / switch; pinch/wheel zoom; drag to pan when zoomed */
+function toLocal(x,y){return [((x-cam.tx)/cam.k-OX)/K,((y-cam.ty)/cam.k-OY)/K];}
+function hitAct(lx,ly){setCam();const b=P(SWT.x,TY+30,SWT.z);return Math.hypot(lx-b[0],ly-b[1])<55?toggleSw:null;}
+function hitRing(lx,ly){setCam();for(let i=0;i<24;i++){const t=i/24*Math.PI*2,p=P(RR*Math.cos(t),st.hr,RR*Math.sin(t));if(Math.hypot(lx-p[0],ly-p[1])<26)return true;}const l=P(-RR-58,st.hr,0);return Math.hypot(lx-l[0],ly-l[1])<45;}
+function clampCam(){cam.k=clamp(cam.k,1,5);cam.tx=Math.min(0,Math.max(W*(1-cam.k),cam.tx));cam.ty=Math.min(0,Math.max(H*(1-cam.k),cam.ty));}
+function zoomAt(k,px,py){const k0=cam.k;k=clamp(k,1,5);cam.tx=px-(px-cam.tx)*k/k0;cam.ty=py-(py-cam.ty)*k/k0;cam.k=k;clampCam();}
+$('bZin').onclick=()=>zoomAt(cam.k*1.3,OX+CW*K/2,OY+CH*K/2);
+$('bZout').onclick=()=>zoomAt(cam.k/1.3,OX+CW*K/2,OY+CH*K/2);
+const ptrs=new Map();let pinch=null,pan=null,lastTap=0,drag=null;
+cv.addEventListener('pointerdown',e=>{wake();cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){pan=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k,tx:cam.tx,ty:cam.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;}
+  const [lx,ly]=toLocal(e.clientX,e.clientY),f=hitAct(lx,ly);if(f){f();return;}
+  if(hitRing(lx,ly)){drag={ly,hr:st.hr,s:Pd(0,st.hr,0)[3]};st.everDrag=true;return;}
+  pan={x:e.clientX,y:e.clientY,yaw:view.yaw,pitch:view.pitch,t:performance.now()};st.everOrbit=true;});
+cv.addEventListener('pointermove',e=>{const [lx,ly]=toLocal(e.clientX,e.clientY);
+  if(!ptrs.has(e.pointerId)){cv.style.cursor=hitAct(lx,ly)?'pointer':hitRing(lx,ly)?'ns-resize':'grab';return;}
+  if(drag&&ptrs.size===1){st.hr=clamp(drag.hr-(ly-drag.ly)/(drag.s*Math.max(0.3,cpp)),RING_MIN,RING_MAX);return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,k=clamp(pinch.k*d/pinch.d,1,5);cam.tx=cx-(pinch.cx-pinch.tx)*k/pinch.k;cam.ty=cy-(pinch.cy-pinch.ty)*k/pinch.k;cam.k=k;clampCam();return;}
+  if(pan){view.yaw=pan.yaw-(e.clientX-pan.x)*0.008;view.pitch=clamp(pan.pitch+(e.clientY-pan.y)*0.006,-0.08,1.5);}});
+function up(e){if(pan&&ptrs.size===1){const now=performance.now(),mv=Math.hypot(e.clientX-pan.x,e.clientY-pan.y);if(mv<8&&now-pan.t<300){if(now-lastTap<320){resetView();lastTap=0;}else lastTap=now;}}
+  ptrs.delete(e.pointerId);drag=null;if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.k*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY);},{passive:false});
+addEventListener('resize',()=>{clearTimeout(layout.t);layout.t=setTimeout(()=>{updNow();layout();},100);});
+let last=performance.now(),fps=60,fc=0,ft=0,ut=0;
+function frame(now){let dt=(now-last)/1000;last=now;if(dt>0.05)dt=0.05;if(dt<=0)dt=1/60;st.time+=dt;step(dt);const t0=performance.now();render();window.__rt=(window.__rt||0)*0.9+(performance.now()-t0)*0.1;ut+=dt;if(ut>0.4){ut=0;updNow();}fc++;ft+=dt;if(ft>1){fps=fc/ft;fc=0;ft=0;}requestAnimationFrame(frame);}
+window.__sim={st,view,get fps(){return fps;}};if(innerHeight>innerWidth*1.05){st.panel=true;$('bPanel').setAttribute('aria-pressed',true);}
+glInit();initTextures();updNow();layout();requestAnimationFrame(frame);setTimeout(()=>showToast('اسحب الملف الحلقي للأعلى والأسفل، واسحب المشهد لتدويره 360°'),700);
+})();
+</script>
+<script>
+(()=>{ // stop double-tap / pinch zoom and page dragging outside the canvas
+  const inSide=t=>t&&t.closest&&t.closest('#side');
+  document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+  for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1||!inSide(e.target))e.preventDefault();},{passive:false});
+  let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&!inSide(e.target)&&e.target.tagName!=='CANVAS')e.preventDefault();lastT=n;},{passive:false});
+  addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);});
+})();
+</script>
+</body>
+</html>
