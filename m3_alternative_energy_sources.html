@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{var l=JSON.parse(localStorage.getItem('moe_offline_license')||'null');var n=Date.now();if(window.top===window.self||!l||n>l.offlineExpiry||(l.officialExpiry&&n>l.officialExpiry))location.replace('portal.html');}catch(e){location.replace('portal.html');}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>المصادر البديلة للطاقة (مصادر الطاقة المتجددة)</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#081429;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;color:#eaf0fa}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;z-index:5;direction:ltr}
+.ib{height:42px;width:42px;border-radius:21px;border:1px solid rgba(160,190,230,.16);background:rgba(8,20,41,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#a3b3cc;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .2s,color .2s,box-shadow .2s,transform .12s}
+.ib:hover{color:#eaf0fa;border-color:rgba(127,211,255,.4)}
+.ib:active{transform:scale(.94)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib[aria-pressed=true]{color:#081429;background:#7fd3ff;border-color:#7fd3ff;box-shadow:0 0 18px rgba(127,211,255,.55)}
+#bar{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;padding:6px;border-radius:24px;background:rgba(8,20,41,.6);border:1px solid rgba(160,190,230,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:calc(100vw - 20px);box-sizing:border-box}
+.seg{display:flex;gap:3px;background:rgba(255,255,255,.05);border-radius:18px;padding:3px}
+.seg button,.tg{border:0;border-radius:15px;padding:7px 13px;font:700 14px inherit;font-family:inherit;background:transparent;color:#cfd8e6;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#7fd3ff;color:#081429}
+.tg{background:rgba(255,255,255,.06);border:1px solid rgba(160,190,230,.2)}
+.tg[aria-pressed=true]{background:#e0534a;color:#fff;border-color:#e0534a}
+.tg.ok{background:#2fbf71;color:#fff;border-color:#2fbf71}
+#side{position:fixed;z-index:4;overflow:auto;box-sizing:border-box;transition:opacity .25s,transform .25s;background:linear-gradient(180deg,rgba(20,34,58,.9),rgba(10,18,34,.9));border:1px solid rgba(160,190,230,.14);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:14px 16px}
+#side.hide{opacity:0;pointer-events:none;transform:translateX(-24px)}
+#side h1{margin:0 0 8px;font-size:20px;font-weight:800}
+#side h1 span{display:inline-block;background:#0ea5e9;color:#fff;font-size:13px;padding:3px 9px;border-radius:12px;margin-left:8px;vertical-align:middle;direction:ltr}
+#side p{margin:6px 0;font-size:14.5px;line-height:1.65;color:#dde6f3}
+#side h3{margin:12px 0 4px;font-size:14px;color:#7fd3ff}
+#side ol{margin:0;padding-right:20px;font-size:13.5px;line-height:1.7;color:#cfd8e6}
+#now{margin-top:8px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.6;background:rgba(127,211,255,.08);border:1px solid rgba(127,211,255,.3)}
+#now.bad{background:rgba(224,83,74,.14);border-color:rgba(255,120,110,.5)}
+#now.good{background:rgba(47,191,113,.12);border-color:rgba(120,230,160,.45)}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(20px);opacity:0;background:rgba(8,20,41,.9);color:#eaf0fa;font:500 14px system-ui;padding:9px 16px;border-radius:20px;transition:.3s;pointer-events:none;z-index:6}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:620px){.seg button,.tg{padding:6px 9px;font-size:13px}}
+
+/* lock the page: no browser zoom, scroll or rubber-band on phones */
+html,body{position:fixed;inset:0;width:100%;height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+*{touch-action:manipulation;-webkit-touch-callout:none}
+canvas{touch-action:none}
+#side{touch-action:pan-y;overscroll-behavior:contain}
+.num{display:flex;align-items:center;gap:4px;background:rgba(8,20,41,.55);border:1px solid rgba(160,190,230,.16);border-radius:22px;padding:3px}
+.num b{min-width:62px;text-align:center;font:800 14px ui-monospace,Menlo,monospace;color:#ffd27a}
+.num .tg{min-width:36px;padding-left:0;padding-right:0}
+.num span{font-size:12.5px;color:#a3b3cc;padding:0 6px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <button class="ib" id="bPanel" aria-pressed="false" aria-label="إظهار أو إخفاء الشرح"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/></svg></button>
+  <button class="ib" id="bLens" aria-pressed="true" aria-label="إظهار أو إخفاء الأسماء"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/><path d="M7.5 10h5" stroke-width="1.6"/></svg></button>
+  <button class="ib" id="bZin" aria-label="تكبير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></button>
+  <button class="ib" id="bZout" aria-label="تصغير"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></button>
+  <button class="ib" id="bSound" aria-pressed="true" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button class="ib" id="bReset" aria-label="إعادة"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+  <button class="ib" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="bar">
+  <div class="seg" id="tab"><button data-t="map" aria-pressed="true">المخطط</button><button data-t="s">الشمسية</button><button data-t="w">الرياح</button><button data-t="b">الوقود الحيوي</button><button data-t="t">المد والجزر</button></div>
+  <span id="cs" style="display:none"><div class="seg" id="sm"><button data-m="cell" aria-pressed="true">خلية شمسية</button><button data-m="heat">سخان شمسي</button><button data-m="still">تحلية المياه</button></div><div class="num"><span>حركة الشمس</span><button class="tg" id="sunM">◀</button><button class="tg" id="sunP">▶</button></div><button class="tg" id="bCloud" aria-pressed="false">☁ غيوم</button><button class="tg" id="bAuto" aria-pressed="false">🌅 نهار كامل</button></span>
+  <span id="cw" style="display:none"><div class="num"><span>سرعة الرياح</span><button class="tg" id="wM">−</button><b id="vWind">8 m/s</b><button class="tg" id="wP">+</button></div></span>
+  <span id="cb" style="display:none"><div class="seg" id="bio"><button data-b="eth" aria-pressed="true">إيثانول</button><button data-b="dsl">ديزل حيوي</button></div><div class="seg" id="crop"></div><button class="tg" id="bBio" aria-pressed="false">▶ ابدأ الإنتاج</button></span>
+  <span id="ct" style="display:none"><button class="tg" id="bGate" aria-pressed="true">أغلق بوابة التوربين</button><div class="num"><span>سرعة الزمن</span><button class="tg" id="tM">−</button><b id="vT">×1</b><button class="tg" id="tP">+</button></div></span>
+</div>
+<div id="side">
+  <h1><span>3-8</span>المصادر البديلة للطاقة (المتجددة)</h1>
+  <section data-t="map"><p style="font-size:13.5px">نعيش الآن مرحلة العد التنازلي لمصادر الطاقة الأحفورية، فضلاً عن مشكلات التلوث المرافقة لاستعمالها؛ لذا تُبذل محاولات كثيرة للبحث عن مصادر بديلة للطاقة تكون أكثر ديمومة.</p></section>
+  <section data-t="s"><h3>تكنولوجيا الطاقة الشمسية</h3><p style="font-size:13.5px">الطاقة الشمسية مصدر الحياة على الأرض، وتتميز بسهولة توفرها وخلوها من أي تأثيرات سلبية على البيئة. من استعمالاتها: توليد الكهرباء (الخلية الشمسية)، التطبيقات الحرارية (السخان الشمسي والمرايا بشكل قطع مكافئ)، تحلية المياه المالحة (المقطر الشمسي).</p><p style="font-size:13px;color:#a3b3cc">تستعمل في السخانات معادن غير قابلة للصدأ مطلية باللون الأسود لامتصاص أكبر كمية من الأشعة، مثل أكاسيد الكروم والكوبلت.</p></section>
+  <section data-t="w"><h3>تكنولوجيا طاقة الرياح</h3><p style="font-size:13.5px">تعتمد على استثمار قوة الرياح في تدوير المروحة الهوائية المتصلة بمولد كهربائي. ويجب أن تكون سرعة الرياح بمعدلات لا تقل عن 5.4 m/s وأن يجري هبوبها لساعات طويلة خلال اليوم.</p></section>
+  <section data-t="b"><h3>تكنولوجيا طاقة الوقود الحيوي</h3><p style="font-size:13.5px">الوقود الحيوي هو الطاقة المستثمرة من الكائنات الحية النباتية أو الحيوانية، وهو أهم مصادر الطاقة المتجددة. ويُنتج الوقود السائل بنوعين: 1- وقود الإيثانول (من قصب السكر والبطاطا الحلوة والذرة والتمر). 2- وقود الديزل الحيوي (من فول الصويا وزيت النخيل وعباد الشمس).</p><p style="font-size:13px;color:#a3b3cc">هل تعلم: يمكن الحصول على وقود حيوي غازي (غاز الميثان) من تحلل المزروعات والفضلات ومخلفات الحيوانات والنفايات عن طريق الهضم اللاهوائي.</p></section>
+  <section data-t="t"><h3>تكنولوجيا طاقة المد والجزر</h3><p style="font-size:13.5px">استثمار حركة المد والجزر في توليد الطاقة الكهربائية: يرتفع منسوب الماء وقت المد وينخفض وقت الجزر، ويشكل فارق المنسوب وحركة المياه مصدراً كبيراً للطاقة يُستفاد منه في تشغيل التوربينات.</p></section>
+  <div id="now"></div>
+</div>
+<div id="toast"></div>
+<script>
+(()=>{const C=CanvasRenderingContext2D.prototype,z=v=>v>0?v:0;
+const a=C.arc;C.arc=function(x,y,r,s,e,cc){return a.call(this,x,y,z(r),s,e,cc);};
+const el=C.ellipse;C.ellipse=function(x,y,rx,ry,ro,s,e,cc){return el.call(this,x,y,z(rx),z(ry),ro,s,e,cc);};
+const rg=C.createRadialGradient;C.createRadialGradient=function(x0,y0,r0,x1,y1,r1){return rg.call(this,x0,y0,z(r0),x1,y1,z(r1));};
+if(C.roundRect){const rr=C.roundRect;C.roundRect=function(x,y,w,h,r){return rr.call(this,x,y,w,h,typeof r==='number'?z(r):r);};}})();
+(()=>{
+'use strict';
+/* Book ch.8 §3-8 (pp.153–159): alternative (renewable) energy sources — solar (cells, heater, still), wind, biofuel and tidal. */
+const st={lens:true,sound:true,time:0,panel:false,tab:'map',sm:'cell',sunT:0.5,cloud:false,autoSun:false,temp:20,pure:0,wind:8,bio:'eth',crop:'cane',bioRun:false,fuel:0,carX:0,tide:0,tspd:1,sea:0.5,basin:0.5,flow:0,gateOpen:true,om:0,ang:0,P:0,act:0};
+const cam={k:1,tx:0,ty:0};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,K=1,OX=0,OY=0;
+const CW=1200,CH=660,GY=560;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const FONT="system-ui,'Segoe UI',Tahoma,sans-serif",MONO="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+const side=$('side');let portrait=false;
+function layout(){
+  W=Math.max(innerWidth,360);H=Math.max(innerHeight,360);dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
+  portrait=W<820||H>W*1.05;side.classList.toggle('hide',!st.panel);
+  const barH=$('bar').offsetHeight+14;let ax,ay,aw,ah;
+  if(!st.panel){ax=0;ay=50;aw=W;ah=H-50-barH;}
+  else if(!portrait){const sw=Math.min(400,W*0.3);side.style.cssText=`left:14px;top:66px;width:${sw}px;max-height:${H-80-barH}px`;ax=sw+20;ay=50;aw=W-ax;ah=H-50-barH;}
+  else{const sh=Math.round(H*0.34);side.style.cssText=`left:8px;right:8px;top:60px;max-height:${sh}px`;ax=0;ay=60+sh+6;aw=W;ah=H-ay-barH;}
+  K=Math.min(aw/CW,ah/CH);OX=ax+(aw-CW*K)/2;OY=ay+(ah-CH*K)/2;cam.k=1;cam.tx=0;cam.ty=0;
+}
+function toLocal(x,y){return [((x-cam.tx)/cam.k-OX)/K,((y-cam.ty)/cam.k-OY)/K];}
+/* ---------- helpers ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);}
+function txt(s,x,y,size,col,weight,align,font){ctx.font=`${weight||600} ${size}px ${font||FONT}`;ctx.fillStyle=col;ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+function poly(p){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();}
+function lab(s,x,y,tx,ty,col){if(!st.lens)return;ctx.font=`700 14px ${FONT}`;const w=ctx.measureText(s).width+16;
+  if(tx!==undefined){ctx.strokeStyle='rgba(230,238,250,0.6)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();ctx.fillStyle='rgba(230,238,250,0.85)';ctx.beginPath();ctx.arc(tx,ty,2.6,0,7);ctx.fill();}
+  ctx.fillStyle='rgba(8,20,41,0.86)';rr(x-w/2,y-12,w,24,9);ctx.fill();ctx.strokeStyle='rgba(160,190,230,0.25)';ctx.lineWidth=1;rr(x-w/2,y-12,w,24,9);ctx.stroke();txt(s,x,y+0.5,14,col||'#e9eef7',700);}
+function metal(x0,x1,c){const g=ctx.createLinearGradient(x0,0,x1,0);const a=c||['#5e6670','#d4d9de','#59616b'];g.addColorStop(0,a[0]);g.addColorStop(0.45,a[1]);g.addColorStop(1,a[2]);return g;}
+function vmetal(y0,y1,c){const g=ctx.createLinearGradient(0,y0,0,y1);const a=c||['#d4d9de','#8a929c','#4e565f'];g.addColorStop(0,a[0]);g.addColorStop(0.5,a[1]);g.addColorStop(1,a[2]);return g;}
+function pipe(pts,w,col,flow,fcol,speed){ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=w+4;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,0.22)';ctx.lineWidth=w*0.25;ctx.stroke();
+  if(flow>0.02){ctx.save();ctx.strokeStyle=fcol;ctx.globalAlpha=Math.min(1,0.3+flow);ctx.lineWidth=w*0.45;ctx.setLineDash([w*0.6,w*1.2]);ctx.lineDashOffset=-st.time*(speed||80)*flow;ctx.stroke();ctx.restore();}}
+/* ---------- background (fills the whole screen) ---------- */
+let VB=[0,0,CW,CH];
+function scene(){
+  const a=toLocal(0,0),b=toLocal(W,H);VB=[a[0],a[1],b[0],b[1]];
+  const day=st.tab==='map'?1:0.85;const g=ctx.createLinearGradient(0,VB[1],0,GY);g.addColorStop(0,'#3d6fa8');g.addColorStop(0.7,'#8fb5d6');g.addColorStop(1,'#cfdde6');ctx.fillStyle=g;ctx.fillRect(VB[0],VB[1],VB[2]-VB[0],GY-VB[1]+1);
+  ctx.fillStyle='rgba(255,255,255,0.35)';for(const [cx,cy,s] of [[260,90,1],[700,60,1.3],[1050,110,0.9],[-200,80,1.1],[1400,70,1]]){const x=cx+((st.time*5*s)%1600)-300;for(const [dx,dy,r] of [[0,0,26],[30,-8,22],[58,2,24],[26,8,22]]){ctx.beginPath();ctx.arc(x+dx*s,cy+dy*s,r*s,0,7);ctx.fill();}}
+  ctx.fillStyle='#8aa3b5';ctx.beginPath();ctx.moveTo(VB[0]-20,GY);for(let x=Math.floor(VB[0]/20)*20-20;x<=VB[2]+20;x+=20)ctx.lineTo(x,GY-50-24*Math.sin(x/150)-12*Math.sin(x/47));ctx.lineTo(VB[2]+20,GY);ctx.fill();
+  const gg=ctx.createLinearGradient(0,GY,0,Math.max(VB[3],CH));gg.addColorStop(0,'#6b8a46');gg.addColorStop(0.12,'#55703a');gg.addColorStop(1,'#3a3022');ctx.fillStyle=gg;ctx.fillRect(VB[0],GY,VB[2]-VB[0],Math.max(VB[3],CH)-GY+1);
+}
+/* ---------- shared: turbine, generator, transmission line, city ---------- */
+function turbine(x,y,flowCol,label){
+  // casing (cut away so the rotor is visible)
+  const w=120,h=110;ctx.fillStyle=vmetal(y-h/2,y+h/2,['#9aa3ad','#6a737e','#3e454e']);ctx.beginPath();ctx.moveTo(x-w/2,y-h*0.32);ctx.lineTo(x+w/2,y-h/2);ctx.lineTo(x+w/2,y+h/2);ctx.lineTo(x-w/2,y+h*0.32);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1b2028';ctx.beginPath();ctx.arc(x,y,40,0,7);ctx.fill();
+  for(let i=0;i<12;i++){const a=st.ang+i*Math.PI/6;ctx.save();ctx.translate(x,y);ctx.rotate(a);const g=ctx.createLinearGradient(0,-36,0,0);g.addColorStop(0,'#e8ecf0');g.addColorStop(1,'#8a929c');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-4,-8);ctx.quadraticCurveTo(10,-22,6,-37);ctx.lineTo(-2,-37);ctx.quadraticCurveTo(2,-20,-8,-8);ctx.closePath();ctx.fill();ctx.restore();}
+  ctx.fillStyle='#c9ced4';ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();
+  if(st.steam>0.05){ctx.save();ctx.globalAlpha=Math.min(1,st.steam);ctx.strokeStyle=flowCol;ctx.lineWidth=2;for(let i=0;i<6;i++){const a=st.ang*1.3+i;ctx.beginPath();ctx.arc(x,y,24+((st.time*40+i*7)%16),a,a+0.8);ctx.stroke();}ctx.restore();}
+  lab(label||'التوربين',x,y+h/2+22);
+}
+function generator(x,y){
+  const on=st.P>0.03;ctx.fillStyle=metal(x-70,x+70,['#2a4f86','#5b8fd1','#22406c']);rr(x-70,y-48,140,96,14);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=2;for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(x-70+i*23,y-46);ctx.lineTo(x-70+i*23,y+46);ctx.stroke();}
+  ctx.fillStyle='#d9a441';ctx.beginPath();ctx.arc(x,y,14,0,7);ctx.fill();ctx.strokeStyle='#7a5410';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+12*Math.cos(st.ang),y+12*Math.sin(st.ang));ctx.stroke();
+  if(on){ctx.strokeStyle=`rgba(255,240,120,${Math.min(1,st.P)})`;ctx.lineWidth=2;for(let i=0;i<3;i++){const a=Math.random()*6.28;ctx.beginPath();ctx.moveTo(x+70,y-30+i*30);ctx.lineTo(x+80+Math.cos(a)*6,y-30+i*30+Math.sin(a)*6);ctx.lineTo(x+90,y-30+i*30);ctx.stroke();}}
+  lab('المولد الكهربائي',x,y+70);
+}
+function shaft(x0,x1,y){ctx.fillStyle=vmetal(y-7,y+7);ctx.fillRect(x0,y-7,x1-x0,14);for(let x=x0+6;x<x1;x+=14){ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(x+((st.ang*20)%14+14)%14*0,y-7,2,14);}}
+function tower(x,base,h){ctx.strokeStyle='#5a6270';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-22,base);ctx.lineTo(x-4,base-h);ctx.lineTo(x+4,base-h);ctx.lineTo(x+22,base);ctx.stroke();
+  for(let k=1;k<6;k++){const y=base-h*k/6,hw=22-18*k/6;ctx.beginPath();ctx.moveTo(x-hw,y);ctx.lineTo(x+hw,y);ctx.stroke();}ctx.beginPath();ctx.moveTo(x-30,base-h+8);ctx.lineTo(x+30,base-h+8);ctx.stroke();}
+function grid(gx,gy){
+  const t1=[960,GY],t2=[1080,GY];tower(t1[0],t1[1],150);tower(t2[0],t2[1],120);
+  const on=st.P>0.03;ctx.lineWidth=2;
+  for(const dy of [0,8]){ctx.strokeStyle='#2a2f36';ctx.beginPath();ctx.moveTo(gx,gy+dy);ctx.quadraticCurveTo((gx+t1[0])/2,gy+30,t1[0]-30,GY-142+dy);ctx.quadraticCurveTo((t1[0]+t2[0])/2,GY-110,t2[0]-30,GY-112+dy);ctx.stroke();
+    if(on){ctx.save();ctx.strokeStyle='rgba(255,226,110,0.95)';ctx.setLineDash([4,14]);ctx.lineDashOffset=-st.time*120*st.P;ctx.stroke();ctx.restore();}}
+  city(1110,GY);lab('خطوط نقل الطاقة الكهربائية',t1[0],GY-178);
+}
+function city(x0,base){
+  const b=clamp(st.P,0,1);const hs=[[0,90,46],[52,130,40],[98,70,52],[156,110,44],[-40,60,36]];
+  for(const [dx,h,w] of hs){const x=x0+dx-40;ctx.fillStyle='#2c3644';ctx.fillRect(x,base-h,w,h);
+    for(let r=0;r<Math.floor(h/18);r++)for(let c=0;c<Math.floor(w/14);c++){const lit=((r*7+c*3+dx)%5)/5<b;ctx.fillStyle=lit?`rgba(255,224,130,${0.55+0.45*b})`:'rgba(20,28,40,0.9)';ctx.fillRect(x+4+c*13,base-h+6+r*18,7,9);}}
+  if(b>0.05){const g=ctx.createRadialGradient(x0+40,base-60,10,x0+40,base-60,180);g.addColorStop(0,`rgba(255,220,120,${0.25*b})`);g.addColorStop(1,'rgba(255,220,120,0)');ctx.fillStyle=g;ctx.fillRect(x0-150,base-240,380,240);}
+  lab('المدينة (المستهلك)',x0+40,base+24);
+}
+function pulse(x,y,col){const t=(st.time%1.6)/1.6;for(const o of [0,0.5]){const tt=(t+o)%1;ctx.strokeStyle=`rgba(${col||'255,210,122'},${0.7*(1-tt)})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,18+tt*34,0,7);ctx.stroke();}}
+function smokePuffs(x,y,amt,col){for(let i=0;i<14;i++){const t=((st.time*0.35+i/14)%1),px=x+t*120+Math.sin(i*3+st.time)*8,py=y-t*160,r=8+t*30;ctx.fillStyle=`rgba(${col||'90,90,96'},${(1-t)*0.5*amt})`;ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill();}}
+function gauge(x,y,t,v,col){ctx.fillStyle='rgba(8,20,41,0.96)';rr(x,y,250,58,12);ctx.fill();txt(t,x+125,y+16,13,'#a3b3cc',700);ctx.fillStyle='#0b1a12';rr(x+14,y+30,222,16,8);ctx.fill();ctx.fillStyle=col;rr(x+14,y+30,Math.max(0,222*v),16,8);ctx.fill();ctx.save();ctx.direction='ltr';txt(Math.round(v*100)+' %',x+125,y+38,11,'#081429',900,'center',MONO);ctx.restore();}
+/* ---------- sun & sky ---------- */
+function sunI(){return Math.max(0,Math.sin(Math.PI*st.sunT))*(st.cloud?0.3:1);}
+function sunPos(){return [lerp(80,1120,st.sunT),340-230*Math.sin(Math.PI*st.sunT)];}
+function sky(){ // darken with low sun, draw sun & clouds
+  const I=sunI();ctx.fillStyle=`rgba(8,16,34,${0.55*(1-Math.max(0,Math.sin(Math.PI*st.sunT)))})`;ctx.fillRect(VB[0],VB[1],VB[2]-VB[0],GY-VB[1]);
+  const [sx,sy]=sunPos();if(st.sunT>0.02&&st.sunT<0.98){const g=ctx.createRadialGradient(sx,sy,8,sx,sy,120);g.addColorStop(0,'rgba(255,240,170,0.95)');g.addColorStop(0.3,'rgba(255,210,90,0.5)');g.addColorStop(1,'rgba(255,200,80,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx,sy,120,0,7);ctx.fill();ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(sx,sy,34,0,7);ctx.fill();}
+  if(st.cloud){for(const [cx,cy] of [[sx-60,sy+10],[sx+40,sy+20],[sx-10,sy-14]]){ctx.fillStyle='rgba(120,130,145,0.92)';for(const [dx,dy,r] of [[0,0,34],[38,-8,28],[70,4,30],[30,12,30]]){ctx.beginPath();ctx.arc(cx+dx-35,cy+dy,r,0,7);ctx.fill();}}}
+}
+function rays(targets){const I=sunI();if(I<0.05)return;const [sx,sy]=sunPos();ctx.save();ctx.strokeStyle=`rgba(255,220,90,${0.25+0.6*I})`;ctx.lineWidth=2;ctx.setLineDash([10,10]);ctx.lineDashOffset=-st.time*60;for(const [x,y] of targets){ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(x,y);ctx.stroke();}ctx.restore();}
+function house(x,w,h,col){const y=GY-h;ctx.fillStyle=col||'#e8dcc4';ctx.fillRect(x,y,w,h);ctx.fillStyle='#9a4a32';poly([[x-14,y],[x+w/2,y-70],[x+w+14,y]]);ctx.fill();ctx.fillStyle='#6b4a2f';ctx.fillRect(x+w/2-18,GY-60,36,60);}
+function bulbAt(x,y,b){if(b>0.05){const g=ctx.createRadialGradient(x,y,2,x,y,60*b+10);g.addColorStop(0,`rgba(255,235,150,${0.8*b})`);g.addColorStop(1,'rgba(255,220,120,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,60*b+10,0,7);ctx.fill();}
+  ctx.fillStyle=b>0.05?`rgba(255,${Math.round(240-40*b)},150,1)`:'#c9d2dc';ctx.beginPath();ctx.arc(x,y,12,0,7);ctx.fill();ctx.fillStyle='#777';ctx.fillRect(x-5,y-20,10,9);}
+/* ---------- solar 1: solar cells ---------- */
+function solarCell(){
+  const I=sunI(),P=st.P;sky();
+  // panel array (tilted glass-covered cells)
+  for(let k=0;k<3;k++){const x=130+k*150,y=GY-40;ctx.fillStyle='#5a6270';ctx.fillRect(x+60,y-10,8,50);
+    const pts=[[x,y],[x+130,y-60],[x+150,y-30],[x+20,y+30]];poly(pts);const g=ctx.createLinearGradient(x,y-60,x+150,y+30);g.addColorStop(0,'#1c3f8a');g.addColorStop(1,'#0e2252');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#c9d2dc';ctx.lineWidth=2;ctx.stroke();
+    ctx.strokeStyle='rgba(200,220,255,0.5)';ctx.lineWidth=1;for(let i=1;i<6;i++){const t=i/6;ctx.beginPath();ctx.moveTo(lerp(x,x+130,t),lerp(y,y-60,t));ctx.lineTo(lerp(x+20,x+150,t),lerp(y+30,y-30,t));ctx.stroke();}for(let j=1;j<3;j++){const t=j/3;ctx.beginPath();ctx.moveTo(lerp(x,x+20,t),lerp(y,y+30,t));ctx.lineTo(lerp(x+130,x+150,t),lerp(y-60,y-30,t));ctx.stroke();}
+    if(I>0.05){ctx.fillStyle=`rgba(255,255,255,${0.25*I})`;poly([[x+30,y-10],[x+90,y-38],[x+100,y-30],[x+40,y-2]]);ctx.fill();}}
+  rays([[200,GY-60],[350,GY-60],[500,GY-60]]);
+  // house with lamps, and well pump (book: "did you know")
+  house(700,200,150);for(const [x,y] of [[740,GY-110],[860,GY-110]])bulbAt(x,y,P);
+  pipe([[600,GY-20],[700,GY-20]],6,'#2a2f36',P,'rgba(255,226,110,0.95)',90);
+  ctx.fillStyle='#7a7f88';rr(960,GY-60,90,60,6);ctx.fill();ctx.fillStyle='#2b6fb0';ctx.fillRect(1010,GY,22,80);
+  pipe([[1020,GY+60],[1020,GY-150],[1090,GY-150]],8,'#4a525e',P,'#7fd3ff',100);ctx.fillStyle='#4a6f9a';rr(1080,GY-200,80,70,6);ctx.fill();
+  st.tank=clamp((st.tank||0)+P*0.002-0.0004,0,1);ctx.fillStyle='#3d8fd1';rr(1084,GY-134-62*st.tank,72,62*st.tank,4);ctx.fill();
+  pipe([[900,GY-20],[960,GY-20]],6,'#2a2f36',P,'rgba(255,226,110,0.95)',90);
+  lab('خلايا شمسية (مغطاة بلوح زجاجي)',330,GY-120);lab('الإنارة',800,GY-180);lab('مضخة ترفع ماء البئر',1050,GY+24);lab('خزان الماء',1120,GY-218);
+}
+/* ---------- solar 2: water heater + parabolic mirror ---------- */
+function solarHeater(){
+  const I=sunI();sky();
+  house(600,300,180);const rx=620,ry=GY-180;
+  // collector on the roof: black plate with tubes
+  poly([[rx+40,ry-6],[rx+150,ry-62],[rx+176,ry-46],[rx+66,ry+10]]);ctx.fillStyle='#14171c';ctx.fill();ctx.strokeStyle='#9aa3ad';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='#b87333';ctx.lineWidth=3;for(let i=1;i<6;i++){const t=i/6;ctx.beginPath();ctx.moveTo(lerp(rx+40,rx+66,t),lerp(ry-6,ry+10,t));ctx.lineTo(lerp(rx+150,rx+176,t),lerp(ry-62,ry-46,t));ctx.stroke();}
+  // tank
+  const tx=rx+200,ty=ry-110;ctx.fillStyle=metal(tx,tx+120);rr(tx,ty,120,56,26);ctx.fill();
+  const T=st.temp,col=`rgb(${Math.round(lerp(60,230,(T-20)/60))},${Math.round(lerp(140,90,(T-20)/60))},${Math.round(lerp(220,60,(T-20)/60))})`;ctx.fillStyle=col;rr(tx+8,ty+8,104,40,18);ctx.fill();
+  pipe([[rx+160,ry-56],[tx+10,ty+20]],5,'#b84a24',I,'#ffb36b',60);pipe([[tx+20,ty+48],[rx+70,ry+6]],5,'#2b6fb0',I,'#7fd3ff',60);
+  pipe([[tx+110,ty+40],[tx+110,GY-80],[tx+70,GY-80]],5,'#b84a24',T>35?0.6:0,'#ffb36b',50);
+  // parabolic trough (figure 9)
+  const px=200,V=GY-90,F=V-55;ctx.fillStyle='#5a6270';ctx.fillRect(px-6,V,12,GY-V);
+  ctx.strokeStyle='#e8ecf0';ctx.lineWidth=8;ctx.beginPath();for(let i=0;i<=30;i++){const x=-110+220*i/30,y=V-x*x/220;i?ctx.lineTo(px+x,y):ctx.moveTo(px+x,y);}ctx.stroke();
+  ctx.strokeStyle='#5a6270';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,V);ctx.lineTo(px,F);ctx.stroke();
+  if(I>0.05){ctx.save();ctx.strokeStyle=`rgba(255,220,90,${0.3+0.6*I})`;ctx.lineWidth=1.5;for(const x of [-95,-60,-25,25,60,95]){const yy=V-x*x/220;ctx.beginPath();ctx.moveTo(px+x,F-170);ctx.lineTo(px+x,yy);ctx.lineTo(px,F);ctx.stroke();}ctx.restore();}
+  const hot=Math.min(1,I);ctx.fillStyle=`rgb(${Math.round(30+200*hot)},${Math.round(30+60*hot)},30)`;ctx.beginPath();ctx.arc(px,F,10,0,7);ctx.fill();const py=V+70;
+  rays([[rx+110,ry-34],[px,F-170]]);
+  lab('لوح أسود (يمتص الأشعة)',rx+100,ry-90,rx+110,ry-34);lab('خزان الماء',tx+60,ty-20);lab('ماء ساخن',tx+60,GY-60);lab('مرايا بشكل قطع مكافئ',px,GY+24);
+}
+/* ---------- solar 3: desalination still (figure 10) ---------- */
+function solarStill(){
+  const I=sunI();sky();
+  const x0=300,x1=900,yb=GY-40,yt=GY-200;
+  ctx.fillStyle='#2b2f36';poly([[x0,yb+30],[x1,yb+30],[x1,yb-40],[x0,yb-40]]);ctx.fill();
+  ctx.fillStyle='#0f1114';ctx.fillRect(x0+20,yb-10,x1-x0-40,16);                                   // G black plate
+  ctx.fillStyle='rgba(70,150,210,0.85)';ctx.fillRect(x0+24,yb-26,x1-x0-48,18);                       // E salt water
+  ctx.fillStyle='rgba(200,230,255,0.25)';poly([[x0,yb-40],[x1,yb-40],[x1,yt+60],[x0,yt]]);ctx.fill();ctx.strokeStyle='rgba(230,240,255,0.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0,yt);ctx.lineTo(x1,yt+60);ctx.stroke(); // C glass
+  ctx.strokeStyle='#d6dde5';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x0-10,yt);ctx.lineTo(x0-120,yt-120);ctx.stroke();                     // B mirror
+  // evaporation and condensation
+  if(I>0.05){for(let i=0;i<24;i++){const t=((st.time*(0.3+0.5*I)+i/24)%1),x=x0+40+((i*61)%(x1-x0-80)),y=lerp(yb-28,yt+(x-x0)/(x1-x0)*60+8,t);ctx.fillStyle=`rgba(255,255,255,${0.5*(1-t)*I+0.1})`;ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}
+    for(let i=0;i<8;i++){const t=((st.time*0.25*I+i/8)%1),x=lerp(x0+40,x1-10,t),y=yt+(x-x0)/(x1-x0)*60+6;ctx.fillStyle='rgba(180,220,255,0.95)';ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();}}
+  pipe([[x1+10,yt+70],[x1+60,yt+70],[x1+60,GY-60]],6,'#4a525e',I,'#bfe3ff',40);ctx.fillStyle='rgba(200,230,255,0.35)';rr(x1+30,GY-60,60,60,6);ctx.fill();ctx.fillStyle='#7fd3ff';rr(x1+34,GY-4-52*st.pure,52,52*st.pure,4);ctx.fill();
+  pipe([[x0-80,yb-18],[x0+24,yb-18]],6,'#4a525e',0.3,'#3d8fd1',30);
+  rays([[600,yt+30],[x0-60,yt-60]]);
+  const L=(s,x,y,tx,ty)=>lab(s,x,y,tx,ty);L('A: دخول الماء المالح',x0-110,yb+20,x0-60,yb-18);L('B: المرآة',x0-170,yt-150,x0-80,yt-80);L('C: غطاء زجاجي',600,yt-20,600,yt+30);L('D: خروج الماء المقطر',x1+120,GY-90,x1+60,GY-60);L('E: ماء مالح',520,yb+50,520,yb-18);L('G: صفيحة سوداء',760,yb+50,760,yb-2);
+  gauge(40,40,'الماء النقي المجمّع',st.pure,'#7fd3ff');
+}
+/* ---------- wind ---------- */
+function windFarm(){
+  const v=st.wind;
+  // wind streaks
+  ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=2;for(let i=0;i<Math.round(v*2.2);i++){const y=80+((i*71)%360),x=((st.time*v*30+i*137)%1500)-200;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+40,y-6,x+80,y);ctx.stroke();}
+  for(const [x,s,ph] of [[180,0.55,1],[300,0.7,2.2]])turbineW(x,s,ph,true);
+  turbineW(560,1,0,false);
+  shaftCable();grid(620,GY-30);
+  lab('ريش المروحة',560,GY-470);lab('مولد كهربائي (داخل الحاوية)',650,GY-360,575,GY-338);lab('البرج',600,GY-150,565,GY-150);
+}
+function turbineW(x,s,ph,bg){const h=330*s,y=GY-h;ctx.fillStyle=bg?'#c7ced6':vmetal(y,GY,['#f4f6f8','#d6dbe0','#aab2bb']);poly([[x-8*s,y],[x+8*s,y],[x+14*s,GY],[x-14*s,GY]]);ctx.fill();
+  ctx.fillStyle='#e8ecf0';rr(x-14*s,y-14*s,46*s,26*s,8*s);ctx.fill();if(!bg){ctx.fillStyle='#2a4f86';rr(x-4,y-10,30,18,4);ctx.fill();}
+  for(let k=0;k<3;k++){const a=st.ang*(bg?0.8:1)+ph+k*2*Math.PI/3;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=bg?'#dfe4e9':'#ffffff';ctx.beginPath();ctx.moveTo(-5*s,0);ctx.quadraticCurveTo(-10*s,-80*s,-2*s,-150*s);ctx.lineTo(4*s,-150*s);ctx.quadraticCurveTo(8*s,-60*s,5*s,0);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.15)';ctx.stroke();ctx.restore();}
+  ctx.fillStyle='#b9c1cb';ctx.beginPath();ctx.arc(x,y,9*s,0,7);ctx.fill();}
+function shaftCable(){ctx.strokeStyle='#2a2f36';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(570,GY-30);ctx.lineTo(620,GY-30);ctx.stroke();ctx.fillStyle='#3a3f47';rr(590,GY-60,60,60,6);ctx.fill();txt('محولة',620,GY-30,11,'#cfd8e6',700);}
+/* ---------- biofuel ---------- */
+const BIO={eth:{n:'وقود الإيثانول',crops:{cane:'قصب السكر',corn:'الذرة',date:'التمر',sweet:'البطاطا الحلوة'}},dsl:{n:'وقود الديزل الحيوي',crops:{soy:'فول الصويا',palm:'زيت النخيل',sun:'عباد الشمس'}}};
+function plant(x,k,s){const y=GY;ctx.strokeStyle='#3f7a2a';ctx.lineWidth=3;
+  if(k==='cane'){for(let i=-1;i<=1;i++){ctx.strokeStyle='#7aa84a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+i*6,y);ctx.lineTo(x+i*8,y-70*s);ctx.stroke();ctx.strokeStyle='#4d8a2e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+i*8,y-60*s);ctx.quadraticCurveTo(x+i*8+20,y-80*s,x+i*8+28,y-60*s);ctx.stroke();}}
+  else if(k==='corn'){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-70*s);ctx.stroke();ctx.fillStyle='#f0c43a';rr(x+3,y-50*s,9,22*s,4);ctx.fill();ctx.strokeStyle='#4d8a2e';ctx.beginPath();ctx.moveTo(x,y-30*s);ctx.quadraticCurveTo(x-20,y-44*s,x-26,y-30*s);ctx.stroke();}
+  else if(k==='date'||k==='palm'){ctx.strokeStyle='#7a5a3a';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+4,y-90*s);ctx.stroke();ctx.strokeStyle='#3f8a2a';ctx.lineWidth=3;for(let i=0;i<7;i++){const a=-Math.PI+i*Math.PI/6;ctx.beginPath();ctx.moveTo(x+4,y-90*s);ctx.quadraticCurveTo(x+4+Math.cos(a)*24,y-90*s-20,x+4+Math.cos(a)*40,y-90*s+Math.abs(Math.sin(a))*-4+18);ctx.stroke();}ctx.fillStyle=k==='date'?'#b8641a':'#d8401a';ctx.beginPath();ctx.arc(x+4,y-80*s,6,0,7);ctx.fill();}
+  else if(k==='sun'){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-60*s);ctx.stroke();ctx.fillStyle='#f5c518';for(let i=0;i<10;i++){const a=i/10*6.28;ctx.beginPath();ctx.ellipse(x+Math.cos(a)*10,y-62*s+Math.sin(a)*10,6,3,a,0,7);ctx.fill();}ctx.fillStyle='#6b4a1a';ctx.beginPath();ctx.arc(x,y-62*s,7,0,7);ctx.fill();}
+  else if(k==='soy'){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-40*s);ctx.stroke();ctx.fillStyle='#6aa83a';for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(x+(i%2?10:-10),y-12-i*8,9,5,0,0,7);ctx.fill();}ctx.fillStyle='#c9b46a';ctx.beginPath();ctx.ellipse(x+4,y-38*s,4,8,0.4,0,7);ctx.fill();}
+  else{ctx.fillStyle='#8a4a8a';ctx.beginPath();ctx.ellipse(x,y-12,16,12,0,0,7);ctx.fill();ctx.strokeStyle='#3f8a2a';ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x,y-50);ctx.stroke();}}
+function biofuel(){
+  const run=st.bioRun;sky();
+  for(let i=0;i<10;i++)plant(40+i*34,st.crop,0.8+((i*37)%5)/20);
+  // truck carrying harvest
+  const tx=380+((st.time*60)%160)*(run?1:0);ctx.fillStyle='#c9302c';rr(tx,GY-46,70,30,5);ctx.fill();ctx.fillStyle='#7a9a3a';rr(tx+4,GY-56,46,14,4);ctx.fill();ctx.fillStyle='#1d1f22';for(const d of [14,56]){ctx.beginPath();ctx.arc(tx+d,GY-14,9,0,7);ctx.fill();}
+  // factory
+  const fx=560;ctx.fillStyle='#d6d2c8';rr(fx,GY-200,240,200,6);ctx.fill();ctx.fillStyle='#9a958a';ctx.fillRect(fx,GY-210,240,12);
+  for(const [x,h] of [[fx+30,140],[fx+100,160]]){ctx.fillStyle=metal(x,x+50);rr(x,GY-h,50,h-20,20);ctx.fill();}
+  if(run){for(let i=0;i<6;i++){const t=((st.time*0.6+i/6)%1);ctx.fillStyle=`rgba(255,255,255,${0.5*(1-t)})`;ctx.beginPath();ctx.arc(fx+55+i*3,GY-170-t*60,6+t*10,0,7);ctx.fill();}}
+  ctx.fillStyle='#4a6f3a';rr(fx+170,GY-120,50,120,4);ctx.fill();txt(st.bio==='eth'?'تخمير وتقطير':'عصر ومعالجة كيميائية',fx+120,GY-226,13,'#123',800);
+  pipe([[fx+240,GY-40],[fx+300,GY-40]],8,'#4a525e',run?0.8:0,st.bio==='eth'?'#d9f0ff':'#e8c050',60);
+  // barrels
+  const nB=Math.floor(st.fuel*8);for(let i=0;i<nB;i++){const bx=fx+310+(i%4)*34,by=GY-34-Math.floor(i/4)*36;ctx.fillStyle=st.bio==='eth'?'#2f7fd6':'#d9a441';rr(bx,by,28,34,5);ctx.fill();ctx.fillStyle='rgba(0,0,0,0.25)';ctx.fillRect(bx,by+10,28,3);ctx.fillRect(bx,by+22,28,3);}
+  // car running on biofuel
+  const cx=980+(st.carX||0);car(cx,GY);
+  lab('المحاصيل: '+BIO[st.bio].crops[st.crop],210,GY+24,undefined,undefined,'#c8ffb0');lab('مصنع إنتاج الوقود الحيوي',fx+120,GY+24);lab(BIO[st.bio].n,fx+370,GY-110,undefined,undefined,'#ffd27a');lab('سيارة تعمل بالوقود الحيوي',1040,GY+24);
+  gauge(40,40,'الوقود الحيوي المنتج',st.fuel,'#ffd27a');
+}
+function car(x,y){ctx.fillStyle='#2f7fd6';ctx.beginPath();ctx.moveTo(x,y-18);ctx.lineTo(x+10,y-44);ctx.lineTo(x+40,y-60);ctx.lineTo(x+90,y-60);ctx.lineTo(x+112,y-40);ctx.lineTo(x+140,y-36);ctx.lineTo(x+142,y-18);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#bfe0ff';ctx.beginPath();ctx.moveTo(x+46,y-54);ctx.lineTo(x+86,y-54);ctx.lineTo(x+102,y-40);ctx.lineTo(x+36,y-40);ctx.closePath();ctx.fill();
+  for(const d of [28,112]){ctx.fillStyle='#16181b';ctx.beginPath();ctx.arc(x+d,y-14,14,0,7);ctx.fill();ctx.save();ctx.translate(x+d,y-14);ctx.rotate((st.carX||0)/14);ctx.fillStyle='#9aa1a9';ctx.fillRect(-2,-9,4,18);ctx.restore();}
+  ctx.fillStyle='#ffe08a';ctx.fillRect(x+136,y-34,6,6);}
+/* ---------- tidal ---------- */
+function tidal(){
+  const sea=st.sea,basin=st.basin,yS=GY-110-sea*150,yB=GY-110-basin*150;
+  // sea (left) and basin (right)
+  const g=ctx.createLinearGradient(0,yS,0,GY+60);g.addColorStop(0,'#3d8fd1');g.addColorStop(1,'#163f72');ctx.fillStyle=g;ctx.fillRect(VB[0]-10,yS,520-(VB[0]-10),GY-yS);
+  ctx.fillStyle=g;ctx.fillRect(580,yB,320,GY-yB);ctx.fillStyle='#6d5a42';poly([[900,GY],[900,GY-280],[930,GY-270],[960,GY]]);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=2;for(let x=Math.floor(VB[0]/40)*40;x<520;x+=40){const w=Math.sin(st.time*2+x/30)*4;ctx.beginPath();ctx.moveTo(x,yS+w);ctx.quadraticCurveTo(x+10,yS+w-4,x+20,yS+w);ctx.stroke();}
+  // barrage with turbine tunnel
+  ctx.fillStyle=vmetal(GY-300,GY,['#d8d4cc','#b6b0a6','#8f897f']);ctx.fillRect(520,GY-300,60,300);
+  ctx.fillStyle='#1b2028';rr(505,GY-80,90,56,10);ctx.fill();
+  const flow=st.flow,dir=Math.sign(flow);ctx.save();ctx.translate(550,GY-52);ctx.fillStyle='#1b2028';ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.fill();for(let i=0;i<6;i++){ctx.save();ctx.rotate(st.ang+i*Math.PI/3);ctx.fillStyle='#d6dde5';ctx.fillRect(-3,-20,6,18);ctx.restore();}ctx.restore();
+  if(Math.abs(flow)>0.03){ctx.strokeStyle='rgba(200,235,255,0.85)';ctx.lineWidth=3;for(let i=0;i<5;i++){const t=((st.time*1.2*Math.abs(flow)*3+i/5)%1),x=dir>0?lerp(440,660,t):lerp(660,440,t);ctx.beginPath();ctx.moveTo(x,GY-58+i%2*14);ctx.lineTo(x+dir*20,GY-58+i%2*14);ctx.stroke();}}
+  // generator house on top of the barrage + line to city
+  ctx.fillStyle='#e3dfd6';rr(500,GY-360,100,60,6);ctx.fill();ctx.fillStyle='#2a4f86';rr(520,GY-345,60,30,6);ctx.fill();ctx.fillStyle='#5a6270';ctx.fillRect(546,GY-300,8,224);
+  ctx.strokeStyle='#2a2f36';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(600,GY-340);ctx.lineTo(930,GY-290);ctx.stroke();grid(930,GY-290);
+  // moon
+  const mx=200+120*Math.cos(st.tide),my=110+30*Math.sin(st.tide);ctx.fillStyle='#e9eef7';ctx.beginPath();ctx.arc(mx,my,22,0,7);ctx.fill();ctx.fillStyle='rgba(61,111,168,0.9)';ctx.beginPath();ctx.arc(mx+9,my-5,20,0,7);ctx.fill();
+  const rising=Math.cos(st.tide)>0;lab(rising?'حالة المد: منسوب البحر يرتفع':'حالة الجزر: منسوب البحر ينخفض',260,yS-30,undefined,undefined,rising?'#9fe0ff':'#ffd27a');
+  lab('البحر',200,GY+24);lab('الحوض',760,GY+24);lab('سد مع توربين',550,GY+24);lab('المولد',550,GY-380);
+  gauge(40,40,'منسوب ماء البحر',st.sea,'#7fd3ff');
+}
+/* ---------- map ---------- */
+const NODES={root:[600,110,'مصادر الطاقة المتجددة'],s:[150,270,'الطاقة الشمسية'],w:[450,270,'طاقة الرياح'],b:[750,270,'طاقة الوقود الحيوي'],t:[1050,270,'طاقة المد والجزر']};
+function node(k,hl){const [x,y,t]=NODES[k];ctx.font=`800 19px ${FONT}`;const w=Math.max(170,ctx.measureText(t).width+44),h=56;const hot=hoverNode===k;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.35)';ctx.shadowBlur=14;ctx.shadowOffsetY=5;const g=ctx.createLinearGradient(0,y-h/2,0,y+h/2);g.addColorStop(0,hl[0]);g.addColorStop(1,hl[1]);ctx.fillStyle=g;rr(x-w/2,y-h/2,w,h,16);ctx.fill();ctx.restore();
+  if(hot){ctx.strokeStyle='#fff';ctx.lineWidth=3;rr(x-w/2,y-h/2,w,h,16);ctx.stroke();}txt(t,x,y+1,19,'#fff',800);return [x,y,w,h];}
+let hoverNode=null;const NB={};
+function mapView(){
+  ctx.fillStyle='rgba(8,20,41,0.6)';rr(40,40,1120,520,26);ctx.fill();
+  for(const k of ['s','w','b','t']){const A=NODES.root,B=NODES[k];ctx.strokeStyle='rgba(230,238,250,0.75)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(A[0],A[1]+28);ctx.lineTo(A[0],190);ctx.lineTo(B[0],190);ctx.lineTo(B[0],B[1]-28);ctx.stroke();ctx.fillStyle='rgba(230,238,250,0.85)';ctx.beginPath();ctx.moveTo(B[0],B[1]-26);ctx.lineTo(B[0]-7,B[1]-38);ctx.lineTo(B[0]+7,B[1]-38);ctx.closePath();ctx.fill();}
+  NB.root=node('root',['#2fb36a','#176a3c']);NB.s=node('s',['#f0a52a','#b5671a']);NB.w=node('w',['#4aa8e0','#1d5f8a']);NB.b=node('b',['#6aa83a','#3a6a1a']);NB.t=node('t',['#2f6fd6','#1a3f8a']);
+  ctx.fillStyle='rgba(255,255,255,0.08)';rr(140,340,920,190,18);ctx.fill();txt('لماذا تُفضَّل الطاقة المتجددة على الطاقة غير المتجددة؟',600,366,17,'#ffd27a',800);
+  ['1- لأنها طاقة لا تُستنفذ.','2- لأنها طاقة نظيفة (غير ملوثة) على عكس الوقود الأحفوري.','3- يمكن أن تكون متاحة محلياً خلافاً للوقود الأحفوري.','4- قلة تكاليف إنتاج الطاقة منها.'].forEach((s,i)=>txt(s,1030,402+i*30,16,'#e9eef7',700,'right'));
+  txt('اضغط على أي مصدر لمشاهدة محاكاته',600,545,14,'#9fe0ff',700);
+}
+/* ---------- chain & readout ---------- */
+const CHAIN={s_cell:['طاقة ضوئية (الشمس)','طاقة كهربائية (الخلية الشمسية)'],s_heat:['طاقة ضوئية (الشمس)','طاقة حرارية (تسخين الماء)'],s_still:['طاقة ضوئية (الشمس)','طاقة حرارية (تبخير الماء)','ماء نقي'],w:['طاقة حركية (الرياح)','طاقة حركية (المروحة)','طاقة كهربائية'],b:['طاقة ضوئية (الشمس)','طاقة كيميائية في النبات','وقود حيوي سائل','طاقة حركية (السيارة)'],t:['طاقة حركية (المد والجزر)','طاقة حركية (التوربين)','طاقة كهربائية']};
+function chainKey(){return st.tab==='s'?'s_'+st.sm:st.tab;}
+function chain(){const c=CHAIN[chainKey()];if(!c)return;ctx.font=`800 14px ${FONT}`;const ws=c.map(s=>ctx.measureText(s).width+26),tot=ws.reduce((a,b)=>a+b,0)+(c.length-1)*34;let x=600+tot/2;const y=22,on=st.act>0.05;
+  c.forEach((s,i)=>{const w=ws[i];x-=w;ctx.fillStyle=on?['#8a6a1a','#8a3a1a','#1d5f8a','#1f7a3c'][i%4]:'rgba(8,20,41,0.8)';rr(x,y-14,w,28,12);ctx.fill();ctx.strokeStyle=on?'#ffd27a':'rgba(160,190,230,0.3)';ctx.lineWidth=1.5;rr(x,y-14,w,28,12);ctx.stroke();txt(s,x+w/2,y+1,14,on?'#fff':'#a3b3cc',800);
+    if(i<c.length-1){ctx.fillStyle=on?'#ffd27a':'rgba(160,190,230,0.5)';ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x-24,y-8);ctx.lineTo(x-24,y+8);ctx.closePath();ctx.fill();x-=34;}});}
+function readout(){if(st.tab==='map')return;let t='',v='';
+  if(st.tab==='s'&&st.sm==='heat'){t='درجة حرارة الماء';v=st.temp.toFixed(0)+' °C';}else if(st.tab==='s'&&st.sm==='still'){t='شدة أشعة الشمس';v=Math.round(sunI()*100)+' %';}
+  else if(st.tab==='w'){t='سرعة الرياح';v=st.wind.toFixed(1)+' m/s';}else if(st.tab==='b'){t='حالة الإنتاج';v=st.bioRun?'يعمل':'متوقف';}else{t='القدرة الكهربائية';v=Math.round(st.P*(st.tab==='s'?5:st.tab==='w'?3000:200))+(st.tab==='s'?' kW':' kW');}
+  const x=950,y=40;ctx.fillStyle='rgba(8,20,41,0.96)';rr(x,y,220,58,12);ctx.fill();txt(t,x+110,y+16,13,'#a3b3cc',700);ctx.save();ctx.direction=/[؀-ۿ]/.test(v)?'rtl':'ltr';txt(v,x+110,y+40,20,st.act>0.05?'#8ff0b0':'#cfd8e6',800,'center',MONO);ctx.restore();
+  if(st.tab==='w'){if(st.wind<5.4){ctx.fillStyle='rgba(140,30,20,0.92)';rr(x,y+66,220,30,10);ctx.fill();txt('سرعة أقل من 5.4 m/s غير كافية',x+110,y+81,13,'#ffe0d8',800);}}}
+/* ---------- simulation ---------- */
+function step(dt){
+  st.sunT=st.autoSun?((st.sunT+dt*0.03)%1):st.sunT;const I=sunI();
+  let om=0;st.act=0;
+  if(st.tab==='s'){if(st.sm==='cell'){st.P=lerp(st.P,I,Math.min(1,dt*3));st.act=st.P;}else if(st.sm==='heat'){st.temp=clamp(st.temp+dt*(I*6-(st.temp-20)*0.04),15,80);st.act=I;}else{st.pure=clamp(st.pure+dt*I*0.02,0,1);st.act=I;}}
+  else if(st.tab==='w'){const v=st.wind;om=v*0.9;st.P=lerp(st.P,v<5.4?0:clamp(Math.pow(v/12,3),0,1),Math.min(1,dt*2));st.act=st.P;}
+  else if(st.tab==='b'){if(st.bioRun){st.fuel=clamp(st.fuel+dt*0.04,0,1);}if(st.fuel>0.05&&st.bioRun){st.carX=((st.carX||0)+dt*60)%220;}st.act=st.bioRun?1:0;}
+  else if(st.tab==='t'){st.tide+=dt*0.35*st.tspd;st.sea=0.5+0.42*Math.sin(st.tide);const d=st.sea-st.basin;st.flow=st.gateOpen?d*2.2:0;st.basin=clamp(st.basin+st.flow*dt*0.3,0,1);om=st.flow*14;st.P=lerp(st.P,clamp(Math.abs(st.flow)*2.5,0,1),Math.min(1,dt*3));st.act=st.P;}
+  st.om=lerp(st.om,om,Math.min(1,dt*2));st.ang+=st.om*dt;
+  if(AC){hum.gain.setTargetAtTime(st.sound?Math.min(0.035,Math.abs(st.om)*0.004):0,AC.currentTime,0.1);ho.frequency.setTargetAtTime(40+Math.abs(st.om)*5,AC.currentTime,0.1);}
+}
+function render(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b1a30';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(dpr*cam.k*K,0,0,dpr*cam.k*K,dpr*(cam.tx+cam.k*OX),dpr*(cam.ty+cam.k*OY));
+  scene();
+  if(st.tab==='map')mapView();else if(st.tab==='s'){st.sm==='cell'?solarCell():st.sm==='heat'?solarHeater():solarStill();}else if(st.tab==='w')windFarm();else if(st.tab==='b')biofuel();else tidal();
+  chain();readout();
+}
+/* ---------- text ---------- */
+function updNow(){
+  const n=$('now');let t='',c='';const I=sunI();
+  if(st.tab==='map')t='أهم مصادر الطاقة المتجددة (البديلة): الطاقة الشمسية، وطاقة الرياح، وطاقة الوقود الحيوي، وطاقة المد والجزر.';
+  else if(st.tab==='s'){if(I<0.05)t='لا توجد أشعة شمس كافية (ليل). حرّك الشمس أو أزل الغيوم.';else{c='good';
+    t=st.sm==='cell'?'الخلية الشمسية تحوّل طاقة ضوء الشمس إلى طاقة كهربائية تضيء البيت وتشغّل مضخة ترفع مياه البئر. الغيوم تقلل الأشعة فتقل الكهرباء.':st.sm==='heat'?'السخان الشمسي يجمع الأشعة الساقطة على لوح معدني أسود (يمتص أكبر كمية ممكنة من الأشعة) فيسخن الماء ويُخزن في الخزان. والمرايا بشكل قطع مكافئ تجمع الأشعة في نقطة للحصول على حرارة التسخين.':'أشعة الشمس ترفع درجة حرارة الماء المالح فيتبخر، ويتكاثف البخار على الغطاء الزجاجي وينساب ماءً نقياً يُجمع خارج المقطر الشمسي.';}}
+  else if(st.tab==='w'){if(st.wind<5.4)t='سرعة الرياح أقل من 5.4 m/s فلا تكفي لتوليد طاقة مفيدة. زد سرعة الرياح.';else{c='good';t='تؤثر الرياح بقوة في ريش المروحة فتدور، والمروحة متصلة بمولد كهربائي فتدور نواته وتتولد الطاقة الكهربائية. حركة الهواء أسرع في المناطق الساحلية والصحراوية.';}}
+  else if(st.tab==='b'){c=st.bioRun?'good':'';t=st.bio==='eth'?`وقود الإيثانول السائل يستخرج من ${BIO.eth.crops[st.crop]} ثم يعالج بعمليات وبنسب محددة، ويستعمل أيضاً في تشغيل بعض أنواع السيارات.`:`وقود الديزل الحيوي يستخرج من النباتات الحاوية على الزيوت مثل ${BIO.dsl.crops[st.crop]} بعد معالجتها كيميائياً.`;if(!st.bioRun)t+=' اضغط «ابدأ الإنتاج».';}
+  else{c=st.gateOpen?'good':'';const rising=Math.cos(st.tide)>0;t=(rising?'وقت المد يرتفع منسوب ماء البحر':'وقت الجزر ينخفض منسوب ماء البحر')+'؛ فارق ارتفاع وانخفاض منسوب المياه وحركتها يندفع خلال التوربينات فتدور وتولد الطاقة الكهربائية (في الاتجاهين).';if(!st.gateOpen)t+=' افتح بوابة التوربين.';}
+  n.textContent=t;n.className=c;
+  document.querySelectorAll('#side section').forEach(s=>s.style.display=s.dataset.t===st.tab?'':'none');
+  for(const k of ['s','w','b','t'])$('c'+k).style.display=st.tab===k?'contents':'none';
+  document.querySelectorAll('#tab button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===st.tab));
+  document.querySelectorAll('#sm button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.sm));
+  $('bCloud').setAttribute('aria-pressed',st.cloud);$('bAuto').setAttribute('aria-pressed',st.autoSun);$('vWind').textContent=st.wind.toFixed(1)+' m/s';
+  document.querySelectorAll('#bio button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===st.bio));
+  const cs=$('crop');if(cs.dataset.b!==st.bio){cs.dataset.b=st.bio;cs.innerHTML='';for(const [k,v] of Object.entries(BIO[st.bio].crops)){const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',k===st.crop);b.onclick=()=>{wake();st.crop=k;click(1800);updNow();};cs.appendChild(b);}}
+  cs.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',Object.keys(BIO[st.bio].crops)[i]===st.crop));
+  $('bBio').textContent=st.bioRun?'⏹ أوقف الإنتاج':'▶ ابدأ الإنتاج';$('bBio').setAttribute('aria-pressed',st.bioRun);
+  $('bGate').textContent=st.gateOpen?'أغلق بوابة التوربين':'افتح بوابة التوربين';$('bGate').setAttribute('aria-pressed',st.gateOpen);$('vT').textContent='×'+st.tspd;
+}
+
+/* ---------- audio ---------- */
+let AC=null,master=null,hum=null,ho=null;
+function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=st.sound?1:0;master.connect(AC.destination);
+  ho=AC.createOscillator();ho.type='sawtooth';ho.frequency.value=40;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=380;hum=AC.createGain();hum.gain.value=0;ho.connect(lp);lp.connect(hum);hum.connect(master);ho.start();}catch(e){AC=null;}}
+function click(fq,g){if(!AC||!st.sound)return;const t=AC.currentTime,buf=AC.createBuffer(1,Math.round(AC.sampleRate*0.05),AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*0.005));
+  const s=AC.createBufferSource();s.buffer=buf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fq||2200;bp.Q.value=2;const gg=AC.createGain();gg.gain.value=g||0.35;s.connect(bp);bp.connect(gg);gg.connect(master);s.start(t);}
+let lastTick=0;function tick(){if(!AC||!st.sound)return;const t=AC.currentTime;if(t-lastTick<0.04)return;lastTick=t;click(4200,0.06);}
+/* ---------- controls ---------- */
+const wake=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();};
+function setTab(t){wake();st.tab=t;st.om=0;st.P=0;click(1800);updNow();}
+document.querySelectorAll('#tab button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+const holdRep=(el,fn)=>{let t1,t2;const stop=()=>{clearTimeout(t1);clearInterval(t2);};el.addEventListener('pointerdown',e=>{e.preventDefault();fn();t1=setTimeout(()=>t2=setInterval(fn,110),400);});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,stop));};
+document.querySelectorAll('#sm button').forEach(b=>b.onclick=()=>{wake();st.sm=b.dataset.m;click(1800);updNow();});
+holdRep($('sunM'),()=>{wake();st.autoSun=false;st.sunT=clamp(st.sunT-0.03,0,1);updNow();});holdRep($('sunP'),()=>{wake();st.autoSun=false;st.sunT=clamp(st.sunT+0.03,0,1);updNow();});
+$('bCloud').onclick=()=>{wake();st.cloud=!st.cloud;click(1800);updNow();};$('bAuto').onclick=()=>{wake();st.autoSun=!st.autoSun;click(1800);updNow();};
+holdRep($('wM'),()=>{wake();st.wind=Math.max(0,+(st.wind-0.6).toFixed(1));click(1900);updNow();});holdRep($('wP'),()=>{wake();st.wind=Math.min(15,+(st.wind+0.6).toFixed(1));click(1900);updNow();});
+document.querySelectorAll('#bio button').forEach(b=>b.onclick=()=>{wake();st.bio=b.dataset.b;st.crop=Object.keys(BIO[st.bio].crops)[0];st.fuel=0;click(1800);updNow();});
+$('bBio').onclick=()=>{wake();st.bioRun=!st.bioRun;click(1500);updNow();};
+$('bGate').onclick=()=>{wake();st.gateOpen=!st.gateOpen;click(1500);updNow();};
+$('tM').onclick=()=>{wake();st.tspd=Math.max(1,st.tspd-1);updNow();};$('tP').onclick=()=>{wake();st.tspd=Math.min(4,st.tspd+1);updNow();};
+$('bLens').onclick=()=>{st.lens=!st.lens;$('bLens').setAttribute('aria-pressed',st.lens);click(2200);};
+$('bPanel').onclick=()=>{st.panel=!st.panel;$('bPanel').setAttribute('aria-pressed',st.panel);layout();};
+const bSound=$('bSound');bSound.onclick=()=>{wake();st.sound=!st.sound;bSound.setAttribute('aria-pressed',st.sound);bSound.querySelector('.w').style.opacity=st.sound?1:0.15;if(master)master.gain.value=st.sound?1:0;};
+function resetView(){cam.k=1;cam.tx=0;cam.ty=0;}
+$('bReset').onclick=()=>{Object.assign(st,{sunT:0.5,cloud:false,autoSun:false,temp:20,pure:0,wind:8,bioRun:false,fuel:0,carX:0,tide:0,tspd:1,sea:0.5,basin:0.5,gateOpen:true,tank:0});resetView();click(1500);updNow();};
+const toast=$('toast');function showToast(t){toast.textContent=t;toast.classList.add('on');clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.classList.remove('on'),2600);}
+$('bFull').onclick=()=>{const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return;}
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>showToast('ملء الشاشة غير متاح هنا'));}catch(_){showToast('ملء الشاشة غير متاح هنا');}}else showToast('ملء الشاشة غير متاح هنا');};
+/* pointer: tap a node on the map; pinch/wheel zoom; drag to pan when zoomed */
+function hitNode(lx,ly){if(st.tab!=='map')return null;for(const k of Object.keys(NB)){const [x,y,w,h]=NB[k];if(Math.abs(lx-x)<w/2&&Math.abs(ly-y)<h/2)return k;}return null;}
+const NODE_TAB={s:'s',w:'w',b:'b',t:'t'};
+function clampCam(){cam.k=clamp(cam.k,1,5);cam.tx=Math.min(0,Math.max(W*(1-cam.k),cam.tx));cam.ty=Math.min(0,Math.max(H*(1-cam.k),cam.ty));}
+function zoomAt(k,px,py){const k0=cam.k;k=clamp(k,1,5);cam.tx=px-(px-cam.tx)*k/k0;cam.ty=py-(py-cam.ty)*k/k0;cam.k=k;clampCam();}
+$('bZin').onclick=()=>zoomAt(cam.k*1.3,OX+CW*K/2,OY+CH*K/2);
+$('bZout').onclick=()=>zoomAt(cam.k/1.3,OX+CW*K/2,OY+CH*K/2);
+const ptrs=new Map();let pinch=null,pan=null,lastTap=0;
+cv.addEventListener('pointerdown',e=>{wake();cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){pan=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:cam.k,tx:cam.tx,ty:cam.ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};return;}
+  const [lx,ly]=toLocal(e.clientX,e.clientY),k=hitNode(lx,ly);if(k&&NODE_TAB[k]){setTab(NODE_TAB[k]);return;}
+  pan={x:e.clientX,y:e.clientY,tx:cam.tx,ty:cam.ty,t:performance.now()};});
+cv.addEventListener('pointermove',e=>{const [lx,ly]=toLocal(e.clientX,e.clientY);
+  if(!ptrs.has(e.pointerId)){hoverNode=hitNode(lx,ly);cv.style.cursor=hoverNode&&NODE_TAB[hoverNode]?'pointer':(cam.k>1?'grab':'default');return;}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,k=clamp(pinch.k*d/pinch.d,1,5);cam.tx=cx-(pinch.cx-pinch.tx)*k/pinch.k;cam.ty=cy-(pinch.cy-pinch.ty)*k/pinch.k;cam.k=k;clampCam();return;}
+  if(pan&&cam.k>1){cam.tx=pan.tx+e.clientX-pan.x;cam.ty=pan.ty+e.clientY-pan.y;clampCam();}});
+function up(e){if(pan&&ptrs.size===1){const now=performance.now(),mv=Math.hypot(e.clientX-pan.x,e.clientY-pan.y);if(mv<8&&now-pan.t<300){if(now-lastTap<320){resetView();lastTap=0;}else lastTap=now;}}
+  ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0)pan=null;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(cam.k*Math.exp(-e.deltaY*0.0015),e.clientX,e.clientY);},{passive:false});
+addEventListener('resize',()=>{clearTimeout(layout.t);layout.t=setTimeout(()=>{updNow();layout();},100);});
+let last=performance.now(),fps=60,fc=0,ft=0,ut=0;
+function frame(now){let dt=(now-last)/1000;last=now;if(dt>0.05)dt=0.05;if(dt<=0)dt=1/60;st.time+=dt;step(dt);render();ut+=dt;if(ut>0.4){ut=0;updNow();}fc++;ft+=dt;if(ft>1){fps=fc/ft;fc=0;ft=0;}requestAnimationFrame(frame);}
+window.__sim={st,get fps(){return fps;},setTab};
+if(innerHeight>innerWidth*1.05){st.panel=true;$('bPanel').setAttribute('aria-pressed',true);}
+updNow();layout();requestAnimationFrame(frame);
+})();
+</script>
+<script>
+(()=>{ // stop double-tap / pinch zoom and page dragging outside the canvas
+  const inSide=t=>t&&t.closest&&t.closest('#side');
+  document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+  for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1||!inSide(e.target))e.preventDefault();},{passive:false});
+  let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&!inSide(e.target)&&e.target.tagName!=='CANVAS')e.preventDefault();lastT=n;},{passive:false});
+  addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0);});
+})();
+</script>
+</body>
+</html>
