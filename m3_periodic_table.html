@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>/* فصل مجاني: ينفتح من داخل المنصة بدون اشتراك */(function(){if(window.top===window.self)location.replace('portal.html');})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الجدول الدوري</title>
+<style>
+:root{color-scheme:dark;background:#081429;color:#eaf0fa;font-family:system-ui,Tahoma,sans-serif}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+.stage{position:relative;width:100%;height:100%;background:radial-gradient(ellipse at 50% 42%,#1d3d6e 0%,#10264a 48%,#081429 100%);overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(234,240,250,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(234,240,250,.035) 1px,transparent 1px);background-size:32px 32px;pointer-events:none}
+.vp{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.vp.drag{cursor:grabbing}
+.pt{position:absolute;left:0;top:0;transform-origin:0 0;direction:ltr}
+.el{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:calc(var(--u)*.13);color:#0b1830;cursor:pointer;
+  background:linear-gradient(155deg,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),var(--c);border:1px solid rgba(255,255,255,.45);
+  box-shadow:0 calc(var(--u)*.05) calc(var(--u)*.14) rgba(0,0,0,.35),inset 0 calc(var(--u)*-.05) 0 rgba(0,0,0,.12);transition:transform .15s,box-shadow .15s}
+.el:hover,.el:focus-visible{transform:scale(1.14);z-index:3;outline:none;box-shadow:0 0 0 2px #fff,0 0 calc(var(--u)*.45) var(--c)}
+.el{padding-top:calc(var(--u)*.19)}.el .z{position:absolute;top:calc(var(--u)*.045);left:calc(var(--u)*.08);font-size:calc(var(--u)*.15);font-weight:700;opacity:.8}
+.el .s{font-size:calc(var(--u)*.31);font-weight:800;line-height:1}
+.el .n{font-size:calc(var(--u)*.135);font-weight:600;margin-top:calc(var(--u)*.05);white-space:nowrap;direction:rtl;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.el .m{font-size:calc(var(--u)*.115);font-weight:600;opacity:.75;margin-top:calc(var(--u)*.01)}
+.pt.sm .n,.pt.sm .m{display:none}.pt.sm .el{padding-top:calc(var(--u)*.2)}.pt.sm .el .s{font-size:calc(var(--u)*.38)}
+.pt.xs .z{display:none}.pt.xs .el{padding-top:0}
+.gl{position:absolute;text-align:center;color:#a3b3cc;font-weight:700;line-height:1.15;pointer-events:none}
+.gl b{display:block;color:#7fd3ff}
+.pl{position:absolute;display:flex;align-items:center;justify-content:center;color:#7fd3ff;font-weight:800;pointer-events:none}
+.fl{position:absolute;display:flex;align-items:center;justify-content:flex-end;padding-right:calc(var(--u)*.2);color:#ffd27a;font-weight:700;direction:rtl;pointer-events:none;white-space:nowrap}
+.lnk{position:absolute;border:1px dashed rgba(255,210,122,.55);border-radius:calc(var(--u)*.13);pointer-events:none}
+#ink{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#ink.on{pointer-events:auto;cursor:crosshair}
+.title{position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));max-width:calc(100% - 230px);padding:9px 14px 10px;border:1px solid #eaf0fa1c;border-radius:12px;background:#081429c7;font-size:15px;font-weight:700;line-height:1.35;pointer-events:none}
+.title i{display:block;width:30px;height:2px;margin-top:6px;border-radius:2px;background:#7fd3ff}
+.tools{position:absolute;z-index:5;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:192px}
+@media (min-width:780px){.tools{max-width:none}}
+button{width:42px;height:42px;padding:0;display:grid;place-items:center;border:1px solid #eaf0fa24;border-radius:12px;background:#081429d9;color:#eaf0fa;cursor:pointer;font:inherit}
+button:hover{border-color:#7fd3ff;color:#7fd3ff}
+button[aria-pressed="true"]{border-color:#7fd3ff88;color:#7fd3ff;background:#10264ad9}
+button:focus-visible{outline:2px solid #7fd3ff;outline-offset:3px}
+svg{width:20px;height:20px}
+.penbar{position:absolute;z-index:5;right:max(10px,env(safe-area-inset-right));display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #eaf0fa24;border-radius:14px;background:#081429ee}
+.penbar .sw{width:26px;height:26px;border-radius:50%;border:2px solid #eaf0fa33}
+.penbar .sw[aria-pressed="true"]{border-color:#eaf0fa;box-shadow:0 0 0 2px #081429,0 0 0 4px #7fd3ff}
+.penbar .wd{width:32px;height:32px;border-radius:10px}
+.penbar .sep{width:1px;height:22px;background:#eaf0fa24}
+.toast{position:absolute;z-index:6;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,520px);padding:10px 16px;border:1px solid #39516d;border-radius:12px;background:#10264af0;font-size:13px;line-height:1.6;text-align:center;transition:opacity .4s;pointer-events:none}
+[hidden]{display:none!important}
+.card{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:12px;background:rgba(4,10,22,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.cbox{position:relative;width:min(940px,100%);max-height:calc(100% - 8px);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border:1px solid #7fd3ff44;border-radius:18px;background:linear-gradient(160deg,#10264afa,#081429fa);box-shadow:0 24px 70px #000b;overflow:hidden}
+.cinfo{padding:20px 22px 18px;overflow:auto;min-height:0}
+.cview{position:relative;min-height:400px;border-inline-start:1px solid #eaf0fa14}
+#cv2{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#cTabs{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border:1px solid #eaf0fa1f;border-radius:14px;background:#081429d9}
+#cTabs button{width:auto;height:34px;padding:0 14px;font-size:13px;font-weight:700}
+.chead{display:flex;gap:14px;align-items:center;margin-inline-end:40px}
+#cTile{flex:none;width:92px;height:92px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#0b1830;box-shadow:inset 0 -6px 0 #0002,0 6px 18px #0006;direction:ltr}
+#cTile b{font-size:38px;line-height:1;font-weight:800}#cTile .tz{font-size:13px;font-weight:700;align-self:flex-start;margin-left:9px;margin-top:-4px}#cTile .tm{font-size:11.5px;font-weight:700;margin-top:4px}
+#cName{margin:0;font-size:27px;font-weight:800;line-height:1.2}#cEn{color:#a3b3cc;font-size:14px;direction:ltr;text-align:right}
+#cChips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 10px}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid #eaf0fa33;color:#eaf0fa}.chip.warn{color:#ffd27a;border-color:#ffd27a88}
+#cGrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:4px 0 0;font-size:14px}
+#cGrid dt{color:#a3b3cc}#cGrid dd{margin:0;font-weight:700}#cGrid small{color:#a3b3cc;font-weight:500}
+.n{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.ltr{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+#cDesc{margin:14px 0 0;padding:10px 13px;border-radius:12px;background:#0a1a33;border:1px solid #eaf0fa1a;font-size:14px;line-height:1.75}
+#cClose{position:absolute;top:10px;left:10px;z-index:2}
+@media (max-width:720px){.cbox{grid-template-columns:1fr;overflow:auto}.cview{min-height:270px;order:-1;border:0;border-bottom:1px solid #eaf0fa14}.cinfo{overflow:visible}#cName{font-size:23px}#cTile{width:78px;height:78px}#cTile b{font-size:32px}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="vp" id="vp"><div class="pt" id="pt"></div></div>
+  <canvas id="ink" aria-hidden="true"></canvas>
+  <div class="title">الجدول الدوري<i></i></div>
+  <div class="tools" id="tools">
+    <button id="zin" aria-label="تكبير" title="تكبير"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6M11 8v6"/></svg></button>
+    <button id="zout" aria-label="تصغير" title="تصغير"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></svg></button>
+    <button id="reset" aria-label="إرجاع الحجم الأصلي" title="إرجاع الحجم الأصلي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+    <button id="pen" aria-pressed="false" aria-label="القلم" title="القلم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/></svg></button>
+    <button id="eraser" aria-pressed="false" aria-label="الممحاة" title="الممحاة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l5 5"/></svg></button>
+    <button id="clear" aria-label="مسح الكتابة" title="مسح الكل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    <button id="fullscreen" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path id="fsPath" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div class="penbar" id="penbar" hidden>
+    <button class="sw" data-c="#ffffff" style="background:#ffffff" aria-pressed="true" aria-label="أبيض"></button>
+    <button class="sw" data-c="#ffd27a" style="background:#ffd27a" aria-pressed="false" aria-label="أصفر"></button>
+    <button class="sw" data-c="#ff5a5a" style="background:#ff5a5a" aria-pressed="false" aria-label="أحمر"></button>
+    <button class="sw" data-c="#6ee7a0" style="background:#6ee7a0" aria-pressed="false" aria-label="أخضر"></button>
+    <button class="sw" data-c="#7fd3ff" style="background:#7fd3ff" aria-pressed="false" aria-label="أزرق"></button>
+    <span class="sep"></span>
+    <button class="wd" data-w="3" aria-pressed="true" aria-label="خط رفيع"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+    <button class="wd" data-w="7" aria-pressed="false" aria-label="خط عريض"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+  <div class="card" id="card" hidden>
+    <div class="cbox" role="dialog" aria-modal="true" aria-labelledby="cName">
+      <button id="cClose" aria-label="إغلاق" title="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="cinfo">
+        <div class="chead"><div id="cTile"></div><div><h2 id="cName"></h2><div id="cEn"></div></div></div>
+        <div id="cChips"></div>
+        <dl id="cGrid"></dl>
+        <p id="cDesc"></p>
+      </div>
+      <div class="cview"><canvas id="cv2" aria-label="شكل العنصر مكبراً، اسحب لتدويره"></canvas>
+        <div id="cTabs"><button data-v="sample" aria-pressed="true">شكل العنصر</button><button data-v="atom" aria-pressed="false">النموذج الذري</button></div></div>
+    </div>
+  </div>
+
+</div>
+<script>
+"use strict";
+/* ============ المحرك ============ */
+const TAU=Math.PI*2, DEG=Math.PI/180;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const V=(x,y,z)=>({x,y,z});
+const add=(a,b)=>V(a.x+b.x,a.y+b.y,a.z+b.z), sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z);
+const mul=(a,k)=>V(a.x*k,a.y*k,a.z*k), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const cross=(a,b)=>V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);
+const norm=a=>mul(a,1/Math.hypot(a.x,a.y,a.z));
+const LIGHT=norm(V(-0.45,0.85,0.6)), FILL=norm(V(0.7,0.2,0.5));
+
+let ctx=null;
+let W=1,H=1,dpr=1;
+const L={k:1,cx:0,cy:0,layout:'land'};
+const MODES={
+  t:{target:V(0,190,0),w:490,h:372,yaw:-0.14,pitch:0.16, port:{target:V(0,190,0),w:480,h:380,yaw:-0.10,pitch:0.26}},
+  g:{target:V(-54,190,0),w:596,h:372,yaw:-0.16,pitch:0.16, port:{target:V(-54,190,0),w:590,h:380,yaw:-0.12,pitch:0.26}},
+};
+let mode='t', TARGET=MODES.t.target; const DIST=1100;
+const MC=m=>(L.layout==='port'&&MODES[m].port)?MODES[m].port:MODES[m];
+let cam=null;
+function basisFromYP(yaw,pitch){const cp=Math.cos(pitch);const b=V(Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp);const f=mul(b,-1),r=norm(cross(f,V(0,1,0)));return{b,u:cross(r,f)}}
+function rotV(v,ax,a){const c=Math.cos(a),s=Math.sin(a);return add(add(mul(v,c),mul(cross(ax,v),s)),mul(ax,dot(ax,v)*(1-c)))}
+function orthoBU(o){o.b=norm(o.b);o.u=norm(sub(o.u,mul(o.b,dot(o.u,o.b))))}
+function rotateView(o,dx,dy){const f=mul(o.b,-1),r=norm(cross(f,o.u)),u=cross(r,f);
+  let a=-dx*.0075;o.b=rotV(o.b,u,a);o.u=rotV(o.u,u,a);a=-dy*.0075;o.b=rotV(o.b,r,a);o.u=rotV(o.u,r,a);orthoBU(o)}
+let view={...basisFromYP(MODES.t.yaw,MODES.t.pitch),zoom:1,px:0,py:0,ortho:0};
+let is2D=true, saved3D=null, vAnim=null;
+let showLabels=false, autoSpin=false, t=0;
+
+function setupCam(){
+  const C=add(TARGET,mul(view.b,DIST)),f=mul(view.b,-1),r=norm(cross(f,view.u)),u=cross(r,f);
+  cam={C,f,r,u,F:L.k*view.zoom*DIST,cx:L.cx+view.px,cy:L.cy+view.py};
+}
+function P(p){const v=sub(p,cam.C),z=Math.max(dot(v,cam.f),1),sp=cam.F/z,so=cam.F/DIST,sc=sp+(so-sp)*view.ortho;
+  return{x:cam.cx+dot(v,cam.r)*sc,y:cam.cy-dot(v,cam.u)*sc,s:sc}}
+const depth=p=>dot(sub(p,cam.C),cam.f);
+function facing(n,ctr){return view.ortho>.5?dot(n,cam.f)<0:dot(n,sub(cam.C,ctr))>0}
+function col(c,a=1){return`rgba(${Math.round(clamp(c[0],0,255))},${Math.round(clamp(c[1],0,255))},${Math.round(clamp(c[2],0,255))},${a})`}
+function lit(c,n,pt,o={}){
+  const amb=o.amb??0.34, spec=o.spec??0.28, shin=o.shin??28;
+  const dif=Math.max(0,dot(n,LIGHT)), v=norm(sub(cam.C,pt)), h=norm(add(LIGHT,v));
+  const sp=spec*Math.pow(Math.max(0,dot(n,h)),shin);
+  const k=amb+0.7*dif+0.2*Math.max(0,dot(n,FILL))+0.22*Math.max(0,dot(n,v));
+  return c.map(x=>x*k+255*sp);
+}
+function pathPts(ps,close=true){ctx.beginPath();ps.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));if(close)ctx.closePath()}
+function centroid(ps){let x=0,y=0,z=0;ps.forEach(p=>{x+=p.x;y+=p.y;z+=p.z});return V(x/ps.length,y/ps.length,z/ps.length)}
+function face(pts,n,c,o={}){
+  const ctr=centroid(pts); if(!o.both&&!facing(n,ctr))return false;
+  const nn=facing(n,ctr)?n:mul(n,-1);
+  pathPts(pts.map(P)); const cc=col(lit(c,nn,ctr,o),o.alpha??1);
+  ctx.fillStyle=cc;ctx.fill();ctx.strokeStyle=o.line||cc;ctx.lineWidth=o.lw||.6;ctx.stroke();return true;
+}
+function box(x0,x1,y0,y1,z0,z1,c,o){const p=V;
+  face([p(x1,y0,z0),p(x1,y1,z0),p(x1,y1,z1),p(x1,y0,z1)],V(1,0,0),c,o);
+  face([p(x0,y0,z0),p(x0,y0,z1),p(x0,y1,z1),p(x0,y1,z0)],V(-1,0,0),c,o);
+  face([p(x0,y1,z0),p(x0,y1,z1),p(x1,y1,z1),p(x1,y1,z0)],V(0,1,0),c,o);
+  face([p(x0,y0,z0),p(x1,y0,z0),p(x1,y0,z1),p(x0,y0,z1)],V(0,-1,0),c,o);
+  face([p(x0,y0,z1),p(x1,y0,z1),p(x1,y1,z1),p(x0,y1,z1)],V(0,0,1),c,o);
+  face([p(x0,y0,z0),p(x0,y1,z0),p(x1,y1,z0),p(x1,y0,z0)],V(0,0,-1),c,o);
+}
+function cyl(B,A,e1,e2,r,len,c,o={}){
+  const n=o.sides||24, E=add(B,mul(A,len)), ring=[];
+  for(let i=0;i<n;i++){const a=i/n*TAU+(o.rot||0);ring.push(add(mul(e1,Math.cos(a)),mul(e2,Math.sin(a))))}
+  for(let i=0;i<n;i++){const a=ring[i],b=ring[(i+1)%n],cc=o.knurl&&i%2?c.map(v=>v*.72):c;
+    face([add(B,mul(a,r)),add(B,mul(b,r)),add(E,mul(b,r)),add(E,mul(a,r))],norm(add(a,b)),cc,o)}
+  if(o.cap1!==false)face(ring.map(d=>add(E,mul(d,r))),A,o.capCol||c,o);
+  if(o.cap0!==false)face(ring.map(d=>add(B,mul(d,r))),mul(A,-1),o.capCol||c,o);
+}
+const cylZ=(x,y,r,z0,z1,c,o)=>cyl(V(x,y,z0),V(0,0,1),V(1,0,0),V(0,1,0),r,z1-z0,c,o);
+const cylY=(x,z,r,y0,y1,c,o)=>cyl(V(x,y0,z),V(0,1,0),V(1,0,0),V(0,0,1),r,y1-y0,c,o);
+const cylX=(y,z,r,x0,x1,c,o)=>cyl(V(x0,y,z),V(1,0,0),V(0,1,0),V(0,0,1),r,x1-x0,c,o);
+function planeText(str,O,ex,ey,size,color,font='600 32px system-ui,Tahoma,sans-serif',dir='rtl'){
+  const o=P(O),a=P(add(O,ex)),b=P(add(O,ey)),k=size/32; ctx.save();
+  ctx.transform((a.x-o.x)*k,(a.y-o.y)*k,(b.x-o.x)*k,(b.y-o.y)*k,o.x,o.y);
+  ctx.font=font;ctx.direction=dir;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(str,0,0);ctx.restore();
+}
+/* --- إضافات: زجاج، كرات، توهج --- */
+function ringFaces(B,A,e1,e2,r0,r1,len,n=26){
+  const E=add(B,mul(A,len)), fs=[], sl=(r0-r1)/len, ring=[];
+  for(let i=0;i<n;i++){const a=i/n*TAU;ring.push(add(mul(e1,Math.cos(a)),mul(e2,Math.sin(a))))}
+  for(let i=0;i<n;i++){const a=ring[i],b=ring[(i+1)%n];
+    fs.push({pts:[add(B,mul(a,r0)),add(B,mul(b,r0)),add(E,mul(b,r1)),add(E,mul(a,r1))],n:norm(add(norm(add(a,b)),mul(A,sl)))})}
+  return fs;
+}
+function glassFace(f,tint,a){const c=centroid(f.pts);pathPts(f.pts.map(P));
+  const cc=col(lit(tint,facing(f.n,c)?f.n:mul(f.n,-1),c,{amb:.3,spec:.95,shin:36}),a);ctx.fillStyle=cc;ctx.fill();ctx.strokeStyle=col(tint,a*.5);ctx.lineWidth=.4;ctx.stroke()}
+function glass(faces,tint,a,inner){
+  const back=[],front=[]; faces.forEach(f=>(facing(f.n,centroid(f.pts))?front:back).push(f));
+  back.sort((p,q)=>depth(centroid(q.pts))-depth(centroid(p.pts)));
+  back.forEach(f=>glassFace(f,tint,a*.75)); inner&&inner();
+  front.sort((p,q)=>depth(centroid(q.pts))-depth(centroid(p.pts)));
+  front.forEach(f=>glassFace(f,tint,a));
+}
+function sphere(c,r,rgb,o={}){
+  const p=P(c),R=Math.max(.7,r*p.s),a=o.alpha??1;
+  const g=ctx.createRadialGradient(p.x-R*.35,p.y-R*.4,R*.05,p.x,p.y,R);
+  g.addColorStop(0,col(rgb.map(v=>v*.45+150),a));g.addColorStop(.38,col(rgb,a));g.addColorStop(1,col(rgb.map(v=>v*.32),a));
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,R,0,TAU);ctx.fill();return p;
+}
+function glow(c,r,rgb,a){if(a<=.004)return;const p=P(c),R=Math.max(1,r*p.s);
+  const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);g.addColorStop(0,col(rgb,a));g.addColorStop(.4,col(rgb,a*.35));g.addColorStop(1,col(rgb,0));
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,R,0,TAU);ctx.fill();ctx.restore()}
+function poly3(pts,style,w,close=false,dash=null){const ps=pts.map(P);pathPts(ps,close);ctx.strokeStyle=style;
+  ctx.lineWidth=Math.max(.6,w*ps[0].s);ctx.lineCap='round';ctx.lineJoin='round';if(dash)ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}
+function circ3(C,e1,e2,r,n=64){const a=[];for(let i=0;i<=n;i++){const t=i/n*TAU;a.push(add(C,add(mul(e1,r*Math.cos(t)),mul(e2,r*Math.sin(t)))))}return a}
+function glyph(c,ch,color,size){const p=P(c);const px=size*p.s;if(px<5)return;ctx.font=`700 ${px}px system-ui,Tahoma,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(ch,p.x,p.y+px*.04)}
+function rotY(v,a){const c=Math.cos(a),s=Math.sin(a);return V(v.x*c+v.z*s,v.y,-v.x*s+v.z*c)}
+
+const ED=[null,
+[1.008,0.08988,13.99,20.271,2.2,'G'],
+[4.0026022,0.1786,0.95,4.222,null,'G'],
+[6.94,0.534,453.65,1603,0.98,'S'],
+[9.01218315,1.85,1560,2742,1.57,'S'],
+[10.81,2.08,2349,4200,2.04,'S'],
+[12.011,1.821,4600,null,2.55,'S'],
+[14.007,1.251,63.15,77.355,3.04,'G'],
+[15.999,1.429,54.36,90.188,3.44,'G'],
+[18.9984031636,1.696,53.48,85.03,3.98,'G'],
+[20.17976,0.9002,24.56,27.104,null,'G'],
+[22.989769282,0.968,370.944,1156.09,0.93,'S'],
+[24.305,1.738,923,1363,1.31,'S'],
+[26.98153857,2.7,933.47,2743,1.61,'S'],
+[28.085,2.329,1687,3538,1.9,'S'],
+[30.9737619985,1.823,317.3,553.7,2.19,'S'],
+[32.06,2.07,388.36,717.8,2.58,'S'],
+[35.45,3.2,171.6,239.11,3.16,'G'],
+[39.9481,1.784,83.81,87.302,null,'G'],
+[39.09831,0.862,336.7,1032,0.82,'S'],
+[40.0784,1.55,1115,1757,1,'S'],
+[44.9559085,2.985,1814,3109,1.36,'S'],
+[47.8671,4.506,1941,3560,1.54,'S'],
+[50.94151,6,2183,3680,1.63,'S'],
+[51.99616,7.19,2180,2944,1.66,'S'],
+[54.9380443,7.21,1519,2334,1.55,'S'],
+[55.8452,7.874,1811,3134,1.83,'S'],
+[58.9331944,8.9,1768,3200,1.88,'S'],
+[58.69344,8.908,1728,3003,1.91,'S'],
+[63.5463,8.96,1357.77,2835,1.9,'S'],
+[65.382,7.14,692.68,1180,1.65,'S'],
+[69.7231,5.91,302.9146,2673,1.81,'S'],
+[72.6308,5.323,1211.4,3106,2.01,'S'],
+[74.9215956,5.727,1090,null,2.18,'S'],
+[78.971,4.81,494,958,2.55,'S'],
+[79.904,3.1028,265.8,332,2.96,'L'],
+[83.7982,3.749,115.78,119.93,3,'G'],
+[85.46783,1.532,312.45,961,0.82,'S'],
+[87.621,2.64,1050,1650,0.95,'S'],
+[88.905842,4.472,1799,3203,1.22,'S'],
+[91.2242,6.52,2128,4650,1.33,'S'],
+[92.906372,8.57,2750,5017,1.6,'S'],
+[95.951,10.28,2896,4912,2.16,'S'],
+[98.0,11,2430,4538,1.9,'S'],
+[101.072,12.45,2607,4423,2.2,'S'],
+[102.905502,12.41,2237,3968,2.28,'S'],
+[106.421,12.023,1828.05,3236,2.2,'S'],
+[107.86822,10.49,1234.93,2435,1.93,'S'],
+[112.4144,8.65,594.22,1040,1.69,'S'],
+[114.8181,7.31,429.7485,2345,1.78,'S'],
+[118.7107,7.365,505.08,2875,1.96,'S'],
+[121.7601,6.697,903.78,1908,2.05,'S'],
+[127.603,6.24,722.66,1261,2.1,'S'],
+[126.904473,4.933,386.85,457.4,2.66,'S'],
+[131.2936,5.894,161.4,165.051,2.6,'G'],
+[132.905451966,1.93,301.7,944,0.79,'S'],
+[137.3277,3.51,1000,2118,0.89,'S'],
+[138.905477,6.162,1193,3737,1.1,'S'],
+[140.1161,6.77,1068,3716,1.12,'S'],
+[140.907662,6.77,1208,3403,1.13,'S'],
+[144.2423,7.01,1297,3347,1.14,'S'],
+[145.0,7.26,1315,3273,1.13,'S'],
+[150.362,7.52,1345,2173,1.17,'S'],
+[151.9641,5.264,1099,1802,1.2,'S'],
+[157.253,7.9,1585,3273,1.2,'S'],
+[158.925352,8.23,1629,3396,1.1,'S'],
+[162.5001,8.54,1680,2840,1.22,'S'],
+[164.930332,8.79,1734,2873,1.23,'S'],
+[167.2593,9.066,1802,3141,1.24,'S'],
+[168.934222,9.32,1818,2223,1.25,'S'],
+[173.0451,6.9,1097,1469,1.1,'S'],
+[174.96681,9.841,1925,3675,1.27,'S'],
+[178.492,13.31,2506,4876,1.3,'S'],
+[180.947882,16.69,3290,5731,1.5,'S'],
+[183.841,19.25,3695,6203,2.36,'S'],
+[186.2071,21.02,3459,5869,1.9,'S'],
+[190.233,22.59,3306,5285,2.2,'S'],
+[192.2173,22.56,2719,4403,2.2,'S'],
+[195.0849,21.45,2041.4,4098,2.28,'S'],
+[196.9665695,19.3,1337.33,3243,2.54,'S'],
+[200.5923,13.534,234.321,629.88,2,'L'],
+[204.38,11.85,577,1746,1.62,'S'],
+[207.21,11.34,600.61,2022,1.87,'S'],
+[208.980401,9.78,544.7,1837,2.02,'S'],
+[209.0,9.196,527,1235,2,'S'],
+[210.0,null,575,610,2.2,'S'],
+[222.0,9.73,202,211.5,2.2,'G'],
+[223.0,null,300,950,0.79,'S'],
+[226.0,5.5,1233,2010,0.9,'S'],
+[227.0,10,1500,3500,1.1,'S'],
+[232.03774,11.724,2023,5061,1.3,'S'],
+[231.035882,15.37,1841,4300,1.5,'S'],
+[238.028913,19.1,1405.3,4404,1.38,'S'],
+[237.0,20.45,912,4447,1.36,'S'],
+[244.0,19.816,912.5,3505,1.28,'S'],
+[243.0,12,1449,2880,1.13,'S'],
+[247.0,13.51,1613,3383,1.28,'S'],
+[247.0,14.78,1259,2900,1.3,'S'],
+[251.0,15.1,1173,1743,1.3,'S'],
+[252.0,8.84,1133,null,1.3,'S'],
+[257.0,null,1800,null,1.3,'S'],
+[258.0,null,1100,null,1.3,'S'],
+[259.0,null,1100,null,1.3,'S'],
+[266.0,null,1900,null,1.3,'S'],
+[267.0,null,null,null,null,'U'],
+[268.0,null,null,null,null,'U'],
+[269.0,null,null,null,null,'U'],
+[270.0,null,null,null,null,'U'],
+[269.0,null,null,null,null,'U'],
+[278.0,null,null,null,null,'U'],
+[281.0,null,null,null,null,'U'],
+[282.0,null,null,null,null,'U'],
+[285.0,null,null,null,null,'U']];
+/* ============ بيانات الجدول الدوري (كما في الكتاب حتى 112) ============ */
+const S={};
+const SYM=('_ H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Uun Uuu Uub').split(' ');
+function pos(Z){ // {p: دورة, g: زمرة, f: صف f (0/1/2), c: عمود}
+  if(Z===1)return{p:1,g:1};if(Z===2)return{p:1,g:18};
+  if(Z<=18){const p=Z<=10?2:3,k=Z-(p===2?2:10);return{p,g:k<=2?k:k+10}}
+  if(Z<=54){const p=Z<=36?4:5;return{p,g:Z-(p===4?18:36)}}
+  if(Z<=56)return{p:6,g:Z-54};if(Z===57)return{p:6,g:3};if(Z<=71)return{f:1,c:Z-58+4};if(Z<=86)return{p:6,g:Z-68};
+  if(Z<=88)return{p:7,g:Z-86};if(Z===89)return{p:7,g:3};if(Z<=103)return{f:2,c:Z-90+4};return{p:7,g:Z-100};
+}
+function block(Z){const q=pos(Z);if(q.f)return'f';if(Z===2||q.g<=2)return's';if(q.g>=13)return'p';return'd'}
+const BC={s:[214,218,230],p:[110,215,140],d:[95,150,235],f:[250,200,100]};
+const ROMA=['','IA','IIA','IIIB','IVB','VB','VIB','VIIB','VIIIB','VIIIB','VIIIB','IB','IIB','IIIA','IVA','VA','VIA','VIIA','VIIIA'];
+const AG=['','IA','IIA','IIIA','IVA','VA','VIA','VIIA','VIIIA'];
+const FAM=[{k:'',z:[]},{k:'IA',z:[3,11,19,37,55,87]},{k:'IIA',z:[4,12,20,38,56,88]},{k:'VIIA',z:[9,17,35,53,85]},{k:'VIIIA',z:[2,10,18,36,54,86]},{k:'A',z:[]}];
+for(let z=1;z<=112;z++){const q=pos(z);if(!q.f&&(q.g<=2||(q.g>=13&&q.g<=17))&&z!==2)FAM[5].z.push(z)}
+const NEON={2:[255,190,120],10:[255,90,50],18:[200,120,255],36:[230,235,255],54:[120,170,255],86:[255,80,90]};
+const SP=23, TS=21, BZ=-40, BY=266;
+function tC(Z){const q=pos(Z);if(q.f)return V((q.c-9.5)*SP,BY-128-(q.f-1)*SP,BZ);return V((q.g-9.5)*SP,BY+82-(q.p-1)*SP,BZ)}
+const rowY=p=>BY+82-(p-1)*SP;
+const colX=g=>(g-9.5)*SP;
+// الترتيب الإلكتروني حتى 20
+const ORD=[{n:1,l:'s',m:1},{n:2,l:'s',m:1},{n:2,l:'p',m:3},{n:3,l:'s',m:1},{n:3,l:'p',m:3},{n:4,l:'s',m:1}];
+const SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹';const sup=n=>String(n).split('').map(c=>SUPD[+c]).join('');
+function fill(Z){const f=ORD.map(()=>0);let k=Z;for(let s=0;s<ORD.length&&k>0;s++){const c=Math.min(k,2*ORD[s].m);f[s]=c;k-=c}return f}
+const cfg=Z=>{const f=fill(Z);return ORD.map((o,i)=>f[i]?o.n+o.l+sup(f[i]):'').filter(Boolean).join(' ')};
+function locate(Z){const f=fill(Z);let n=1;ORD.forEach((o,i)=>{if(f[i])n=Math.max(n,o.n)});let e=0,parts=[];ORD.forEach((o,i)=>{if(o.n===n&&f[i]){e+=f[i];parts.push(f[i])}});
+  const ga=Z===2?8:e;return{n,e,ga,parts}}
+
+/* ============ أسماء العناصر ============ */
+const AR=('_ هيدروجين هيليوم ليثيوم بيريليوم بورون كربون نيتروجين أوكسجين فلور نيون صوديوم مغنيسيوم ألمنيوم سليكون فسفور كبريت كلور آرغون بوتاسيوم كالسيوم سكانديوم تيتانيوم فاناديوم كروم منغنيز حديد كوبلت نيكل نحاس خارصين غاليوم جرمانيوم زرنيخ سيلينيوم بروم كريبتون روبيديوم سترونتيوم إيتريوم زركونيوم نيوبيوم موليبدنوم تكنيشيوم روثينيوم روديوم بلاديوم فضة كادميوم إنديوم قصدير أنتيمون تيلوريوم يود زينون سيزيوم باريوم لانثانوم سيريوم براسيوديميوم نيوديميوم بروميثيوم ساماريوم يوروبيوم غادولينيوم تيربيوم ديسبروسيوم هولميوم إربيوم ثوليوم إيتربيوم لوتيتيوم هافنيوم تانتالوم تنغستن رينيوم أوزميوم إيريديوم بلاتين ذهب زئبق ثاليوم رصاص بزموث بولونيوم أستاتين رادون فرانسيوم راديوم أكتينيوم ثوريوم بروتكتينيوم يورانيوم نبتونيوم بلوتونيوم أمريسيوم كوريوم بركيليوم كاليفورنيوم أينشتاينيوم فيرميوم مندليفيوم نوبليوم لورنسيوم رذرفورديوم دبنيوم سيبورغيوم بوريوم هاسيوم مايتنريوم دارمشتاتيوم رونتجينيوم كوبرنيسيوم').split(' ');
+const EN_=('_ Hydrogen Helium Lithium Beryllium Boron Carbon Nitrogen Oxygen Fluorine Neon Sodium Magnesium Aluminium Silicon Phosphorus Sulfur Chlorine Argon Potassium Calcium Scandium Titanium Vanadium Chromium Manganese Iron Cobalt Nickel Copper Zinc Gallium Germanium Arsenic Selenium Bromine Krypton Rubidium Strontium Yttrium Zirconium Niobium Molybdenum Technetium Ruthenium Rhodium Palladium Silver Cadmium Indium Tin Antimony Tellurium Iodine Xenon Caesium Barium Lanthanum Cerium Praseodymium Neodymium Promethium Samarium Europium Gadolinium Terbium Dysprosium Holmium Erbium Thulium Ytterbium Lutetium Hafnium Tantalum Tungsten Rhenium Osmium Iridium Platinum Gold Mercury Thallium Lead Bismuth Polonium Astatine Radon Francium Radium Actinium Thorium Protactinium Uranium Neptunium Plutonium Americium Curium Berkelium Californium Einsteinium Fermium Mendelevium Nobelium Lawrencium Rutherfordium Dubnium Seaborgium Bohrium Hassium Meitnerium Darmstadtium Roentgenium Copernicium').split(' ');
+const MODERN={110:'Ds',111:'Rg',112:'Cn'};
+
+/* ============ التصنيف ============ */
+function category(Z){
+  if([2,10,18,36,54,86].includes(Z))return'غاز نبيل';
+  if([3,11,19,37,55,87].includes(Z))return'فلز قلوي';
+  if([4,12,20,38,56,88].includes(Z))return'فلز أتربة قلوية';
+  if([9,17,35,53,85].includes(Z))return'هالوجين';
+  if([1,6,7,8,15,16,34].includes(Z))return'لافلز';
+  if([5,14,32,33,51,52].includes(Z))return'شبه فلز';
+  if([13,31,49,50,81,82,83,84].includes(Z))return'فلز بعد انتقالي';
+  if(Z>=58&&Z<=71)return'لانثانيدات (عناصر أرضية نادرة)';
+  if(Z>=90&&Z<=103)return'أكتينيدات';
+  return'فلز انتقالي';
+}
+const radio=Z=>Z===43||Z===61||Z>=84;
+
+/* ============ الترتيب الإلكتروني الكامل (أوفباو مع الاستثناءات المعروفة) ============ */
+const MAD=['1s','2s','2p','3s','3p','4s','3d','4p','5s','4d','5p','6s','4f','5d','6p','7s','5f','6d','7p'];
+const CAP={s:2,p:6,d:10,f:14};
+const EXC={24:[['4s','3d',1]],29:[['4s','3d',1]],41:[['5s','4d',1]],42:[['5s','4d',1]],44:[['5s','4d',1]],45:[['5s','4d',1]],46:[['5s','4d',2]],47:[['5s','4d',1]],
+  57:[['4f','5d',1]],58:[['4f','5d',1]],64:[['4f','5d',1]],78:[['6s','5d',1]],79:[['6s','5d',1]],89:[['5f','6d',1]],90:[['5f','6d',2]],91:[['5f','6d',1]],
+  92:[['5f','6d',1]],93:[['5f','6d',1]],96:[['5f','6d',1]],103:[['6d','7p',1]]};
+function fullCfg(Z){const m={};let k=Z;for(const s of MAD){if(k<=0)break;const c=Math.min(k,CAP[s[1]]);m[s]=c;k-=c}
+  (EXC[Z]||[]).forEach(([a,b,n])=>{m[a]-=n;m[b]=(m[b]||0)+n;if(!m[a])delete m[a]});return m}
+
+function cfgStr(Z){const m=fullCfg(Z),cores=[86,54,36,18,10,2],cs={86:'Rn',54:'Xe',36:'Kr',18:'Ar',10:'Ne',2:'He'};
+  if(Z<=20)return MAD.filter(s=>m[s]).map(s=>s+sup(m[s])).join(' ');
+  const c=cores.find(q=>q<Z),cm=fullCfg(c);
+  return'['+cs[c]+'] '+MAD.filter(s=>m[s]&&m[s]!==cm[s]).map(s=>s+sup(m[s]-(cm[s]||0))).join(' ')}
+function shellsOf(Z){const m=fullCfg(Z),sh=[];for(const s in m){const n=+s[0];sh[n-1]=(sh[n-1]||0)+m[s]}return Array.from(sh,v=>v||0)}
+
+/* ============ مظهر العنصر ============ */
+const SILVER=[200,206,216];
+function look(Z){
+  const sp={
+    1:['gas',[230,240,255],'غاز عديم اللون والرائحة، وهو أخف العناصر'],
+    2:['noble',[255,190,130],'غاز نبيل عديم اللون، يتوهج بلون برتقالي باهت عند التفريغ الكهربائي'],
+    3:['metal',[205,208,214],'فلز فضي لين جداً، وهو أخف الفلزات'],
+    4:['metal',[175,182,190],'فلز صلب رمادي فضي'],
+    5:['crystal',[95,82,75],'شبه فلز صلب أسود مائل للبني'],
+    6:['graphite',[42,44,50],'لافلز صلب أسود (الغرافيت)، ومن أشكاله الأخرى الماس'],
+    7:['gas',[225,235,255],'غاز عديم اللون والرائحة، يكوّن نحو 78٪ من الهواء الجوي'],
+    8:['gas',[215,232,255],'غاز عديم اللون والرائحة، ضروري للتنفس والاحتراق'],
+    9:['gas',[245,240,150],'غاز أصفر شاحب، وهو أشد العناصر فعالية'],
+    10:['noble',[255,90,50],'غاز نبيل عديم اللون، يتوهج بلون أحمر برتقالي في مصابيح الإعلانات'],
+    11:['metal',[210,212,218],'فلز فضي لين يُقطع بالسكين، ويُحفظ تحت النفط'],
+    12:['metal',[200,204,210],'فلز صلب فضي خفيف'],
+    13:['metal',[208,212,220],'فلز فضي خفيف'],
+    14:['crystal',[120,130,150],'شبه فلز صلب رمادي لامع'],
+    15:['crystal',[190,55,45],'لافلز صلب، من أشكاله الفسفور الأبيض والفسفور الأحمر'],
+    16:['crystal',[245,215,60],'لافلز صلب أصفر اللون'],
+    17:['gas',[190,232,90],'غاز أصفر مخضر ذو رائحة نفاذة'],
+    18:['noble',[200,120,255],'غاز نبيل عديم اللون، يتوهج بلون بنفسجي عند التفريغ الكهربائي'],
+    19:['metal',[205,208,214],'فلز فضي لين جداً، يُحفظ تحت النفط'],
+    20:['metal',[205,207,212],'فلز صلب فضي'],
+    26:['metal',[160,165,172],'فلز صلب رمادي فضي'],
+    29:['metal',[218,120,80],'فلز صلب أحمر برتقالي (لون النحاس)'],
+    30:['metal',[180,195,210],'فلز صلب رمادي مزرق'],
+    31:['metal',[212,216,224],'فلز فضي ينصهر بحرارة اليد'],
+    32:['crystal',[170,175,180],'شبه فلز صلب رمادي مائل للبياض'],
+    33:['crystal',[130,132,138],'شبه فلز صلب رمادي'],
+    34:['crystal',[105,105,112],'لافلز صلب رمادي'],
+    35:['liquid',[130,30,18],'لافلز سائل أحمر بني تتصاعد منه أبخرة حمراء'],
+    36:['noble',[235,240,255],'غاز نبيل عديم اللون، يتوهج بلون أبيض عند التفريغ الكهربائي'],
+    47:['metal',[225,228,232],'فلز صلب أبيض فضي لامع'],
+    51:['crystal',[190,195,200],'شبه فلز صلب فضي'],
+    52:['crystal',[200,202,206],'شبه فلز صلب أبيض فضي'],
+    53:['crystal',[70,60,90],'لافلز صلب بلوراته رمادية سوداء لامعة، تتسامى بأبخرة بنفسجية'],
+    54:['noble',[120,170,255],'غاز نبيل عديم اللون، يتوهج بلون أزرق عند التفريغ الكهربائي'],
+    55:['metal',[225,200,130],'فلز لين ذهبي باهت، ينصهر قرب درجة حرارة الغرفة'],
+    76:['metal',[165,180,205],'فلز صلب رمادي مزرق، من أكثف العناصر'],
+    78:['metal',[215,218,222],'فلز صلب أبيض فضي ثمين'],
+    79:['metal',[255,200,80],'فلز صلب أصفر ذهبي لامع'],
+    80:['liquid',[215,220,228],'فلز سائل فضي لامع في درجة حرارة الغرفة'],
+    82:['metal',[140,145,160],'فلز صلب رمادي مزرق ثقيل'],
+    83:['metal',[215,195,205],'فلز صلب فضي بلمعة وردية'],
+    86:['noble',[255,90,100],'غاز نبيل مشع عديم اللون'],
+    92:['metal',[175,180,186],'فلز صلب فضي مشع'],
+  };
+  if(sp[Z])return{type:sp[Z][0],col:sp[Z][1],desc:sp[Z][2]};
+  if(Z===85||Z===87||Z>=99)return{type:'holo',col:[120,255,170],desc:'عنصر مشع نادر جداً، يُحضَّر بكميات ضئيلة جداً ولم يُشاهد بكمية مرئية'};
+  if(Z>=58&&Z<=71)return{type:'metal',col:[200,204,208],desc:'فلز صلب فضي من العناصر الأرضية النادرة'};
+  if(radio(Z))return{type:'metal',col:[190,196,204],desc:'فلز صلب فضي مشع'};
+  return{type:'metal',col:SILVER,desc:'فلز صلب فضي لامع'};
+}
+
+/* ============ الأدوات العامة ============ */
+const $=id=>document.getElementById(id);
+function press(el,on){el.setAttribute('aria-pressed',on?'true':'false')}
+const stage=$('stage');
+let toastT=0;function toast(msg,ms=3200){const el=$('toast');el.textContent=msg;el.hidden=false;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.hidden=true,400)},ms)}
+/* ============ القلم ============ */
+const ink=$('ink'),ictx=ink.getContext('2d');let penMode=null,penColor='#ffffff',penW=3,strokes=[],cur=null;
+function sizeInk(){ink.width=Math.round(W*dpr);ink.height=Math.round(H*dpr);redrawInk()}
+function strokeSeg(s,a,b){ictx.globalCompositeOperation=s.erase?'destination-out':'source-over';ictx.strokeStyle=s.erase?'#000':s.c;ictx.lineWidth=s.erase?s.w*6:s.w;
+  ictx.lineCap='round';ictx.lineJoin='round';ictx.beginPath();ictx.moveTo(a.x,a.y);ictx.lineTo(b.x,b.y);ictx.stroke()}
+function redrawInk(){ictx.setTransform(dpr,0,0,dpr,0,0);ictx.globalCompositeOperation='source-over';ictx.clearRect(0,0,W,H);
+  strokes.forEach(s=>{for(let i=1;i<s.p.length;i++)strokeSeg(s,s.p[i-1],s.p[i]);if(s.p.length===1)strokeSeg(s,s.p[0],{x:s.p[0].x+.1,y:s.p[0].y})})}
+function setPen(m){penMode=penMode===m?null:m;press($('pen'),penMode==='pen');press($('eraser'),penMode==='erase');
+  ink.classList.toggle('on',!!penMode);$('penbar').hidden=penMode!=='pen';placePenbar()}
+function placePenbar(){const r=$('tools').getBoundingClientRect(),sr=stage.getBoundingClientRect();$('penbar').style.top=(r.bottom-sr.top+8)+'px'}
+$('pen').onclick=()=>setPen('pen');$('eraser').onclick=()=>setPen('erase');
+$('clear').onclick=()=>{strokes=[];redrawInk()};
+document.querySelectorAll('.penbar .sw').forEach(b=>b.onclick=()=>{penColor=b.dataset.c;document.querySelectorAll('.penbar .sw').forEach(x=>press(x,x===b))});
+document.querySelectorAll('.penbar .wd').forEach(b=>b.onclick=()=>{penW=+b.dataset.w;document.querySelectorAll('.penbar .wd').forEach(x=>press(x,x===b))});
+ink.addEventListener('pointerdown',e=>{if(!penMode)return;ink.setPointerCapture(e.pointerId);const r=ink.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};
+  cur={c:penColor,w:penW,erase:penMode==='erase',p:[p]};strokes.push(cur);ictx.setTransform(dpr,0,0,dpr,0,0);strokeSeg(cur,p,{x:p.x+.1,y:p.y})});
+ink.addEventListener('pointermove',e=>{if(!cur)return;const r=ink.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top},q=cur.p[cur.p.length-1];cur.p.push(p);strokeSeg(cur,q,p)});
+['pointerup','pointercancel'].forEach(ev=>ink.addEventListener(ev,()=>cur=null));
+
+/* ============ بطاقة العنصر المكبرة ============ */
+const card=document.getElementById('card'),cv2=document.getElementById('cv2'),c2=cv2.getContext('2d');
+let cardZ=0,cardMode='sample',cview=basisFromYP(-0.55,0.32),cdrag=null;
+const num=x=>'<span class="n">'+String(x).replace('-','−')+'</span>';
+const fmtT=k=>k==null?'غير معروفة':num(Math.round((k-273.15)*10)/10)+' °س';
+function openCard(Z){
+  cardZ=Z;cardMode='sample';cview=basisFromYP(-0.55,0.32);
+  const d=ED[Z],q=pos(Z),b=block(Z),lk=look(Z),synth=Z>=104,est=Z>=100;
+  const mass=radio(Z)&&Number.isInteger(d[0])?'['+d[0]+']':(Math.round(d[0]*100)/100).toFixed(2);
+  const ph={S:'صلبة',L:'سائلة',G:'غازية',U:'غير معروفة (عنصر صناعي)'}[d[5]];
+  const den=d[1]==null?'غير معروفة':num(d[1])+(d[5]==='G'?' غم/لتر':' غم/سم³');
+  const per=q.f?(q.f===1?6:7):q.p;
+  const grp=q.f?'— (سلسلة '+(q.f===1?'اللانثانيدات':'الأكتينيدات')+')':ROMA[q.g]+' ('+q.g+')';
+  const sh=shellsOf(Z).map(String).join(' ، ');
+  const tc=col(BC[b]);
+  const sym=SYM[Z]+(MODERN[Z]?'':'');
+  $('cTile').style.background=tc;
+  $('cTile').innerHTML=`<span class="tz">${Z}</span><b>${SYM[Z]}</b><span class="tm">${mass}</span>`;
+  $('cName').textContent=AR[Z];
+  $('cEn').textContent=EN_[Z]+(MODERN[Z]?' ('+MODERN[Z]+')':'');
+  $('cChips').innerHTML=`<span class="chip" style="color:${tc};border-color:${tc}">عناصر بلوك ${b}</span><span class="chip">${category(Z)}</span>`+(radio(Z)?'<span class="chip warn">☢ عنصر مشع</span>':'')+(synth?'<span class="chip">عنصر صناعي</span>':'');
+  const rows=[
+    ['العدد الذري',num(Z)],['الكتلة الذرية',num(mass)+' u'],
+    ['الترتيب الإلكتروني','<span class="ltr">'+cfgStr(Z)+'</span>'+(synth?' <small>(متوقع)</small>':'')],
+    ['توزيع الإلكترونات على المستويات','<span class="ltr">'+shellsOf(Z).join(' , ')+'</span>'],
+    ['الدورة',num(per)],['الزمرة',grp],
+    ['الحالة في درجة حرارة الغرفة',ph],
+    ['درجة الانصهار',Z===2?'لا يتجمد تحت الضغط الاعتيادي':fmtT(d[2])+(est&&d[2]!=null?' <small>(تقديرية)</small>':'')],
+    ['درجة الغليان',(Z===6||Z===33)?'يتسامى قبل أن ينصهر':fmtT(d[3])],
+    ['الكثافة',den],['الكهروسلبية',d[4]==null?'—':num(d[4])],
+  ];
+  if(MODERN[Z])rows.splice(1,0,['الرمز الحديث','<span class="ltr">'+MODERN[Z]+'</span>']);
+  $('cGrid').innerHTML=rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+  $('cDesc').textContent=lk.desc;
+  document.querySelectorAll('#cTabs button').forEach(x=>press(x,x.dataset.v==='sample'));
+  card.hidden=false;
+}
+function closeCard(){card.hidden=true}
+$('cClose').onclick=closeCard;
+card.addEventListener('pointerdown',e=>{if(e.target===card)closeCard()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden)closeCard()});
+document.querySelectorAll('#cTabs button').forEach(x=>x.onclick=()=>{cardMode=x.dataset.v;document.querySelectorAll('#cTabs button').forEach(y=>press(y,y===x))});
+cv2.addEventListener('pointerdown',e=>{cv2.setPointerCapture(e.pointerId);cdrag={x:e.clientX,y:e.clientY}});
+cv2.addEventListener('pointermove',e=>{if(!cdrag)return;rotateView(cview,e.clientX-cdrag.x,e.clientY-cdrag.y);cdrag={x:e.clientX,y:e.clientY}});
+['pointerup','pointercancel'].forEach(ev=>cv2.addEventListener(ev,()=>cdrag=null));
+cv2.addEventListener('dblclick',()=>{cview=basisFromYP(-0.55,0.32)});
+
+// رسم العينة
+function hashR(i){const x=Math.sin(i*127.1+cardZ*11.7)*43758.5453;return x-Math.floor(x)}
+function drawSample(Z){
+  const lk=look(Z),c=lk.col;
+  if(lk.type==='holo'){drawAtom(Z,[120,255,170]);ctx.save();ctx.globalCompositeOperation='lighter';glyph(V(0,0,0),'',0,0);ctx.restore();return}
+  // منصة العرض
+  cylY(0,0,72,-66,-60,[30,40,60],{sides:40,spec:.5});
+  ctx.save();ctx.globalCompositeOperation='lighter';poly3(circ3(V(0,-59.7,0),V(1,0,0),V(0,0,1),66,60),'rgba(127,211,255,.6)',1.2,true);ctx.restore();
+  if(lk.type==='metal'){
+    const B=[V(-50,-60,-32),V(50,-60,-32),V(50,-60,32),V(-50,-60,32)],T=[V(-38,-22,-22),V(38,-22,-22),V(38,-22,22),V(-38,-22,22)];
+    const o={spec:.5,shin:34,amb:.26};const cc=c.map(v=>v*.8);
+    face([T[0],T[3],T[2],T[1]],V(0,1,0),cc,o);
+    for(let i=0;i<4;i++){const a=B[i],b2=B[(i+1)%4],ta=T[i],tb=T[(i+1)%4];const ctr=centroid([a,b2,tb,ta]);const n=norm(cross(sub(b2,a),sub(ta,a)));face([a,b2,tb,ta],dot(n,ctr)>0?n:mul(n,-1),cc,o)}
+    if(radio(Z))glow(V(0,-40,0),90,[120,190,255],.18+.06*Math.sin(t*3));
+  }else if(lk.type==='gas'||lk.type==='noble'){
+    const C=V(0,-18,0),p=P(C),R=44*p.s,colorless=c[0]>210&&c[1]>225&&lk.type==='gas';
+    // الغاز
+    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);
+    if(lk.type==='noble'){ctx.save();ctx.globalCompositeOperation='lighter';g.addColorStop(0,col(c,.85));g.addColorStop(.6,col(c,.45));g.addColorStop(1,col(c,.1));ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,R,0,TAU);ctx.fill();ctx.restore();glow(C,95,c,.35+.08*Math.sin(t*5))}
+    else{g.addColorStop(0,col(c,colorless?.06:.42));g.addColorStop(1,col(c,colorless?.12:.6));ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,R,0,TAU);ctx.fill()}
+    // الزجاج
+    const gg=ctx.createRadialGradient(p.x-R*.4,p.y-R*.45,R*.05,p.x,p.y,R);gg.addColorStop(0,'rgba(255,255,255,.55)');gg.addColorStop(.25,'rgba(220,240,255,.12)');gg.addColorStop(.85,'rgba(180,220,255,.08)');gg.addColorStop(1,'rgba(200,235,255,.45)');
+    ctx.fillStyle=gg;ctx.beginPath();ctx.arc(p.x,p.y,R,0,TAU);ctx.fill();ctx.strokeStyle='rgba(200,235,255,.55)';ctx.lineWidth=1.2;ctx.stroke();
+    glass(ringFaces(V(0,22,0),V(0,1,0),V(1,0,0),V(0,0,1),10,10,34,18),[200,225,245],.25,()=>{if(!colorless&&lk.type==='gas')cylY(0,0,9,22,40,c,{sides:18,alpha:.3})});
+    cylY(0,0,11.5,52,64,[120,90,70],{sides:20,spec:.3});
+    if(lk.type==='noble'){cylY(0,0,1.2,-10,52,[200,200,210],{sides:6})}
+  }else if(lk.type==='liquid'){
+    const hg=Z===80;
+    glass(ringFaces(V(0,-58,0),V(0,1,0),V(1,0,0),V(0,0,1),28,28,104,30),[200,225,245],.22,()=>{
+      cylY(0,0,26,-56,-8,c,{sides:30,spec:hg?.95:.4,shin:hg?50:20,alpha:hg?1:.9});
+      if(!hg)glow(V(0,15,0),45,[190,60,30],.35+.1*Math.sin(t*2))});
+    cylY(0,0,30,46,58,[120,90,70],{sides:24,spec:.3});
+  }else if(lk.type==='graphite'){
+    for(let i=0;i<6;i++){const y=-58+i*7,a=(i*.35)%1;box(-40+a*8,40-a*6,y,y+5.5,-30+a*5,30-a*4,c.map(v=>v+i*3),{spec:.7,shin:30,amb:.4})}
+  }else if(lk.type==='crystal'){
+    const N=9;for(let i=0;i<N;i++){const th=hashR(i)*TAU,ph=.15+hashR(i+20)*.75,dir=V(Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th));
+      const e1=norm(cross(dir,V(.3,.2,.9))),e2=cross(dir,e1),len=40+hashR(i+40)*45,r=7+hashR(i+60)*8,base=V((hashR(i+80)-.5)*30,-60,(hashR(i+90)-.5)*30);
+      cyl(base,dir,e1,e2,r,len,c,{sides:6,spec:.8,shin:30,amb:.4,capCol:c.map(v=>v*1.15+20)});
+      cyl(add(base,mul(dir,len)),dir,e1,e2,r*.55,r*.9,c.map(v=>v*1.1+10),{sides:6,spec:.8,shin:30,amb:.4,cap0:false})}
+    if(Z===53)glow(V(0,10,0),90,[150,70,220],.3+.08*Math.sin(t*2));
+  }else{ // holo
+    drawAtom(Z,[120,255,170]);
+    ctx.save();ctx.globalCompositeOperation='lighter';glyph(V(0,-48,0),'☢','rgba(160,255,190,.9)',22);ctx.restore();
+  }
+}
+function drawAtom(Z,tint=[127,211,255]){
+  const sh=shellsOf(Z),ns=sh.length,R0=14,step=(92-R0)/Math.max(1,ns-1||1);
+  for(let i=0;i<ns;i++){const r=ns===1?28:R0+i*step;ctx.save();ctx.globalCompositeOperation='lighter';poly3(circ3(V(0,0,0),V(1,0,0),V(0,1,0),r,80),col(tint,.5),.9,true);ctx.restore();
+    for(let j=0;j<sh[i];j++){const a=t*(1.2/(i+1))+j*TAU/sh[i];const p=V(r*Math.cos(a),r*Math.sin(a),0);glow(p,7,[90,170,255],.55);sphere(p,ns>5?2.1:2.8,[70,150,255])}}
+  glow(V(0,0,0),24,[255,110,100],.55);sphere(V(0,0,0),9,[235,70,70]);glyph(V(0,0,0),'+'+Z,'#fff3f0',Z>99?5:6.2);
+}
+function drawCard(){
+  if(card.hidden)return;
+  const w=cv2.clientWidth,h=cv2.clientHeight;if(!w||!h)return;
+  if(cv2.width!==Math.round(w*dpr)||cv2.height!==Math.round(h*dpr)){cv2.width=Math.round(w*dpr);cv2.height=Math.round(h*dpr)}
+  const sv={ctx,cam,view,T:TARGET,k:L.k,cx:L.cx,cy:L.cy};
+  ctx=c2;view={b:cview.b,u:cview.u,zoom:1,px:0,py:0,ortho:0};TARGET=V(0,0,0);L.k=Math.min(w,h)/235;L.cx=w/2;L.cy=h/2;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const g=ctx.createRadialGradient(w/2,h*.45,0,w/2,h*.45,Math.max(w,h)*.7);g.addColorStop(0,'#1d3d6e');g.addColorStop(1,'#081429');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  setupCam();
+  if(cardMode==='atom')drawAtom(cardZ);else drawSample(cardZ);
+  ctx=sv.ctx;cam=sv.cam;view=sv.view;TARGET=sv.T;L.k=sv.k;L.cx=sv.cx;L.cy=sv.cy;
+}
+
+/* ============ بناء الجدول ============ */
+const pt=$('pt'),vp=$('vp');
+const TCOL={s:'#e6ebf5',p:'#8fe0ae',d:'#86bdf7',f:'#ffd98c'};
+const LX=.8,TOP=.62,GAP=.42,PAD=.06;           // بوحدات الخانة
+const GW=18+LX, GH=TOP+7+GAP+2;
+function cellPos(Z){const q=pos(Z);if(q.f)return{c:q.c,r:7+q.f,fr:true};return{c:q.g,r:q.p}}
+const xOf=c=>(LX+c-1), yOf=(r,fr)=>(TOP+(r-1)+(fr?GAP:0));
+let U=40,OX=0,OY=0;
+function build(){
+  let h='';
+  for(let Z=1;Z<=112;Z++){const p=cellPos(Z),b=block(Z),d=ED[Z],m=radio(Z)&&Number.isInteger(d[0])?'['+d[0]+']':(Math.round(d[0]*100)/100).toFixed(2);
+    h+=`<div class="el" role="button" tabindex="0" data-z="${Z}" aria-label="${AR[Z]}" style="--c:${TCOL[b]};left:calc(var(--u)*${xOf(p.c)+PAD});top:calc(var(--u)*${yOf(p.r,p.fr)+PAD});width:calc(var(--u)*${1-2*PAD});height:calc(var(--u)*${1-2*PAD})"><span class="z">${Z}</span><span class="s">${SYM[Z]}</span><span class="n">${AR[Z]}</span><span class="m">${m}</span></div>`}
+  const top={1:1,2:2,13:2,14:2,15:2,16:2,17:2,18:1};
+  for(let g=1;g<=18;g++){const r=top[g]||4;h+=`<div class="gl" style="left:calc(var(--u)*${xOf(g)});top:calc(var(--u)*${yOf(r)-.5});width:var(--u);font-size:calc(var(--u)*.15)"><b>${ROMA[g]}</b>${g}</div>`}
+  for(let p=1;p<=7;p++)h+=`<div class="pl" style="left:0;top:calc(var(--u)*${yOf(p)});width:calc(var(--u)*${LX});height:var(--u);font-size:calc(var(--u)*.3)">${p}</div>`;
+  h+=`<div class="fl" style="left:calc(var(--u)*${LX});top:calc(var(--u)*${yOf(8,true)});width:calc(var(--u)*3);height:var(--u);font-size:calc(var(--u)*.2)">اللانثانيدات</div>`;
+  h+=`<div class="fl" style="left:calc(var(--u)*${LX});top:calc(var(--u)*${yOf(9,true)});width:calc(var(--u)*3);height:var(--u);font-size:calc(var(--u)*.2)">الأكتينيدات</div>`;
+  pt.innerHTML=h;
+}
+let vz=1,vx=0,vy=0;
+function apply(){const u=U*vz;pt.style.setProperty('--u',u+'px');pt.style.width=GW*u+'px';pt.style.height=GH*u+'px';pt.style.transform=`translate(${OX+vx}px,${OY+vy}px)`;
+  const eff=U*vz;pt.classList.toggle('sm',eff<58);pt.classList.toggle('xs',eff<30)}
+function layout(){W=stage.clientWidth;H=stage.clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);
+  const top=W<700?(W<430?118:70):66,side=W<700?8:18,bot=W<700?10:18;
+  U=Math.max(12,Math.min((W-2*side)/GW,(H-top-bot)/GH));
+  OX=(W-GW*U)/2;OY=top+((H-top-bot)-GH*U)/2;apply();sizeInk();placePenbar()}
+new ResizeObserver(layout).observe(stage);
+// التكبير والتحريك
+function zoomAt(px,py,f){const z1=clamp(vz*f,1,6),k=z1/vz;vx=px-OX-(px-OX-vx)*k;vy=py-OY-(py-OY-vy)*k;vz=z1;if(vz===1){vx=0;vy=0}apply()}
+const ptrs=new Map();let pan=null,pinch=null,moved=false;
+vp.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:vz};pan=null;return}
+  pan={x:e.clientX,y:e.clientY,vx,vy,id:e.pointerId}});
+vp.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),r=stage.getBoundingClientRect();moved=true;zoomAt((a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top,pinch.z*d/pinch.d/vz);return}
+  if(!pan)return;const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!moved&&Math.hypot(dx,dy)>6){moved=true;vp.classList.add('drag');try{vp.setPointerCapture(e.pointerId)}catch(_){}}
+  if(moved){vx=pan.vx+dx;vy=pan.vy+dy;apply()}});
+function endP(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size){pan=null;vp.classList.remove('drag')}}
+vp.addEventListener('pointerup',endP);vp.addEventListener('pointercancel',endP);
+vp.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0015))},{passive:false});
+vp.addEventListener('dblclick',e=>{if(!e.target.closest('.el')){vz=1;vx=vy=0;apply()}});
+pt.addEventListener('click',e=>{const el=e.target.closest('.el');if(!el||moved)return;openCard(+el.dataset.z)});
+pt.addEventListener('keydown',e=>{const el=e.target.closest('.el');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openCard(+el.dataset.z)}});
+$('zin').onclick=()=>zoomAt(W/2,H/2,1.4);$('zout').onclick=()=>zoomAt(W/2,H/2,1/1.4);
+$('reset').onclick=()=>{vz=1;vx=vy=0;apply()};
+$('fullscreen').onclick=async()=>{const d=document,el=d.documentElement;
+  try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+    else{const rq=el.requestFullscreen||el.webkitRequestFullscreen;if(!rq)throw 0;await rq.call(el)}}catch(_){toast('ملء الشاشة غير متاح في هذا المتصفح')}};
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  $('fsPath').setAttribute('d',on?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}));
+/* ============ الحلقة ============ */
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;drawCard();requestAnimationFrame(frame)}
+build();layout();requestAnimationFrame(frame);
+setTimeout(()=>toast(W<H?'المس أي عنصر لعرض شكله وتفاصيله • كبّر بإصبعين، أو اقلب الجهاز بالعرض لجدول أكبر':'المس أي عنصر لعرض شكله وتفاصيله • كبّر وصغّر بإصبعين أو بالعجلة',5500),400);
+window.__sim={openCard,get vz(){return vz}};
+</script>
+</body>
+</html>
