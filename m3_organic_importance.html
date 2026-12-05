@@ -164,7 +164,7 @@ function drawP(){G8.p.forEach(p=>{const a=clamp(p.life/p.max,0,1);
   else if(p.k==='s'){ctx.fillStyle=hexA(p.c,.35*a);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill()}
   else{ctx.fillStyle=hexA(p.c,a);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill()}})}
 // لوحة الاختبارات المقسّمة بأقسام ملوّنة
-function drawPanel(qx,qy,groups,SECS,TOOLS,tl){const BW=port?125:110,BH=74,HD=port?42:34,R=port?38:28,CW=130,FS=port?22:15;
+function drawPanel(qx,qy,groups,SECS,TOOLS,tl){const Q=typeof PANEL==='undefined'?{}:PANEL,BW=port?(Q.bw||125):110,BH=Q.bh||74,HD=port?42:34,R=port?(Q.rp||38):(Q.r||28),CW=Q.cw||130,FS=port?22:15;
   groups.forEach((grp,gi)=>{const secs=grp.map(i=>SECS[i]);
     if(!port){const colX=groups.length>1?qx+(gi===0?70:-70):qx,tot=secs.reduce((s,S)=>s+HD+S.items.length*BH+8,0)+12*(secs.length-1);let y=qy-tot/2;
       secs.forEach(S=>{const h=HD+S.items.length*BH+8;secBox(colX-CW/2,y,CW,h,S,HD,FS);S.items.forEach((ti,k)=>tbtn(ti,colX,y+HD+BH/2+4+k*BH,R,S,TOOLS,tl));y+=h+12})}
@@ -189,7 +189,8 @@ function tripod(x,b,top){ctx.strokeStyle='#7c8599';ctx.lineWidth=7;ctx.beginPath
 /* ============ أهمية المركبات العضوية ============ */
 function resetG(){G8={tool:0,tm:0,go:false,shown:{},p:[],rev:{},fl:0}}resetG();
 const TOOLS=[{ic:'غذاء',n:'المواد الغذائية'},{ic:'نسيج',n:'المنتجات الطبيعية والصناعية'},{ic:'وقود',n:'أنواع الوقود'},{ic:'دواء',n:'العقاقير الطبية'}];
-const SECS=[{n:'أهمية المركبات العضوية',c:'#ffd27a',items:[0,1,2,3]}];
+const SECS=[{n:'المواد الغذائية',c:'#ff9f43',items:[0]},{n:'منتجات طبيعية وصناعية',c:'#d48cff',items:[1]},{n:'الوقود',c:'#ff5e6c',items:[2]},{n:'العقاقير الطبية',c:'#2fe0b0',items:[3]}];
+const PANEL={r:38,rp:44,bh:92,cw:180,bw:196};
 const OBJ=[[['خبز','كاربوهيدرات'],['بيض','بروتينات'],['زيت','زيوت'],['زبدة','دهون']],
   [['قطن'],['صوف'],['حرير'],['ورق'],['بلاستيك']],
   [['نفط'],['غاز طبيعي'],['فحم'],['خشب']],
@@ -230,10 +231,10 @@ function sceneG(){const P=lay(),b=P.b,cx=P.cx,tl=G8.tool,tm=G8.tm,L=OBJ[tl],n=L.
     if(tl===2&&k>0)flame(0,-h+4,70,90*k);
     if(k>0){ring(0,-h-(tl===2?150:70)-6*Math.sin(t*2+i),1.1,k);}
     ctx.restore();
-    if(k>.3){txt(o[0],x,b+34,24,'#ffd27a','rtl');if(o[1])txt(o[1],x,b+66,19,'#7fd3ff','rtl',700)}
+    if(k>.3){txt(o[0],x,b+34,24,SECS[tl].c,'rtl');if(o[1])txt(o[1],x,b+66,19,'#eaf0fa','rtl',700)}
     hitBox('c'+i,x-90,b-300,180,340);
     if(rv===undefined&&!pulseDone.g&&i===0)pulse(x,b-h*sc/2,60)});
-  drawP();drawPanel(P.panel.x,P.panel.y,[[0]],SECS,TOOLS,tl);if(showLabels)label(P.panel.x,port?P.panel.y-110:P.panel.y-225,TOOLS[tl].n,true)}
+  drawP();drawPanel(P.panel.x-(port?0:20),P.panel.y,[[0,1,2,3]],SECS,TOOLS,tl)}
 function updG(dt){G8.tm+=dt;const n=OBJ[G8.tool].length,all=Object.keys(G8.rev).length===n&&Object.values(G8.rev).every(v=>G8.tm-v>.6);
   if(all)show('a'+G8.tool,['<span>المواد الغذائية: البروتينات والكاربوهيدرات والزيوت والدهون النباتية والحيوانية</span>','<span>القطن والصوف والحرير والورق واللدائن</span>','<span>النفط والغاز الطبيعي والفحم والخشب</span>','<span>العقاقير الطبية والفيتامينات والهرمونات والإنزيمات</span>'][G8.tool])}
 
