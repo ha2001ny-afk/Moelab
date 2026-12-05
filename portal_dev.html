@@ -658,9 +658,16 @@
 .licL svg{width:15px;height:15px;fill:#fff}
 .licL.tg{color:#1c8ad6;border-color:#bfe0f5;background:#f1f8fd}.licL.tg i{background:#2aa3e6}
 .licL.wa{color:#159447;border-color:#c3ecd2;background:#f1fbf5}.licL.wa i{background:#25c063}</style>
+<style>
+#btn3d{background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border:0;border-radius:10px;padding:7px 14px;font-weight:900;font-size:.85rem;cursor:pointer;font-family:inherit;box-shadow:0 2px 10px rgba(37,99,235,.35);align-items:center;gap:4px}
+#btn3d:hover{filter:brightness(1.1)}
+#btn3d[aria-pressed="true"]{background:#ffffff;color:#4c1d95;border:2px solid #7c3aed}
+.exp-card{position:relative}
+.badge3d{position:absolute;top:8px;left:8px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;letter-spacing:.5px;box-shadow:0 2px 6px rgba(37,99,235,.35)}
+</style>
 </head>
 <body>
-<div style="position:sticky;top:0;z-index:1000000;background:#F59E0B;color:#1F2937;text-align:center;font:800 14px/1.4 Tahoma,Arial,sans-serif;padding:6px 10px">🧪 نسخة تجريبية للتطوير — التغييرات هنا ما توصل للمشتركين</div>
+<div style="position:sticky;top:0;z-index:99990;background:#F59E0B;color:#1F2937;text-align:center;font:800 14px/1.4 Tahoma,Arial,sans-serif;padding:6px 10px">🧪 نسخة تجريبية للتطوير — التغييرات هنا ما توصل للمشتركين</div>
 
   <header>
     <div class="brand">🧪 منصة المختبرات العلمية التفاعلية</div>
@@ -2686,7 +2693,10 @@
   <div id="viewerScreen">
     <div class="viewer-bar">
       <span style="font-size:0.85rem; font-weight:bold; color:#ffffff;" id="activeExpName">المحاكاة التفاعلية</span>
-      <button class="btn-back" onclick="closeExp()">🔙 العودة للمنصة</button>
+      <span style="display:flex;gap:8px;align-items:center">
+        <button type="button" id="btn3d" onclick="toggle3d()" style="display:none">🧊 عرض 3D</button>
+        <button class="btn-back" onclick="closeExp()">🔙 العودة للمنصة</button>
+      </span>
     </div>
     <iframe id="expFrame" src="" allowfullscreen allow="fullscreen"></iframe>
   </div>
@@ -3257,9 +3267,42 @@
       viewer.style.zIndex = "999999";
       viewer.style.display = 'flex';
       document.getElementById('expFrame').src = window.MoeGuard ? MoeGuard.withToken('./' + fileName) : './' + fileName;
+      exp3d.base = fileName; exp3d.on = false; update3dBtn();
     }
 
+    // ===== المحاكيات اللي إلها نسخة ثلاثية الأبعاد: الملف العادي ← ملف الـ3D =====
+    const EXP_3D = {
+      'prokaryotic_cell.html': 'prokaryotic_cell_3d.html'
+    };
+    const exp3d = { base: null, on: false };
+    function setExpSrc(file) {
+      document.getElementById('expFrame').src = window.MoeGuard ? MoeGuard.withToken('./' + file) : './' + file;
+    }
+    function update3dBtn() {
+      const b = document.getElementById('btn3d');
+      if (!b) return;
+      b.style.display = exp3d.base && EXP_3D[exp3d.base] ? 'inline-flex' : 'none';
+      b.innerText = exp3d.on ? "↩️ عرض 2D" : "🧊 عرض 3D";
+      b.setAttribute('aria-pressed', exp3d.on ? 'true' : 'false');
+    }
+    function toggle3d() {
+      if (!exp3d.base || !EXP_3D[exp3d.base]) return;
+      exp3d.on = !exp3d.on;
+      setExpSrc(exp3d.on ? EXP_3D[exp3d.base] : exp3d.base);
+      update3dBtn();
+    }
+    function mark3dCards() {   // شارة «3D» على كارت المحاكاة
+      Object.keys(EXP_3D).forEach(f => {
+        document.querySelectorAll('.exp-card[onclick*="\'' + f + '\'"]').forEach(c => {
+          if (c.querySelector('.badge3d')) return;
+          const t = document.createElement('span'); t.className = 'badge3d'; t.innerText = '3D'; t.title = 'إلها عرض ثلاثي الأبعاد'; c.appendChild(t);
+        });
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mark3dCards); else mark3dCards();
+
     function closeExp() {
+      exp3d.base = null; exp3d.on = false; update3dBtn();
       const viewer = document.getElementById('viewerScreen');
       viewer.style.display = 'none';
       document.getElementById('expFrame').src = "about:blank";

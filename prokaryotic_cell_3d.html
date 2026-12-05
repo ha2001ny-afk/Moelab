@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050912">
+<title>الخلية البكتيرية ثلاثية الأبعاد</title>
+<script>/* فصل مجاني: ينفتح من داخل المنصة بدون اشتراك */(function(){if(window.top===window.self)location.replace('portal.html');})();</script>
+<style>
+/* VOICE: clinical, calm, textbook-precise. IDEA: a museum specimen on a white lab table.
+   PICTURE: the 3D bacterium itself, full-bleed. COLOUR: white ground, black ink, specimen colours only.
+   TYPE: system Arabic (offline), heavy labels like printed textbook plates. LAYOUT: model centre, tools at the edge. */
+:root{--ink:#eaf0f6;--mute:#8d9aab;--line:rgba(255,255,255,.09);--glass:rgba(12,20,36,.62);--acc:#4fb8d8;--safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050912;color:var(--ink);overflow:hidden;font:16px/1.5 "SF Arabic","Geeza Pro","Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;overscroll-behavior:none}
+#app{position:fixed;inset:0;user-select:none;-webkit-user-select:none}
+#view{touch-action:none}
+#view,#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;font-weight:800;font-size:clamp(13px,1.4vw,19px);line-height:1.25;color:#f3f7fb;white-space:nowrap;opacity:0;will-change:transform,opacity;text-shadow:0 0 4px #03060c,0 0 9px rgba(3,6,12,.9)}
+.lbl small{display:block;font-weight:600;font-size:.72em;color:#9fb0c2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#top{position:absolute;top:calc(10px + var(--safeT));right:14px;left:84px;display:flex;align-items:flex-start;gap:12px;pointer-events:none}
+#top h1{margin:0;font-size:clamp(17px,2.1vw,26px);font-weight:800;letter-spacing:0}
+#top p{margin:2px 0 0;color:var(--mute);font-size:clamp(13px,1.3vw,15px);font-weight:600}
+
+#tools{position:absolute;left:10px;top:calc(10px + var(--safeT));display:flex;flex-direction:column;gap:8px;z-index:5}
+.tb{width:44px;height:44px;border-radius:13px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;place-items:center;color:#d9e3ee;cursor:pointer;padding:0;box-shadow:0 4px 16px rgba(0,0,0,.25);transition:background .3s,color .3s,transform .15s}
+.tb:active{transform:scale(.93)}
+.tb[aria-pressed="true"]{background:#dce8f3;color:#08101d;border-color:#dce8f3}
+.tb:focus-visible,.chip:focus-visible,.nav:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tb.sep{margin-top:6px}
+
+#panel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--safeB));max-width:calc(100% - 16px);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:5px;z-index:5}
+#steps{display:flex;align-items:center;gap:5px}
+#chips{touch-action:pan-x;display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;flex:1;scrollbar-width:none;padding:2px}
+#chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;min-height:34px;border-radius:10px;border:1px solid transparent;background:transparent;padding:3px 10px;font:inherit;font-weight:700;font-size:12.5px;color:#b9c6d4;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background .35s,color .35s}
+.chip b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.1);font-size:10.5px}
+.chip[aria-current="true"]{background:#dce8f3;color:#08101d}
+.chip[aria-current="true"] b{background:#08101d;color:#fff}
+.nav{flex:none;width:34px;height:34px;border-radius:10px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0;color:#c9d5e2}
+.nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#auto[aria-pressed="true"]{background:#dce8f3;color:#08101d}
+
+#flash{position:absolute;inset:0;background:#050912;opacity:0;pointer-events:none;z-index:4}
+#toast{position:absolute;top:calc(64px + var(--safeT));left:50%;transform:translateX(-50%);background:rgba(220,232,243,.95);color:#08101d;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+#loader{position:absolute;inset:0;background:#050912;display:grid;place-items:center;z-index:10;transition:opacity .6s}
+#loader .ld{width:min(360px,80vw);text-align:center}
+#loader b{font-size:18px}
+#loader .bar{height:6px;background:rgba(255,255,255,.1);border-radius:6px;margin:16px 0 10px;overflow:hidden}
+#loader .bar i{display:block;height:100%;width:0;background:#7fd0e6;border-radius:6px;transition:width .25s}
+#loader span{color:var(--mute);font-size:14px}
+#loader.err b{color:#ff8a7a}
+.immersive #top,.immersive #panel{opacity:0;pointer-events:none}
+@media (max-width:600px){
+  #tools{gap:6px;left:8px}.tb{width:42px;height:42px;border-radius:12px}
+  #top{left:62px;right:12px}
+  .chip{padding:3px 8px;font-size:12px}
+  .lbl{font-size:12.5px;white-space:normal;max-width:34vw}
+}
+@media (max-height:520px){#tools{flex-wrap:wrap;max-height:calc(100% - 90px)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"></div>
+  <canvas id="lines"></canvas>
+  <div id="labels"></div>
+
+  <header id="top">
+    <div><h1>الخلية البكتيرية — بدائية النواة</h1><p id="stName">الخلية كاملة</p></div>
+  </header>
+
+  <nav id="tools" aria-label="أدوات التحكم">
+    <button class="tb" id="bLabels" aria-pressed="true" title="إظهار / إخفاء التأشيرات (L)"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/></svg></button>
+    <button class="tb" id="bPlay" aria-pressed="true" title="تشغيل / إيقاف الحركة (مسافة)"><svg viewBox="0 0 24 24" id="icPlay"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button class="tb" id="bExplode" aria-pressed="false" title="فصل الأجزاء / إعادة التجميع (E)"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5M4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/></svg></button>
+    <button class="tb sep" id="bIn" title="تكبير (+)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-4-4"/></svg></button>
+    <button class="tb" id="bOut" title="تصغير (-)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
+    <button class="tb" id="bReset" title="إعادة ضبط المنظر (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button>
+    <button class="tb" id="bFull" title="ملء الشاشة (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </nav>
+
+  <section id="panel">
+    <div id="steps">
+      <button class="nav" id="bPrev" title="المرحلة السابقة"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div id="chips" role="tablist" aria-label="مراحل المحاكاة"></div>
+      <button class="nav" id="bNext" title="المرحلة التالية"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="nav" id="auto" aria-pressed="false" title="عرض تلقائي للمراحل"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/></svg></button>
+    </div>
+  </section>
+
+  <div id="flash"></div>
+  <div id="toast" role="status"></div>
+  <div id="loader"><div class="ld"><b id="ldHead">جارٍ بناء المجسم ثلاثي الأبعاد</b><div class="bar"><i id="ldBar"></i></div><span id="ldTxt">تحميل المكتبات…</span></div></div>
+</div>
+
+<!--LOADER--><script>
+/* اختيار مصدر مكتبة Three.js: نسخة محلية (lib/) إن وجدت للعمل دون إنترنت، وإلا من CDN */
+(function(){
+  var V='0.170.0', base='https://cdn.jsdelivr.net/npm/three@'+V+'/';
+  try{ var x=new XMLHttpRequest(); x.open('GET','lib/three/files.json',false); x.send(null);
+       if(x.status===200&&/^\s*\[/.test(x.responseText||'')) base='./lib/three/'; }catch(e){}
+  window.__THREE_BASE=base;
+  document.write('<script type="importmap">'+JSON.stringify({imports:{"three":base+'build/three.module.min.js',"three/addons/":base+'examples/jsm/'}})+'<\/script>');
+  setTimeout(function(){ if(!window.__booted){ var l=document.getElementById('loader'); l.classList.add('err');
+    document.getElementById('ldHead').textContent='تعذّر تحميل مكتبة Three.js';
+    document.getElementById('ldTxt').textContent='للتشغيل دون إنترنت ضع مجلد lib بجانب هذا الملف وشغّله عبر خادم محلي (راجع README).'; } },20000);
+})();
+</script><!--/LOADER-->
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+window.__booted = true;
+
+/* ============ إعدادات عامة ============ */
+// مجسمات خارجية اختيارية (GLB) تحل محل الأجزاء الإجرائية إن وُجدت. مثال: cell:'models/bacterium.glb'
+const MODEL_SLOTS = { cell:null, flagellum:null, envelope:null };
+
+const $ = id => document.getElementById(id);
+const ldBar = $('ldBar'), ldTxt = $('ldTxt');
+const progress = (p, t) => { ldBar.style.width = (p*100).toFixed(0)+'%'; if (t) ldTxt.textContent = t; };
+const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+
+const UA = navigator.userAgent;
+const isTouch = /iPhone|iPad|iPod|Android/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const minSide = Math.min(screen.width, screen.height);
+const TIER = isTouch ? (minSide >= 700 ? 'mid' : 'low') : 'high';
+const Q = {
+  high:{ tex:512, hairs:460, ribo:950, nucSeg:3200, shadow:2048, ao:true,  dpr:2,   seg:112 },
+  mid: { tex:384, hairs:340, ribo:650, nucSeg:2400, shadow:1024, ao:false, dpr:2,   seg:88 },
+  low: { tex:256, hairs:240, ribo:420, nucSeg:1700, shadow:1024, ao:false, dpr:1.75,seg:72 }
+}[TIER];
+
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R = rng(20261205);
+const rr = (a,b) => a + (b-a)*R();
+
+/* ============ محرك الحركة (بديل GSAP) ============ */
+const EASE = {
+  io3: t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2,
+  o3: t => 1-Math.pow(1-t,3),
+  io2: t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2,
+  o5: t => 1-Math.pow(1-t,5),
+  lin: t => t,
+  sm: t => t*t*t*(t*(t*6-15)+10),          // smootherstep: بداية ونهاية دون تسارع مفاجئ
+  sm2: t => { const u = t*t*t*(t*(t*6-15)+10); return u*u*(3-2*u); }
+};
+const TW = [];
+function tween(obj, to, o = {}){
+  if (o.id) for (let i = TW.length-1; i >= 0; i--) if (TW[i].id === o.id) TW.splice(i,1);
+  return new Promise(res => TW.push({ obj, to, from:null, dur:Math.max(1,(o.duration ?? 1)*1000), delay:(o.delay ?? 0)*1000,
+    ease:o.ease || EASE.sm, up:o.onUpdate, done:o.onComplete, id:o.id, start:null, res }));
+}
+function runTweens(now){
+  const list = TW.slice();
+  for (const t of list){
+    if (TW.indexOf(t) < 0) continue;
+    if (t.start === null) t.start = now + t.delay;
+    if (now < t.start) continue;
+    if (!t.from){ t.from = {}; for (const k in t.to) t.from[k] = t.obj[k]; }
+    const p = Math.min(1, (now - t.start)/t.dur), e = t.ease(p);
+    for (const k in t.to) t.obj[k] = t.from[k] + (t.to[k] - t.from[k])*e;
+    t.up && t.up(e);
+    if (p >= 1){ TW.splice(TW.indexOf(t),1); t.done && t.done(); t.res(); }
+  }
+}
+
+/* ============ المشهد والإضاءة ============ */
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+let DPR = Math.min(devicePixelRatio || 1, Q.dpr);
+renderer.setPixelRatio(DPR);
+renderer.setSize(innerWidth, innerHeight);
+renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.12;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+{ // خلفية زرقاء داكنة متدرجة
+  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+  const g = x.createRadialGradient(256, 230, 20, 256, 256, 380);
+  g.addColorStop(0, '#16284a'); g.addColorStop(.45, '#0b1730'); g.addColorStop(1, '#03060d');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+  const n = x.getImageData(0,0,512,512), d = n.data; for (let i = 0; i < d.length; i += 4){ const r = (Math.random()-.5)*3; d[i]+=r; d[i+1]+=r; d[i+2]+=r; } x.putImageData(n,0,0);
+  const bg = new THREE.CanvasTexture(c); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bg; }
+const camera = new THREE.PerspectiveCamera(34, innerWidth/innerHeight, 0.05, 200);
+camera.position.set(0, 0.5, 16);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+scene.environmentIntensity = 0.75;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe2d3cb, 0.55));
+const key = new THREE.DirectionalLight(0xfff4ea, 2.4);
+key.position.set(5, 11, 9); key.target.position.set(0,-1,0);
+key.castShadow = true;
+key.shadow.mapSize.set(Q.shadow, Q.shadow);
+Object.assign(key.shadow.camera, { left:-7, right:7, top:7, bottom:-7, near:1, far:40 }); key.shadow.camera.updateProjectionMatrix();
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025;
+scene.add(key, key.target);
+const fill = new THREE.DirectionalLight(0xdfe9ff, 0.7); fill.position.set(-8, 2, 5); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xbfdcff, 2.6); rim.position.set(-3, 5, -9); scene.add(rim);
+const rim2 = new THREE.DirectionalLight(0xffd9c4, 1.2); rim2.position.set(6, -3, -6); scene.add(rim2);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60,60), new THREE.ShadowMaterial({ opacity:0.13 }));
+ground.rotation.x = -Math.PI/2; ground.position.y = -6; ground.receiveShadow = true; ground.visible = false; scene.add(ground);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.minDistance = 1.2; controls.maxDistance = 60;
+controls.rotateSpeed = 0.8; controls.zoomSpeed = 0.9; controls.panSpeed = 0.8;
+controls.autoRotateSpeed = 0;
+
+/* ============ خامات إجرائية (Procedural textures) ============ */
+function makeFbm(seed, base, oct){
+  const r = rng(seed), L = [];
+  for (let o = 0; o < oct; o++){ const p = base << o, a = new Float32Array(p*p); for (let i = 0; i < a.length; i++) a[i] = r(); L.push({p,a}); }
+  return (u, v, ridged) => {
+    let s = 0, amp = .5, n = 0;
+    for (const {p,a} of L){
+      const x = u*p, y = v*p, xi = Math.floor(x), yi = Math.floor(y), xf = x-xi, yf = y-yi;
+      const x0 = ((xi%p)+p)%p, x1 = (x0+1)%p, y0 = ((yi%p)+p)%p, y1 = (y0+1)%p;
+      const sx = xf*xf*(3-2*xf), sy = yf*yf*(3-2*yf);
+      const A = a[y0*p+x0], B = a[y0*p+x1], C = a[y1*p+x0], D = a[y1*p+x1];
+      let q = A + (B-A)*sx + (C-A)*sy + (A-B-C+D)*sx*sy;
+      if (ridged) q = 1 - Math.abs(2*q-1);
+      s += q*amp; n += amp; amp *= .5;
+    }
+    return s/n;
+  };
+}
+function bake(S, hf, cf, strength, rough){
+  const h = new Float32Array(S*S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) h[y*S+x] = hf(x/S, y/S);
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+  const cC = mk(), cN = mk(), cR = rough ? mk() : null;
+  const xC = cC.getContext('2d'), xN = cN.getContext('2d');
+  const iC = xC.createImageData(S,S), iN = xN.createImageData(S,S), iR = rough ? cR.getContext('2d').createImageData(S,S) : null;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++){
+    const i = y*S+x, k = i*4, hv = h[i];
+    const col = cf(hv, x/S, y/S);
+    iC.data[k] = col[0]; iC.data[k+1] = col[1]; iC.data[k+2] = col[2]; iC.data[k+3] = 255;
+    const dx = h[y*S+(x+1)%S] - h[y*S+(x-1+S)%S], dy = h[((y+1)%S)*S+x] - h[((y-1+S)%S)*S+x];
+    let nx = -dx*strength, ny = dy*strength, nz = 1; const l = Math.hypot(nx,ny,nz); nx/=l; ny/=l; nz/=l;
+    iN.data[k] = (nx*.5+.5)*255; iN.data[k+1] = (ny*.5+.5)*255; iN.data[k+2] = (nz*.5+.5)*255; iN.data[k+3] = 255;
+    if (iR){ const g = rough(hv)*255; iR.data[k] = iR.data[k+1] = iR.data[k+2] = g; iR.data[k+3] = 255; }
+  }
+  xC.putImageData(iC,0,0); xN.putImageData(iN,0,0); if (iR) cR.getContext('2d').putImageData(iR,0,0);
+  const t = c => { const T = new THREE.CanvasTexture(c); T.wrapS = T.wrapT = THREE.RepeatWrapping; T.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return T; };
+  const map = t(cC); map.colorSpace = THREE.SRGBColorSpace;
+  return { map, normalMap:t(cN), roughnessMap: cR ? t(cR) : null };
+}
+const mix = (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+const hex = h => [(h>>16)&255, (h>>8)&255, h&255];
+const sat = x => Math.max(0, Math.min(1, x));
+function rep(set, x, y){ for (const k in set) if (set[k]) set[k].repeat.set(x,y); return set; }
+
+/* ============ هندسة الكبسولة (عصية) ============ */
+const H = 2.5;                                  // نصف طول الجزء الأسطواني
+const LAY = {
+  capsule:  { ro:1.22, ri:1.0,  y:-1.95 },
+  wall:     { ro:1.0,  ri:0.9,  y:-1.5 },
+  membrane: { ro:0.9,  ri:0.86, y:-1.05 },
+  cyto:     { ro:0.855,ri:0,    y:-1.05 }
+};
+function profile(r, nCap = 26, nStr = 46){
+  const P = [];
+  for (let i = 0; i <= nCap; i++){ const a = -Math.PI/2 + i/nCap*Math.PI/2; P.push({ x:Math.max(1e-4, r*Math.cos(a)), y:-H + r*Math.sin(a), nx:Math.cos(a), ny:Math.sin(a) }); }
+  for (let i = 1; i < nStr; i++) P.push({ x:r, y:-H + 2*H*i/nStr, nx:1, ny:0 });
+  for (let i = 0; i <= nCap; i++){ const a = i/nCap*Math.PI/2; P.push({ x:Math.max(1e-4, r*Math.cos(a)), y:H + r*Math.sin(a), nx:Math.cos(a), ny:Math.sin(a) }); }
+  return P;
+}
+function revolve(P, segs){
+  const n = P.length, cnt = n*(segs+1);
+  const pos = new Float32Array(cnt*3), nor = new Float32Array(cnt*3), uv = new Float32Array(cnt*2), len = [0];
+  for (let j = 1; j < n; j++) len[j] = len[j-1] + Math.hypot(P[j].x-P[j-1].x, P[j].y-P[j-1].y);
+  const tot = len[n-1]; let k = 0;
+  for (let j = 0; j < n; j++) for (let i = 0; i <= segs; i++){
+    const f = i/segs*Math.PI*2, c = Math.cos(f), s = Math.sin(f);
+    pos[k*3] = P[j].x*c; pos[k*3+1] = P[j].y; pos[k*3+2] = P[j].x*s;
+    nor[k*3] = P[j].nx*c; nor[k*3+1] = P[j].ny; nor[k*3+2] = P[j].nx*s;
+    uv[k*2] = i/segs; uv[k*2+1] = len[j]/tot; k++;
+  }
+  const idx = [];
+  for (let j = 0; j < n-1; j++) for (let i = 0; i < segs; i++){
+    const a = j*(segs+1)+i, b = a+1, d = a+segs+1, c = d+1;
+    idx.push(a,d,b, b,d,c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor,3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+  g.setIndex(idx);
+  return g;
+}
+/* أسطح المقطع (caps) تُحسب تحليلياً لتغلق سماكة كل طبقة عند فتح النافذة */
+function makeZCap(nS = 24, nA = 40){
+  const M = (nS+1) + (nA-1) + (nS+1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(M*2*3),3));
+  const nor = new Float32Array(M*2*3); for (let i = 0; i < M*2; i++) nor[i*3+2] = 1;
+  g.setAttribute('normal', new THREE.BufferAttribute(nor,3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(M*2*2),2));
+  const idx = []; for (let k = 0; k < M-1; k++){ const o = k, i = M+k; idx.push(o,o+1,i+1, o,i+1,i); }
+  g.setIndex(idx);
+  g.userData = { M, nS, nA, kind:'z' };
+  return g;
+}
+function updZCap(g, rOut, rIn, c, yc){
+  const { M, nS, nA } = g.userData, P = g.attributes.position.array, U = g.attributes.uv.array;
+  const ro = rOut > c ? Math.sqrt(rOut*rOut - c*c) : 0, ri = rIn > c ? Math.sqrt(rIn*rIn - c*c) : 0;
+  const put = (k, r, side) => {
+    for (let pass = 0; pass < 2; pass++){
+      const rad = pass ? ri : r, vi = pass ? M+k : k; let x, y;
+      if (side.t === 'R'){ x = rad; y = side.y; } else if (side.t === 'L'){ x = -rad; y = side.y; }
+      else { x = rad*Math.cos(side.f); y = H + rad*Math.sin(side.f); }
+      P[vi*3] = x; P[vi*3+1] = y; P[vi*3+2] = c; U[vi*2] = x*.3+.5; U[vi*2+1] = y*.3;
+    }
+  };
+  let k = 0;
+  for (let i = 0; i <= nS; i++) put(k++, ro, { t:'R', y:yc + (H-yc)*i/nS });
+  for (let i = 1; i < nA; i++) put(k++, ro, { t:'A', f:Math.PI*i/nA });
+  for (let i = 0; i <= nS; i++) put(k++, ro, { t:'L', y:H - (H-yc)*i/nS });
+  g.attributes.position.needsUpdate = true; g.attributes.uv.needsUpdate = true;
+  g.computeBoundingSphere();
+}
+function makeYCap(K = 48){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(K*2*3),3));
+  const nor = new Float32Array(K*2*3); for (let i = 0; i < K*2; i++) nor[i*3+1] = 1;
+  g.setAttribute('normal', new THREE.BufferAttribute(nor,3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(K*2*2),2));
+  const idx = []; for (let k = 0; k < K-1; k++){ const o = k, i = K+k; idx.push(o,i+1,o+1, o,i,i+1); }
+  g.setIndex(idx); g.userData = { K };
+  return g;
+}
+function updYCap(g, rOut, rIn, c, yc){
+  const { K } = g.userData, P = g.attributes.position.array, U = g.attributes.uv.array;
+  const t0 = Math.asin(Math.min(1, Math.max(-1, c/rOut))), xc = Math.sqrt(Math.max(0, rOut*rOut - c*c));
+  const useArc = rIn > c, ti = useArc ? Math.asin(c/rIn) : 0;
+  for (let k = 0; k < K; k++){
+    const t = k/(K-1), th = t0 + t*(Math.PI - 2*t0);
+    let x = rOut*Math.cos(th), z = rOut*Math.sin(th);
+    P[k*3] = x; P[k*3+1] = yc; P[k*3+2] = z; U[k*2] = x*.3+.5; U[k*2+1] = z*.3;
+    if (useArc){ const a = ti + t*(Math.PI - 2*ti); x = rIn*Math.cos(a); z = rIn*Math.sin(a); }
+    else { x = xc*(1-2*t); z = c; }
+    const v = K+k; P[v*3] = x; P[v*3+1] = yc; P[v*3+2] = z; U[v*2] = x*.3+.5; U[v*2+1] = z*.3;
+  }
+  g.attributes.position.needsUpdate = true; g.attributes.uv.needsUpdate = true;
+  g.computeBoundingSphere();
+}
+
+/* ============ بناء الخلية ============ */
+const cellRoot = new THREE.Group(); scene.add(cellRoot);
+const layers = {};          // capsule, wall, membrane, cyto
+const parts = { uT:{ value:0 } };
+const LBL = [];
+
+async function buildCell(){
+  const S = Q.tex;
+  progress(.12, 'توليد خامات المحفظة…'); await frame();
+  const fA = makeFbm(11, 6, 6), fB = makeFbm(12, 8, 5), fC = makeFbm(13, 4, 4);
+  const texCapsule = rep(bake(S,
+    (u,v) => .45*fA(u,v) + .55*Math.pow(fB(u,v,true), 2.6),
+    (h,u,v) => { const w = fC(u,v); return mix(mix(hex(0x55261a), hex(0xa95b3b), sat(h*1.25-.1)), hex(0x8e3a3c), w*.35); },
+    5.5, h => .45 + (1-h)*.35), 3, 4);
+  progress(.24, 'توليد خامات الجدار والغشاء…'); await frame();
+  const fW = makeFbm(21, 8, 5), fW2 = makeFbm(22, 16, 3);
+  const texWall = rep(bake(S,
+    (u,v) => { const s = Math.sin((u*64 + fW(u,v)*3)*Math.PI*2)*.5+.5, t = Math.sin((v*40 + fW2(u,v)*2)*Math.PI*2)*.5+.5; return .55*Math.max(s*.8, t*.6) + .45*fW(u,v); },
+    h => mix(hex(0x9a3550), hex(0xe48a9c), sat(h)), 4), 3, 4);
+  const fM = makeFbm(31, 16, 4);
+  const texMem = rep(bake(S, (u,v) => fM(u,v), h => mix(hex(0xc58b23), hex(0xf6d277), sat(h*1.2-.1)), 2.5), 4, 5);
+  const fY = makeFbm(41, 6, 5), fY2 = makeFbm(42, 32, 2);
+  const texCyto = rep(bake(S,
+    (u,v) => .7*fY(u,v) + .3*fY2(u,v),
+    (h,u,v) => { let c = mix(hex(0x4fb2c2), hex(0xa8e6ea), sat(h*1.3-.15)); if (fY2(u,v) > .8) c = mix(c, hex(0x9b6fd0), .55); return c; }, 1.6), 3, 4);
+  progress(.38, 'بناء طبقات الغلاف…'); await frame();
+
+  const SEG = Q.seg;
+  const mkPlanes = () => [ new THREE.Plane(new THREE.Vector3(0,0,-1), 5), new THREE.Plane(new THREE.Vector3(0,-1,0), 0) ];
+  function shell(name, cfg, matOuter, colInner, capMat){
+    const g = new THREE.Group(); g.name = name; cellRoot.add(g);
+    const local = mkPlanes(), world = mkPlanes();
+    matOuter.clippingPlanes = world; matOuter.clipIntersection = true; matOuter.clipShadows = true;
+    const outer = new THREE.Mesh(revolve(profile(cfg.ro), SEG), matOuter);
+    outer.castShadow = true; outer.receiveShadow = true; g.add(outer);
+    const mi = new THREE.MeshStandardMaterial({ color:colInner, roughness:.75, side:THREE.BackSide, clippingPlanes:world, clipIntersection:true, clipShadows:true });
+    const inner = new THREE.Mesh(revolve(profile(cfg.ri), SEG), mi); inner.receiveShadow = true; g.add(inner);
+    const zc = new THREE.Mesh(makeZCap(), capMat), yc = new THREE.Mesh(makeYCap(), capMat);
+    zc.receiveShadow = yc.receiveShadow = true; zc.castShadow = yc.castShadow = true;
+    zc.visible = yc.visible = false; g.add(zc, yc);
+    const L = layers[name] = { g, cfg, local, world, zc, yc, cut:0, lastC:null, mats:[matOuter, mi] };
+    return L;
+  }
+  shell('capsule', LAY.capsule,
+    new THREE.MeshPhysicalMaterial({ map:texCapsule.map, normalMap:texCapsule.normalMap, roughnessMap:texCapsule.roughnessMap, normalScale:new THREE.Vector2(1.1,1.1),
+      roughness:1, sheen:1, sheenColor:new THREE.Color(0xffb8a0), sheenRoughness:.45, clearcoat:.22, clearcoatRoughness:.5 }),
+    0x5a2a1c,
+    new THREE.MeshStandardMaterial({ map:texCapsule.map, color:0xd9b0a0, roughness:.85, side:THREE.DoubleSide }));
+  shell('wall', LAY.wall,
+    new THREE.MeshPhysicalMaterial({ map:texWall.map, normalMap:texWall.normalMap, normalScale:new THREE.Vector2(.9,.9), roughness:.55, sheen:.6, sheenColor:new THREE.Color(0xffd0da), clearcoat:.3, clearcoatRoughness:.35 }),
+    0x8d2f47,
+    new THREE.MeshStandardMaterial({ map:texWall.map, color:0xffe0e6, roughness:.6, side:THREE.DoubleSide }));
+  shell('membrane', LAY.membrane,
+    new THREE.MeshPhysicalMaterial({ map:texMem.map, normalMap:texMem.normalMap, roughness:.32, clearcoat:.8, clearcoatRoughness:.2 }),
+    0xb37a1d,
+    new THREE.MeshStandardMaterial({ map:texMem.map, color:0xfff0c8, roughness:.35, metalness:0, side:THREE.DoubleSide }));
+
+  // السايتوبلازم: السطح الداخلي + مقطع هلامي شفاف
+  const cg = new THREE.Group(); cg.name = 'cyto'; cellRoot.add(cg);
+  const cytoMat = new THREE.MeshPhysicalMaterial({ map:texCyto.map, normalMap:texCyto.normalMap, roughness:.28, clearcoat:.6, clearcoatRoughness:.25, side:THREE.BackSide, emissive:0x0b3a40, emissiveIntensity:.25 });
+  parts.cytoTex = [texCyto.map, texCyto.normalMap];
+  const cyto = new THREE.Mesh(revolve(profile(LAY.cyto.ro), SEG), cytoMat); cyto.receiveShadow = true; cg.add(cyto);
+  const gel = new THREE.MeshPhysicalMaterial({ color:0x8fdde3, transparent:true, opacity:.32, roughness:.12, clearcoat:1, depthWrite:false, side:THREE.DoubleSide });
+  const czc = new THREE.Mesh(makeZCap(), gel), cyc = new THREE.Mesh(makeYCap(), gel);
+  czc.visible = cyc.visible = false; czc.renderOrder = cyc.renderOrder = 2; cg.add(czc, cyc);
+  layers.cyto = { g:cg, cfg:LAY.cyto, zc:czc, yc:cyc, cut:0, lastC:null, local:null, world:null };
+
+  progress(.5, 'بناء المنطقة النووية (DNA)…'); await frame();
+  // المنطقة النووية: كروموسوم حلقي ملتف داخل حيز بيضوي
+  const nuc = [], ctr = new THREE.Vector3(0.05, 0.6, 0), ex = new THREE.Vector3(.52, 1.25, .42);
+  let p = ctr.clone(), d = new THREE.Vector3(1, .3, .2).normalize();
+  const tmp = new THREE.Vector3();
+  for (let i = 0; i < 820; i++){
+    d.add(tmp.set(rr(-1,1), rr(-1,1), rr(-1,1)).multiplyScalar(.55)).normalize();
+    const q = p.clone().sub(ctr), e = (q.x/ex.x)**2 + (q.y/ex.y)**2 + (q.z/ex.z)**2;
+    if (e > .65) d.add(q.normalize().multiplyScalar(-(e-.5)*1.6)).normalize();
+    p = p.clone().addScaledVector(d, .075); nuc.push(p);
+  }
+  const nucCurve = new THREE.CatmullRomCurve3(nuc, true, 'centripetal');
+  const nucMat = new THREE.MeshPhysicalMaterial({ color:0x3b2270, roughness:.3, clearcoat:.9, clearcoatRoughness:.15, sheen:.6, sheenColor:new THREE.Color(0xb48cff) });
+  nucMat.onBeforeCompile = sh => {   // تموّج بطيء للكروموسوم
+    sh.uniforms.uT = parts.uT;
+    sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += .022*vec3(sin(position.y*5.1 + uT*.9), sin(position.z*6.3 + uT*.7 + 1.3), cos(position.x*5.7 + uT*.8));');
+  };
+  const nucleoid = new THREE.Mesh(new THREE.TubeGeometry(nucCurve, Q.nucSeg, .021, 6, true), nucMat);
+  nucleoid.geometry.translate(-ctr.x, -ctr.y, -ctr.z); nucleoid.position.copy(ctr);
+  nucleoid.castShadow = true; nucleoid.receiveShadow = true; cg.add(nucleoid); parts.nucleoid = nucleoid;
+  let best = nuc[0], bs = -1e9; for (const v of nuc){ const s = v.z*1.2 + v.x*.6 - Math.abs(v.y-.55)*.4; if (s > bs){ bs = s; best = v; } }
+
+  // البلازميدات: حلقات DNA صغيرة فائقة الالتفاف
+  class Ring extends THREE.Curve{ constructor(r, k){ super(); this.r = r; this.k = k; }
+    getPoint(t, o = new THREE.Vector3()){ const a = t*Math.PI*2, rad = this.r*(1 + .16*Math.sin(this.k*a)); return o.set(rad*Math.cos(a), .035*Math.sin(3*a + 1), rad*Math.sin(a)); } }
+  const plMat = new THREE.MeshPhysicalMaterial({ color:0x6a2c8f, roughness:.3, clearcoat:.8 });
+  const plasmidPos = [[-.42, 2.05, .3], [.45, -.3, .32], [-.38, -.75, .4], [.35, 2.6, -.2]];
+  parts.plasmids = plasmidPos.map((q, i) => {
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new Ring(.12 + i*.012, 5 + i%2), 140, .016, 6, true), plMat);
+    m.position.set(...q); m.rotation.set(rr(0,3), rr(0,3), rr(0,3)); m.userData.b = { x:q[0], y:q[1], z:q[2], rx:m.rotation.x, ry:m.rotation.y }; m.castShadow = true; cg.add(m); return m;
+  });
+
+  // الرايبوسومات
+  const riboMat = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.35, clearcoat:.5 });
+  riboMat.onBeforeCompile = sh => {   // حركة براونية للرايبوسومات + انسياب بطيء للسايتوبلازم
+    sh.uniforms.uT = parts.uT;
+    sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{ float id = float(gl_InstanceID);
+  vec3 j = vec3(sin(uT*1.7 + id*1.71), sin(uT*1.31 + id*2.33), cos(uT*1.53 + id*3.13))*.012
+         + vec3(sin(uT*.21 + id*.37), sin(uT*.17 + id*.61)*1.6, cos(uT*.19 + id*.83))*.03;
+  transformed += inverse(mat3(instanceMatrix)) * j; }
+#endif`);
+  };
+  const ribo = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), riboMat, Q.ribo);
+  const M4 = new THREE.Matrix4(), QQ = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), col = new THREE.Color();
+  let riboAnchor = null;
+  for (let i = 0; i < Q.ribo; i++){
+    let x, y, z;
+    for (;;){ x = rr(-.8,.8); z = rr(-.8,.8); y = rr(-H-.8, H+.8);
+      const yy = Math.max(0, Math.abs(y) - H); if (x*x + z*z + yy*yy < .64) break; }
+    const s = rr(.018, .034);
+    M4.compose(V.set(x,y,z), QQ.setFromEuler(new THREE.Euler(rr(0,6), rr(0,6), 0)), SC.set(s, s*rr(.8,1), s));
+    ribo.setMatrixAt(i, M4);
+    ribo.setColorAt(i, col.setHSL(rr(.76,.83), rr(.45,.6), rr(.42,.58)));
+    if (!riboAnchor && x < -.35 && z > .35 && y > .2 && y < 1.2) riboAnchor = new THREE.Vector3(x,y,z);
+  }
+  ribo.instanceMatrix.needsUpdate = true; ribo.receiveShadow = true; cg.add(ribo);
+
+  progress(.64, 'بناء الشعيرات والسوط…'); await frame();
+  // الشعيرات (أهداب / Pili)
+  const app = new THREE.Group(); app.name = 'appendages'; layers.capsule.g.add(app);
+  const hairCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0), new THREE.Vector3(.02,.35,0), new THREE.Vector3(.08,.7,.015), new THREE.Vector3(.18,1,.03)]);
+  const hg = new THREE.TubeGeometry(hairCurve, 10, .011, 5, false);
+  { const a = hg.attributes.position, c = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < a.count; i++){ q.fromBufferAttribute(a, i); const t = sat(q.y); hairCurve.getPoint(t, c);
+      q.sub(c).multiplyScalar(1 - .78*t).add(c); a.setXYZ(i, q.x, q.y, q.z); }
+    hg.computeVertexNormals(); }
+  const hairMat = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.55, sheen:.8, sheenColor:new THREE.Color(0xffd9cc),
+    clippingPlanes:layers.capsule.world, clipIntersection:true });
+  const hairs = new THREE.InstancedMesh(hg, hairMat, Q.hairs);
+  const up = new THREE.Vector3(0,1,0), nrm = new THREE.Vector3(), rc = LAY.capsule.ro, pStr = 2*H/(2*H + 2*rc);
+  let hairAnchor = null;
+  for (let i = 0; i < Q.hairs; i++){
+    let pos;
+    if (R() < pStr){ const f = rr(0, Math.PI*2), y = rr(-H, H); nrm.set(Math.cos(f), 0, Math.sin(f)); pos = new THREE.Vector3(rc*nrm.x, y, rc*nrm.z); }
+    else { nrm.set(rr(-1,1), rr(.05,1), rr(-1,1)).normalize(); const top = R() < .5; if (!top) nrm.y *= -1; pos = nrm.clone().multiplyScalar(rc); pos.y += top ? H : -H; }
+    const tilt = new THREE.Vector3(rr(-.35,.35), rr(-.35,.35), rr(-.35,.35));
+    const dir = nrm.clone().add(tilt).normalize();
+    QQ.setFromUnitVectors(up, dir).multiply(new THREE.Quaternion().setFromAxisAngle(up, rr(0, 6.28)));
+    const len = rr(.32, .72);
+    M4.compose(pos.addScaledVector(nrm, -.02), QQ, SC.set(1, len, 1));
+    hairs.setMatrixAt(i, M4);
+    hairs.setColorAt(i, col.setHSL(rr(.0,.04), rr(.25,.42), rr(.52,.66)));
+    if (!hairAnchor && nrm.x < -.92 && Math.abs(pos.y + .2) < .5) hairAnchor = pos.clone().addScaledVector(dir, len*.75);
+  }
+  hairs.instanceMatrix.needsUpdate = true; hairs.receiveShadow = true; app.add(hairs); parts.hairs = hairs;
+  if (!hairAnchor) hairAnchor = new THREE.Vector3(-1.6, -.2, .2);
+
+  // السوط (قطبي): جسم قاعدي في الغشاء ← خطّاف منحنٍ يعبر الجدار والمحفظة ← خيط حلزوني صلب طويل
+  // يدور الخيط حول محوره فتنتقل الموجة الحلزونية بعيداً عن الخلية، ومحوره منحنٍ قليلاً كما في الخلية الحية
+  const flagMat = new THREE.MeshPhysicalMaterial({ color:0xa8723f, roughness:.36, clearcoat:.55, sheen:.6, sheenColor:new THREE.Color(0xffd2a8) });
+  const flag = new THREE.Group(); flag.position.set(0, -(H + LAY.capsule.ro) + .04, 0); app.add(flag);
+  const hookCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0,.3,0), new THREE.Vector3(0,.02,0), new THREE.Vector3(-.05,-.24,.01), new THREE.Vector3(-.2,-.42,.01), new THREE.Vector3(-.34,-.52,0)]);
+  const hook = new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 40, .055, 12, false), flagMat); hook.castShadow = true; flag.add(hook);
+  const FL = 5.8, FA = .4, FW = 2.7, FB = -.022;             // الطول، نصف قطر الحلزون، عدد اللفات، انحناء المحور
+  class Helix extends THREE.Curve{
+    getPoint(t, o = new THREE.Vector3()){ const A = FA*EASE.sm(sat(t/.09)), f = t*FW*Math.PI*2; return o.set(A*Math.cos(f), -t*FL, A*Math.sin(f)); } }
+  const helix = new Helix();
+  const fg = new THREE.TubeGeometry(helix, 460, .036, 8, false);
+  { const pa = fg.attributes.position, q = new THREE.Vector3(), c = new THREE.Vector3();      // استدقاق الطرف
+    for (let i = 0; i < pa.count; i++){ q.fromBufferAttribute(pa, i); const t = sat(-q.y/FL); helix.getPoint(t, c);
+      const k = 1 - .65*EASE.sm(sat((t - .86)/.14)); q.sub(c).multiplyScalar(k).add(c); pa.setXYZ(i, q.x, q.y, q.z); } }
+  const filMat = flagMat.clone();
+  parts.flagU = { value:0 };
+  filMat.onBeforeCompile = sh => {
+    sh.uniforms.uSpin = parts.flagU;
+    sh.vertexShader = 'uniform float uSpin;\n' + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n{ float c = cos(uSpin), s = sin(uSpin); objectNormal.xz = mat2(c, s, -s, c) * objectNormal.xz; }')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float c = cos(uSpin), s = sin(uSpin); transformed.xz = mat2(c, s, -s, c) * transformed.xz; transformed.x += ' + FB.toFixed(4) + ' * transformed.y * transformed.y; }');
+  };
+  const tiltG = new THREE.Group(); tiltG.position.set(-.34, -.52, 0); tiltG.rotation.z = -.95; flag.add(tiltG);
+  const fil = new THREE.Mesh(fg, filMat); fil.frustumCulled = false; tiltG.add(fil);
+  parts.flagSpin = [tiltG]; parts.flagFil = fil; parts.flagTilt = tiltG;
+  parts.flagAnchor = new THREE.Vector3(FB*2.4*2.4, -2.4, 0);
+  parts.flag = flag;
+  // الحبل الجنسي
+  const pilusCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.1, H*.78, 0), new THREE.Vector3(1.6, H*.8 + .12, .05), new THREE.Vector3(2.2, H*.8 + .02, .1),
+    new THREE.Vector3(2.8, H*.8 + .3, .05), new THREE.Vector3(3.3, H*.8 + .5, 0)]);
+  const pilus = new THREE.Mesh(new THREE.TubeGeometry(pilusCurve, 80, .04, 10, false),
+    new THREE.MeshPhysicalMaterial({ color:0xc8433c, roughness:.35, clearcoat:.6, sheen:.4, sheenColor:new THREE.Color(0xffb0a0) }));
+  pilus.castShadow = true; app.add(pilus); parts.pilus = pilus;
+  parts.app = app;
+  // قاعدة جسم السوط (حلقات المحرك) داخل الغشاء
+  const ringMat = new THREE.MeshPhysicalMaterial({ color:0x6f4a8a, roughness:.4, clearcoat:.5 });
+  [[.0,.13],[.12,.1],[.24,.09]].forEach(([dy,r]) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, .025, 10, 32), ringMat); t.rotation.x = Math.PI/2; t.position.set(0, -(H+.86) + dy, 0); layers.membrane.g.add(t); });
+
+  // جسيمات الوسط السائل (لمرحلة الحركة)
+  const PN = TIER === 'low' ? 90 : 160;
+  const pm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color:0xb9c6cf, roughness:.6, transparent:true, opacity:.55 }), PN);
+  parts.particles = { mesh:pm, data:[] };
+  for (let i = 0; i < PN; i++) parts.particles.data.push({ x:rr(-7,7), y:rr(-7,7), z:rr(-6,3), s:rr(.02,.06) });
+  pm.visible = false; scene.add(pm);
+
+  /* ---- التأشيرات (المراحل: 0 كاملة، 1 مقطع، 2 فصل، 4 حركة) ---- */
+  const cap = layers.capsule.g, wall = layers.wall.g, mem = layers.membrane.g;
+  addLabel('محفظة', cap, new THREE.Vector3(.95, -2.6, .78), { stages:[0,1,4], side:'R', normal:new THREE.Vector3(.77,0,.63) });
+  addLabel('شعيرات أو أهداب', app, hairAnchor, { stages:[0,1,4], side:'L' });
+  addLabel('سوط', parts.flagTilt, parts.flagAnchor, { stages:[0,1,4], side:'L' });
+  addLabel('حبل جنسي', app, pilusCurve.getPoint(.72), { stages:[0,1,4], side:'R' });
+  addLabel('سايتوبلازم', cg, new THREE.Vector3(.5, 1.55, .02), { stages:[1], side:'R', normal:new THREE.Vector3(0,0,1) });
+  addLabel('منطقة نووية', cg, best.clone(), { stages:[1], side:'R', sub:'DNA دون غشاء نووي', normal:new THREE.Vector3(0,0,1) });
+  addLabel('غشاء بلازمي', mem, new THREE.Vector3(.9*Math.sin(.6), (LAY.wall.y + LAY.membrane.y)/2, .9*Math.cos(.6)), { stages:[1], side:'R', normal:new THREE.Vector3(Math.sin(.6),0,Math.cos(.6)) });
+  addLabel('جدار الخلية', wall, new THREE.Vector3(Math.sin(.6), (LAY.capsule.y + LAY.wall.y)/2, Math.cos(.6)), { stages:[1], side:'R', normal:new THREE.Vector3(Math.sin(.6),0,Math.cos(.6)) });
+  addLabel('بلازميد', cg, new THREE.Vector3(...plasmidPos[0]).add(new THREE.Vector3(-.1,0,.05)), { stages:[1], side:'L', normal:new THREE.Vector3(0,0,1) });
+  addLabel('رايبوسومات', cg, riboAnchor || new THREE.Vector3(-.5,.6,.5), { stages:[1], side:'L', normal:new THREE.Vector3(0,0,1) });
+  // تأشيرات الفصل
+  addLabel('المحفظة', cap, new THREE.Vector3(0, H + 1.1, .4), { stages:[2], side:'T' });
+  addLabel('جدار الخلية', wall, new THREE.Vector3(0, H + .9, .35), { stages:[2], side:'T' });
+  addLabel('الغشاء البلازمي', mem, new THREE.Vector3(0, H + .8, .3), { stages:[2], side:'T' });
+  addLabel('السايتوبلازم', cg, new THREE.Vector3(0, H + .75, .2), { stages:[2], side:'T', sub:'المنطقة النووية والرايبوسومات' });
+}
+
+/* ============ الغلاف الخلوي المكبّر ============ */
+const envRoot = new THREE.Group(); envRoot.visible = false; scene.add(envRoot);
+const env = {};
+function buildEnvelope(){
+  if (env.built) return; env.built = true;
+  const M4 = new THREE.Matrix4(), QQ = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0,1,0);
+  const mem = new THREE.Group(), lower = new THREE.Group(), wall = new THREE.Group(), capg = new THREE.Group();
+  envRoot.add(mem, wall, capg); mem.add(lower);
+  Object.assign(env, { mem, lower, wall, capg });
+  const NX = 30, NZ = 15, SP = .2;
+  const prot = [[-1.5, .3], [1.5, -.4], [.1, .9]];
+  const nearProt = (x, z) => prot.some(([px,pz]) => (x-px)**2 + (z-pz)**2 < .2);
+  const headG = new THREE.IcosahedronGeometry(.088, 2), tailG = new THREE.CylinderGeometry(.024, .018, 1, 7, 1);
+  const headM = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.35, clearcoat:.6, clearcoatRoughness:.3 });
+  const tailM = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:.45, sheen:.5, sheenColor:new THREE.Color(0xffc0a8) });
+  const leaf = (sign, parent) => {
+    const pts = [];
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++){ const x = (i - (NX-1)/2)*SP + rr(-.02,.02), z = (j - (NZ-1)/2)*SP + rr(-.02,.02); if (!nearProt(x,z)) pts.push([x,z]); }
+    const heads = new THREE.InstancedMesh(headG, headM, pts.length), tails = new THREE.InstancedMesh(tailG, tailM, pts.length*2);
+    pts.forEach(([x,z], k) => {
+      const hy = sign*(.66 + rr(-.02,.02));
+      M4.compose(V.set(x, hy, z), QQ.identity(), S.set(1,1,1)); heads.setMatrixAt(k, M4);
+      heads.setColorAt(k, col.setHSL(rr(.71,.75), rr(.42,.55), rr(.55,.64)));
+      for (let t = 0; t < 2; t++){
+        const tl = rr(.42,.48), off = t ? .035 : -.035;
+        QQ.setFromEuler(new THREE.Euler(rr(-.12,.12), 0, (t ? .14 : -.05) + rr(-.08,.08)));
+        M4.compose(V.set(x + off, sign*(.6 - tl/2), z), QQ, S.set(1, tl, 1)); tails.setMatrixAt(k*2+t, M4);
+        tails.setColorAt(k*2+t, col.setHSL(rr(.015,.04), rr(.72,.85), rr(.6,.68)));
+      }
+    });
+    heads.castShadow = tails.castShadow = true; heads.receiveShadow = tails.receiveShadow = true;
+    parent.add(heads, tails);
+  };
+  leaf(1, mem); leaf(-1, lower);
+  // بروتينات غشائية: حزم من 7 حلزونات ألفا
+  class AH extends THREE.Curve{ constructor(h){ super(); this.h = h; } getPoint(t, o = new THREE.Vector3()){ const a = t*this.h/.16*Math.PI*2; return o.set(.05*Math.cos(a), -this.h/2 + t*this.h, .05*Math.sin(a)); } }
+  const protM = new THREE.MeshPhysicalMaterial({ color:0x2f86b8, roughness:.3, clearcoat:.7, sheen:.4, sheenColor:new THREE.Color(0xa8e2ff) });
+  const protGeos = [];
+  prot.forEach(([px,pz], pi) => {
+    const hh = pi === 2 ? 1.5 : 1.75;
+    for (let k = 0; k < 7; k++){
+      const a = k/7*Math.PI*2, g = new THREE.TubeGeometry(new AH(hh), 220, .032, 6, false);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rr(-.18,.18), 0, rr(-.18,.18))));
+      g.translate(px + .17*Math.cos(a), 0, pz + .17*Math.sin(a)); protGeos.push(g);
+    }
+    const blob = new THREE.IcosahedronGeometry(.26, 3), bp = blob.attributes.position, f = makeFbm(70+pi, 4, 3), q = new THREE.Vector3();
+    for (let i = 0; i < bp.count; i++){ q.fromBufferAttribute(bp, i); const n = q.clone().normalize(); q.multiplyScalar(1 + .35*(f(n.x*.5+.5, n.y*.5+.5) - .5)); bp.setXYZ(i, q.x, q.y, q.z); }
+    blob.computeVertexNormals(); blob.scale(1, .7, 1); blob.translate(px, pi === 2 ? .92 : -.98, pz); protGeos.push(blob);
+  });
+  const pg = mergeGeometries(protGeos.map(g => g.index ? g.toNonIndexed() : g));
+  const protMesh = new THREE.Mesh(pg, protM); protMesh.castShadow = protMesh.receiveShadow = true; mem.add(protMesh);
+  env.protTop = new THREE.Vector3(1.5, .95, -.4);
+
+  // جدار الخلية: ببتيدوغلايكان (سكريات NAG/NAM + روابط ببتيدية)
+  const sugarG = new THREE.IcosahedronGeometry(.062, 1);
+  const nagM = new THREE.MeshPhysicalMaterial({ color:0xe58aa0, roughness:.35, clearcoat:.6 });
+  const namM = new THREE.MeshPhysicalMaterial({ color:0xb83d62, roughness:.35, clearcoat:.6 });
+  const sheets = [1.25, 1.55, 1.85], strZ = []; for (let z = -1.4; z <= 1.41; z += .35) strZ.push(z);
+  const xs = []; for (let x = -2.95; x <= 2.96; x += .15) xs.push(x);
+  const nag = new THREE.InstancedMesh(sugarG, nagM, sheets.length*strZ.length*Math.ceil(xs.length/2));
+  const nam = new THREE.InstancedMesh(sugarG, namM, sheets.length*strZ.length*Math.ceil(xs.length/2));
+  let ia = 0, ib = 0; const back = [], links = [];
+  sheets.forEach((sy, si) => strZ.forEach((sz, zi) => {
+    const pts = [];
+    xs.forEach((x, xi) => {
+      const y = sy + .035*Math.sin(x*2.3 + zi + si*2), z = sz + .03*Math.sin(x*1.7 + zi*2);
+      pts.push(new THREE.Vector3(x, y, z));
+      M4.compose(V.set(x,y,z), QQ.identity(), S.set(1, .85, 1));
+      if (xi % 2){ nam.setMatrixAt(ib++, M4); if (xi % 4 === 1 && zi < strZ.length-1 && R() < .75) links.push([new THREE.Vector3(x,y,z), new THREE.Vector3(x, sy + .035*Math.sin(x*2.3 + zi+1 + si*2), strZ[zi+1] + .03*Math.sin(x*1.7 + (zi+1)*2))]);
+        if (xi % 4 === 3 && si < sheets.length-1 && R() < .25) links.push([new THREE.Vector3(x,y,z), new THREE.Vector3(x, sheets[si+1] + .035*Math.sin(x*2.3 + zi + (si+1)*2), z)]); }
+      else nag.setMatrixAt(ia++, M4);
+    });
+    back.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, .022, 5, false));
+  }));
+  nag.count = ia; nam.count = ib;
+  const bb = new THREE.Mesh(mergeGeometries(back), new THREE.MeshPhysicalMaterial({ color:0xd8758c, roughness:.5 }));
+  const pepG = new THREE.CylinderGeometry(.017, .017, 1, 6, 1); pepG.translate(0, .5, 0);
+  const pep = new THREE.InstancedMesh(pepG, new THREE.MeshPhysicalMaterial({ color:0xf2c35a, roughness:.35, clearcoat:.5 }), links.length);
+  links.forEach(([a, b], i) => { const dv = b.clone().sub(a), l = dv.length(); QQ.setFromUnitVectors(up, dv.normalize()); M4.compose(a, QQ, S.set(1, l, 1)); pep.setMatrixAt(i, M4); });
+  [nag, nam, bb, pep].forEach(m => { m.castShadow = m.receiveShadow = true; wall.add(m); });
+  env.link = links[Math.floor(links.length*.15)] ? links[Math.floor(links.length*.15)][0].clone() : new THREE.Vector3(-2, 1.4, 1.2);
+
+  // المحفظة: سلاسل سكريات متعددة متشابكة
+  const cs = [];
+  const N = TIER === 'low' ? 90 : 150;
+  for (let i = 0; i < N; i++){
+    let p = new THREE.Vector3(rr(-2.9,2.9), 2.05, rr(-1.4,1.4)); const pts = [p.clone()];
+    const d = new THREE.Vector3(rr(-.3,.3), 1, rr(-.3,.3)).normalize();
+    for (let k = 0; k < 12; k++){ d.add(new THREE.Vector3(rr(-.5,.5), rr(-.1,.3), rr(-.5,.5))).normalize(); if (d.y < .2) d.y = .2; p = p.clone().addScaledVector(d, rr(.08,.13)); p.x = Math.max(-3, Math.min(3, p.x)); p.z = Math.max(-1.5, Math.min(1.5, p.z)); pts.push(p); }
+    cs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, rr(.014,.022), 5, false));
+  }
+  const capsM = new THREE.MeshPhysicalMaterial({ color:0xa8653f, roughness:.5, sheen:1, sheenColor:new THREE.Color(0xffc4a0), sheenRoughness:.4, clearcoat:.3 });
+  const cm = new THREE.Mesh(mergeGeometries(cs), capsM); cm.castShadow = cm.receiveShadow = true; capg.add(cm);
+
+  addLabel('المحفظة', capg, new THREE.Vector3(2.6, 2.85, 1.2), { stages:[3], side:'R', sub:'سكريات متعددة' });
+  addLabel('جدار الخلية', wall, new THREE.Vector3(2.9, 1.55, 1.4), { stages:[3], side:'R', sub:'ببتيدوغلايكان' });
+  addLabel('سكريات NAG و NAM', wall, new THREE.Vector3(-2.95, 1.86, 1.4), { stages:[3], side:'L' });
+  addLabel('روابط ببتيدية', wall, env.link, { stages:[3], side:'L' });
+  addLabel('غشاء بلازمي', mem, new THREE.Vector3(2.9, .1, 1.4), { stages:[3], side:'R', sub:'طبقة فوسفولبيدية مزدوجة' });
+  addLabel('رأس محب للماء', mem, new THREE.Vector3(-2.9, .66, 1.4), { stages:[3], side:'L' });
+  addLabel('ذيل كاره للماء', mem, new THREE.Vector3(-2.88, .32, 1.4), { stages:[3], side:'L' });
+  addLabel('بروتين غشائي', mem, env.protTop, { stages:[3], side:'R' });
+  layoutLabels.measure = true;
+}
+
+/* ============ التأشيرات العربية ============ */
+const labelsDiv = $('labels'), lines = $('lines'), lctx = lines.getContext('2d');
+function addLabel(text, obj, local, o){
+  const el = document.createElement('div'); el.className = 'lbl';
+  el.textContent = text; if (o.sub){ const s = document.createElement('small'); s.textContent = o.sub; el.appendChild(s); }
+  labelsDiv.appendChild(el);
+  LBL.push({ el, obj, local:local.clone(), normal:o.normal || null, stages:new Set(o.stages), side:o.side || 'R', a:0, w:0, h:0, idx:LBL.length });
+}
+const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _c = new THREE.Vector3();
+function layoutLabels(){
+  const W = innerWidth, Hh = innerHeight;
+  if (lines.width !== Math.round(W*DPR) || lines.height !== Math.round(Hh*DPR)){ lines.width = Math.round(W*DPR); lines.height = Math.round(Hh*DPR); }
+  lctx.setTransform(DPR,0,0,DPR,0,0); lctx.clearRect(0,0,W,Hh);
+  const topPad = 70, botPad = document.body.classList.contains('immersive') ? 30 : (layoutLabels.pH || ($('panel').offsetHeight)) + 22;
+  const sides = { R:[], L:[], T:[] };
+  for (const l of LBL){
+    if (l.a < .002){ if (l.el.style.opacity !== '0') l.el.style.opacity = '0'; continue; }
+    if (!l.w || layoutLabels.measure){ l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
+    _v.copy(l.local).applyMatrix4(l.obj.matrixWorld);
+    let vis = 1;
+    if (l.normal){ _n.copy(l.normal).transformDirection(l.obj.matrixWorld); _c.copy(camera.position).sub(_v).normalize(); vis = sat((_n.dot(_c) + .15)/.4); }
+    if (!l.obj.visible || !visibleChain(l.obj)) vis = 0;
+    _v.project(camera);
+    if (_v.z > 1 || vis <= 0){ l.el.style.opacity = '0'; continue; }
+    l.sx = (_v.x*.5+.5)*W; l.sy = (-_v.y*.5+.5)*Hh; l.vis = vis;
+    sides[l.side].push(l);
+  }
+  layoutLabels.measure = false;
+  const narrow = W < 600, gapX = narrow ? 18 : 40;
+  for (const s of ['R','L']){
+    const arr = sides[s]; if (!arr.length) continue;
+    arr.sort((a,b) => a.sy - b.sy);
+    let col;
+    if (s === 'R'){ const mx = Math.max(...arr.map(l => l.sx)), mw = Math.max(...arr.map(l => l.w)); col = Math.min(W - 10 - mw, mx + gapX); }
+    else { const mn = Math.min(...arr.map(l => l.sx)), mw = Math.max(...arr.map(l => l.w)); col = Math.max((narrow ? 58 : 70) + mw, mn - gapX); }
+    let y = -1e9;
+    for (const l of arr){ l.ly = Math.max(l.sy, y + l.h + 6, topPad + l.h/2); y = l.ly; }
+    const over = y - (Hh - botPad);
+    if (over > 0) for (let i = arr.length-1, lim = Hh - botPad; i >= 0; i--){ const l = arr[i]; l.ly = Math.min(l.ly, lim); lim = l.ly - l.h - 6; }
+    for (const l of arr){
+      const x = s === 'R' ? col : col - l.w;
+      const ex = s === 'R' ? col - 8 : col + 8;
+      drawLeader(l, [[l.sx, l.sy], [ex - (s === 'R' ? 14 : -14), l.ly], [ex, l.ly]]);
+      l.el.style.transform = `translate3d(${x.toFixed(1)}px,${(l.ly - l.h/2).toFixed(1)}px,0)`;
+      l.el.style.textAlign = s === 'R' ? 'left' : 'right';
+    }
+  }
+  for (const l of sides.T){
+    const ly = l.sy - 64;
+    drawLeader(l, [[l.sx, l.sy], [l.sx, ly + l.h/2 + 6]]);
+    l.el.style.textAlign = 'center';
+    l.el.style.transform = `translate3d(${(l.sx - l.w/2).toFixed(1)}px,${(ly - l.h/2).toFixed(1)}px,0)`;
+  }
+}
+function visibleChain(o){ while (o){ if (!o.visible) return false; o = o.parent; } return true; }
+function drawLeader(l, pts){
+  const a = l.a, lineP = sat(a*1.8), textP = sat(a*2.2 - 1.2);
+  let total = 0; for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+  let rem = total*lineP;
+  lctx.globalAlpha = l.vis; lctx.strokeStyle = 'rgba(235,242,248,.92)'; lctx.lineWidth = 1.5; lctx.lineJoin = 'round';
+  lctx.beginPath(); lctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length && rem > 0; i++){
+    const [x0,y0] = pts[i-1], [x1,y1] = pts[i], seg = Math.hypot(x1-x0, y1-y0), f = Math.min(1, rem/seg);
+    lctx.lineTo(x0 + (x1-x0)*f, y0 + (y1-y0)*f); rem -= seg;
+  }
+  lctx.stroke();
+  lctx.fillStyle = '#ffffff'; lctx.beginPath(); lctx.arc(pts[0][0], pts[0][1], 3.6*Math.min(1, a*3), 0, Math.PI*2); lctx.fill();
+  lctx.strokeStyle = '#0a1426'; lctx.lineWidth = 1.4; lctx.stroke();
+  lctx.globalAlpha = 1;
+  l.el.style.opacity = (textP*l.vis).toFixed(3);
+}
+
+/* ============ الحالة والمراحل ============ */
+const STAGES = [
+  { name:'الخلية كاملة', cap:'الخلية البكتيرية خلية <b>بدائية النواة</b> عصوية الشكل. يحيط بها من الخارج <b>محفظة</b> لزجة واقية، وتنتشر على سطحها <b>شعيرات (أهداب)</b> تساعدها على الالتصاق، ولها <b>سوط</b> للحركة و<b>حبل جنسي</b> تنقل عبره المادة الوراثية إلى بكتيريا أخرى.' },
+  { name:'المقطع الداخلي', cap:'من الخارج إلى الداخل: <b>المحفظة</b> ثم <b>جدار الخلية</b> ثم <b>الغشاء البلازمي</b>. يملأ <b>السايتوبلازم</b> الخلية وتنتشر فيه <b>الرايبوسومات</b> و<b>البلازميدات</b>، أما المادة الوراثية <b>DNA</b> فتتجمع في <b>المنطقة النووية</b> دون غشاء نووي يحيط بها.' },
+  { name:'فصل الطبقات', cap:'فُصلت أغلفة الخلية لتوضيح ترتيبها وسمكها النسبي: المحفظة هي الأسمك والأبعد، يليها جدار الخلية الذي يمنح الخلية شكلها الثابت، ثم الغشاء البلازمي الرقيق الذي يتحكم بمرور المواد، وفي الداخل السايتوبلازم بمحتوياته.' },
+  { name:'تركيب الغلاف', cap:'<b>الغشاء البلازمي</b> طبقتان من الفوسفولبيدات: رؤوس <b>محبة للماء</b> تتجه نحو الخارج والداخل، وذيول <b>كارهة للماء</b> تتقابل في الوسط، وتتخلله <b>بروتينات غشائية</b>. يعلوه <b>جدار الخلية</b> من الببتيدوغلايكان: سلاسل سكرية (NAG وNAM) تربطها <b>روابط ببتيدية</b>، ثم <b>المحفظة</b> من سكريات متعددة.' },
+  { name:'الحركة بالسوط', cap:'يدور <b>السوط</b> حول محوره كالمروحة بفعل محرك بروتيني مثبت في قاعدته داخل الغشاء البلازمي، فيدفع الخلية خلال الوسط السائل بينما يدور جسمها ببطء في الاتجاه المعاكس.' }
+];
+const state = { stage:-1, labelsOn:true, playing:true, explode:0, envExplode:0, seq:0, swim:0, auto:false, imported:null };
+
+function fitDistance(h, w){
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  return Math.max(h/(2*t), w/(2*t*camera.aspect));
+}
+function camPreset(n){
+  const portrait = camera.aspect < .8, narrowW = camera.aspect < 1.15;
+  switch (n){
+    case 0: return { t:[-1.1,-1.4,0], d:[.05,.1,1], h:11.4, w:portrait ? 9 : 15.5 };
+    case 1: return { t:[0,.15,0], d:[.1,.06,1], h:8.6, w:portrait ? 5.6 : (narrowW ? 9 : 12) };
+    case 2: return { t:[0,.1,0], d:[0,.12,1], h:8.6, w:portrait ? 12.5 : 13.5 };
+    case 3: return { t:[0,1.15 + state.envExplode*.5,0], d:[.55,.36,.78], h:5.8 + state.envExplode*1.4, w:portrait ? 6.6 : 11.5 };
+    case 4: return { t:[-1.2,-1.5,0], d:[.35,.16,.92], h:11.8, w:portrait ? 9.5 : 15 };
+    case 9: return { t:[0,0,0], d:[.3,.2,1], h:9, w:9 };
+  }
+}
+const camProxy = { e:0 };
+const _o0 = new THREE.Vector3(), _o1 = new THREE.Vector3(), _ax = new THREE.Vector3(), _t0 = new THREE.Vector3(), _t1 = new THREE.Vector3(), _tmpO = new THREE.Vector3();
+function flyTo(p, dur = 2.2, scale = 1){
+  const T = new THREE.Vector3(...p.t), D = new THREE.Vector3(...p.d).normalize();
+  const dist1 = fitDistance(p.h, p.w)*scale;
+  return flyRaw(T, D, dist1, dur);
+}
+function flyRaw(T, D, dist1, dur){
+  _t0.copy(controls.target); _t1.copy(T);
+  _o0.copy(camera.position).sub(controls.target);
+  const d0 = Math.max(.01, _o0.length()), dir0 = _o0.clone().normalize(), dir1 = D.clone().normalize();
+  _ax.crossVectors(dir0, dir1); let ang = Math.acos(Math.max(-1, Math.min(1, dir0.dot(dir1))));
+  if (_ax.lengthSq() < 1e-8){ _ax.set(0,1,0); } _ax.normalize();
+  const t0 = _t0.clone(), t1 = _t1.clone(), l0 = Math.log(d0), l1 = Math.log(dist1);
+  camProxy.e = 0; controls.enabled = false;
+  return tween(camProxy, { e:1 }, { duration:dur, ease:EASE.sm, id:'cam',
+    onUpdate:() => {
+      const e = camProxy.e;
+      _tmpO.copy(dir0).applyAxisAngle(_ax, ang*e).multiplyScalar(Math.exp(l0 + (l1-l0)*e));
+      controls.target.lerpVectors(t0, t1, e);
+      camera.position.copy(controls.target).add(_tmpO);
+      camera.lookAt(controls.target);
+    },
+    onComplete:() => { controls.enabled = true; } });
+}
+function startAutoRotate(){ controls.autoRotate = true; controls.autoRotateSpeed = 0; tween(controls, { autoRotateSpeed:.55 }, { duration:3, ease:EASE.sm, id:'ars' }); }
+function setCut(open, base = 0){
+  const order = ['capsule','wall','membrane','cyto'], stag = [0, .38, .76, .76];
+  order.forEach((k, i) => tween(layers[k], { cut:open ? 1 : 0 }, { duration:open ? 2.1 : 1.5, delay:base + (open ? stag[i] : (.76 - stag[i])*.6), ease:EASE.sm, id:'cut'+k }));
+}
+function setExplode(v, delay = 0){ return tween(state, { explode:v }, { duration:2.3, delay, ease:EASE.sm, id:'explode' }); }
+function showLabels(stage, delay = .9){
+  let k = 0;
+  for (const l of LBL){
+    const on = state.labelsOn && l.stages.has(stage);
+    if (on) tween(l, { a:1 }, { duration:1.1, delay:delay + .18*k++, ease:EASE.sm, id:'l'+l.idx });
+    else tween(l, { a:0 }, { duration:.35, ease:EASE.sm, id:'l'+l.idx });
+  }
+}
+function flash(to, dur){ const f = $('flash'); const o = { v:+f.style.opacity || 0 }; return tween(o, { v:to }, { duration:dur, ease:EASE.sm, id:'flash', onUpdate:() => f.style.opacity = o.v }); }
+
+async function setStage(n, opts = {}){
+  if (n === state.stage && !opts.force) return;
+  const prev = state.stage, seq = ++state.seq;
+  state.stage = n;
+  document.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-current', i === n ? 'true' : 'false'));
+  const chip = document.querySelectorAll('.chip')[n]; chip && chip.scrollIntoView({ block:'nearest', inline:'nearest', behavior:'smooth' });
+  $('stName').textContent = STAGES[n].name;
+  $('bExplode').setAttribute('aria-pressed', (n === 2 || (n === 3 && state.envExplode > .5)) ? 'true' : 'false');
+  showLabels(-1);
+  if (state.imported) toggleImported(false);
+  const inEnv = n === 3, wasEnv = prev === 3;
+  if (inEnv !== wasEnv && prev !== -1){
+    // انتقال سينمائي: اقتراب نحو الجدار ثم ومضة بيضاء ثم الطبقة المكبرة
+    if (inEnv){ flyTo({ t:[.75,.6,.95], d:[.45,.15,.88], h:.9, w:.9 }, 1.6); await new Promise(r => setTimeout(r, 1000)); }
+    await flash(1, .55); if (seq !== state.seq) return;
+    if (inEnv){ buildEnvelope(); }
+    cellRoot.visible = !inEnv; envRoot.visible = inEnv;
+    ground.position.y = inEnv ? -1.5 : -6;
+    if (inEnv){ const p = camPreset(3); const T = new THREE.Vector3(...p.t), D = new THREE.Vector3(...p.d).normalize(); camera.position.copy(T).addScaledVector(D, fitDistance(p.h, p.w)*.45); controls.target.copy(T); }
+    else { camera.position.set(1.5, .5, 4); controls.target.set(0,0,0); }
+    flash(0, 1.0);
+  } else if (prev === -1){ cellRoot.visible = !inEnv; envRoot.visible = inEnv; if (inEnv) buildEnvelope(); }
+  // إعادة جسم الخلية لوضعها
+  if (n !== 4){ const r0 = Math.round(cellRoot.rotation.y/(Math.PI*2))*Math.PI*2; tween(cellRoot.rotation, { y:r0 }, { duration:2, id:'crot' }); tween(cellRoot.position, { y:0 }, { duration:2, id:'cpos' }); }
+  tween(state, { swim:n === 4 ? 1 : 0 }, { duration:2, id:'swim' });
+  controls.autoRotate = false;
+  switch (n){
+    case 0: setExplode(0); setCut(false); break;
+    case 1: setExplode(0); setCut(true, state.explode > .1 ? .8 : .3); break;
+    case 2: setCut(true); setExplode(1, layers.capsule.cut < .9 ? 1.4 : .2); break;
+    case 3: break;
+    case 4: setExplode(0); setCut(false); break;
+  }
+  const apAppear = n === 2 ? 0 : 1;
+  tween(state, { appVis:apAppear }, { duration:1.1, delay:apAppear ? .8 : 0, id:'appv' });
+  await flyTo(camPreset(n), inEnv !== wasEnv && prev !== -1 ? 2.4 : 2.2);
+  if (seq !== state.seq) return;
+  showLabels(n, n === 1 ? .7 : .1);
+  if ((n === 0 || n === 3) && state.playing) startAutoRotate();
+}
+state.appVis = 1;
+
+/* ============ استيراد مجسمات GLB / GLTF ============ */
+let GLTFLoaderCls = null, mixer = null;
+const importRoot = new THREE.Group(); scene.add(importRoot);
+async function getLoader(){ if (!GLTFLoaderCls) ({ GLTFLoader:GLTFLoaderCls } = await import('three/addons/loaders/GLTFLoader.js')); return new GLTFLoaderCls(); }
+function normalizeModel(obj, height = 7){
+  const box = new THREE.Box3().setFromObject(obj), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const s = height/Math.max(size.x, size.y, size.z, 1e-6);
+  obj.position.sub(c.multiplyScalar(s)); obj.scale.multiplyScalar(s);
+  obj.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; } });
+}
+function toggleImported(on){
+  importRoot.visible = on; cellRoot.visible = !on && state.stage !== 3; envRoot.visible = !on && state.stage === 3;
+  if (!on){ state.imported = null; }
+}
+async function loadSlots(){
+  for (const [slot, url] of Object.entries(MODEL_SLOTS)){
+    if (!url) continue;
+    try{
+      const g = await (await getLoader()).loadAsync(url); const m = g.scene;
+      if (slot === 'cell'){ normalizeModel(m, 7.6); cellRoot.children.forEach(c => c.visible = false); cellRoot.add(m); }
+      else if (slot === 'envelope'){ buildEnvelope(); normalizeModel(m, 4); m.position.y += 1.2; envRoot.children.forEach(c => c.visible = false); envRoot.add(m); }
+      else if (slot === 'flagellum'){ parts.flagFil.visible = false; normalizeModel(m, 5); m.position.y -= 2.5; parts.flagTilt.add(m); }
+    } catch(e){ console.warn('slot', slot, e); }
+  }
+}
+
+/* ============ المعالجة اللاحقة (AO) ============ */
+let composer = null, gtao = null;
+async function setupPost(){
+  if (!Q.ao) return;
+  try{
+    const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/GTAOPass.js'), import('three/addons/postprocessing/OutputPass.js')]);
+    const rt = new THREE.WebGLRenderTarget(innerWidth*DPR, innerHeight*DPR, { type:THREE.HalfFloatType, samples:4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
+    composer.addPass(new RenderPass(scene, camera));
+    gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+    try{ gtao.updateGtaoMaterial({ radius:.45, distanceExponent:1.5, thickness:1.5, scale:1.1, samples:16 }); gtao.blendIntensity = .9; } catch(e){}
+    composer.addPass(gtao);
+    composer.addPass(new OutputPass());
+  } catch(e){ console.warn('post-processing disabled', e); composer = null; gtao = null; }
+}
+
+/* ============ الحلقة الرئيسية ============ */
+let last = performance.now(), tAcc = 0;
+const fps = { n:0, t:0, checked:false };
+const dummy = new THREE.Matrix4(), dq = new THREE.Quaternion(), dv = new THREE.Vector3(), ds = new THREE.Vector3();
+function updateLayers(){
+  cellRoot.updateMatrixWorld(true);
+  for (const k of ['capsule','wall','membrane','cyto']){
+    const L = layers[k]; if (!L) continue;
+    const ro = L.cfg.ro, ri = k === 'capsule' ? LAY.wall.ro : (k === 'wall' ? LAY.membrane.ro : (k === 'membrane' ? LAY.cyto.ro : 0));
+    const c = (ro + .03)*(1 - EASE.io2(L.cut));
+    if (L.local){
+      L.local[0].constant = c; L.local[1].constant = L.cfg.y;
+      for (let i = 0; i < 2; i++) L.world[i].copy(L.local[i]).applyMatrix4(L.g.matrixWorld);
+    }
+    if (c !== L.lastC){
+      L.lastC = c; const on = c < ro - 1e-3;
+      L.zc.visible = L.yc.visible = on;
+      if (on){ updZCap(L.zc.geometry, ro, ri, c, L.cfg.y); updYCap(L.yc.geometry, ro, ri, c, L.cfg.y); }
+    }
+  }
+}
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, (now - last)/1000); last = now; tAcc += dt;
+  runTweens(now);
+  if (layers.capsule){
+    // فصل الطبقات (من اليمين: الخارجية ← الداخلية)
+    const e = state.explode, off = { capsule:4.15, wall:1.38, membrane:-1.38, cyto:-4.15 };
+    for (const k in off) layers[k].g.position.x = off[k]*e;
+    const av = Math.max(.001, state.appVis); parts.flag.scale.setScalar(av); parts.pilus.scale.setScalar(av); parts.flag.visible = parts.pilus.visible = av > .01;
+    const spin = state.playing ? (6 + state.swim*16) : 0;
+    parts.flagU.value -= spin*dt;
+    parts.uT.value += state.playing ? dt : 0;
+    if (parts.cytoTex && state.playing){ for (const t of parts.cytoTex) t.offset.y += dt*.006; }
+    parts.plasmids.forEach((m, i) => { const b = m.userData.b, tt = parts.uT.value; m.position.set(b.x + .05*Math.sin(tt*.5 + i*2), b.y + .06*Math.sin(tt*.37 + i), b.z + .03*Math.cos(tt*.45 + i*3)); m.rotation.x = b.rx + tt*.12*(i%2 ? 1 : -1); m.rotation.y = b.ry + tt*.09; });
+    parts.nucleoid.rotation.y = .05*Math.sin(parts.uT.value*.23); parts.nucleoid.rotation.z = .025*Math.sin(parts.uT.value*.31);
+    if (state.swim > .01 && state.playing){
+      cellRoot.rotation.y -= dt*.55*state.swim;
+      cellRoot.position.y = Math.sin(tAcc*.9)*.22*state.swim;
+    }
+    const P = parts.particles; P.mesh.visible = state.swim > .02 && cellRoot.visible;
+    if (P.mesh.visible){
+      P.mesh.material.opacity = .55*state.swim;
+      P.data.forEach((p, i) => { if (state.playing){ p.y -= dt*1.3*state.swim; if (p.y < -7) { p.y = 7; p.x = rr(-7,7); } }
+        dummy.compose(dv.set(p.x, p.y, p.z), dq, ds.setScalar(p.s)); P.mesh.setMatrixAt(i, dummy); });
+      P.mesh.instanceMatrix.needsUpdate = true;
+    }
+    updateLayers();
+  }
+  if (env.built && envRoot.visible){
+    const e = state.envExplode; env.wall.position.y = .85*e; env.capg.position.y = 1.7*e; env.lower.position.y = -.5*e;
+  }
+  if (mixer && state.playing) mixer.update(dt);
+  controls.update(dt);
+  if (gtao) gtao.enabled = !(state.stage === 1 || state.stage === 2) || !cellRoot.visible;
+  if (composer) composer.render(dt); else renderer.render(scene, camera);
+  layoutLabels();
+  // مراقبة الأداء: خفض الدقة تلقائياً إن انخفض معدل الإطارات
+  if (!fps.checked){ fps.n++; fps.t += dt; if (fps.t > 4){ fps.checked = true; const f = fps.n/fps.t; if (f < 42){ DPR = Math.max(1, DPR*.75); renderer.setPixelRatio(DPR); if (composer){ composer.setPixelRatio(DPR); } if (f < 30 && composer){ composer = null; gtao = null; } onResize(); } } }
+}
+
+/* ============ الواجهة ============ */
+function onResize(){
+  const w = innerWidth, h = innerHeight;
+  camera.aspect = w/h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h); if (composer) composer.setSize(w, h);
+  layoutLabels.measure = true; layoutLabels.pH = $('panel').offsetHeight;
+}
+addEventListener('resize', onResize);
+let toastT; function toast(t){ const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2600); }
+
+const chips = $('chips');
+STAGES.forEach((s, i) => { const b = document.createElement('button'); b.className = 'chip'; b.setAttribute('role','tab'); b.innerHTML = `<b>${i+1}</b>`; b.append(s.name); b.onclick = () => { stopAuto(); setStage(i); }; chips.appendChild(b); });
+$('bNext').onclick = () => { stopAuto(); setStage(Math.min(STAGES.length-1, state.stage+1)); };
+$('bPrev').onclick = () => { stopAuto(); setStage(Math.max(0, state.stage-1)); };
+$('bLabels').onclick = () => { state.labelsOn = !state.labelsOn; $('bLabels').setAttribute('aria-pressed', state.labelsOn); showLabels(state.labelsOn ? state.stage : -1, .05); toast(state.labelsOn ? 'إظهار التأشيرات' : 'إخفاء التأشيرات'); };
+function setPlay(p){
+  state.playing = p; $('bPlay').setAttribute('aria-pressed', p);
+  $('icPlay').innerHTML = p ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M7 4.5v15l12-7.5z"/>';
+  if (p && (state.stage === 0 || state.stage === 3)) startAutoRotate(); else controls.autoRotate = false;
+}
+$('bPlay').onclick = () => { setPlay(!state.playing); toast(state.playing ? 'تشغيل الحركة' : 'إيقاف الحركة'); };
+$('bExplode').onclick = () => {
+  if (state.stage === 3){ const v = state.envExplode > .5 ? 0 : 1; $('bExplode').setAttribute('aria-pressed', v ? 'true' : 'false');
+    tween(state, { envExplode:v }, { duration:2.1, id:'envx' }); flyTo({ ...camPreset(3), t:[0, 1.15 + v*.5, 0], h:5.8 + v*1.4 }, 2.1); }
+  else setStage(state.stage === 2 ? 1 : 2);
+};
+const zoom = f => { const off = camera.position.clone().sub(controls.target); const d = off.length();
+  flyRaw(controls.target.clone(), off.normalize(), Math.min(controls.maxDistance, Math.max(controls.minDistance, d*f)), .9); };
+$('bIn').onclick = () => zoom(.78);
+$('bOut').onclick = () => zoom(1.28);
+$('bReset').onclick = () => flyTo(state.imported ? camPreset(9) : camPreset(state.stage), 1.8);
+$('bFull').onclick = () => {
+  const d = document, el = d.documentElement;
+  const isFs = d.fullscreenElement || d.webkitFullscreenElement;
+  if (isFs){ (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req){ Promise.resolve(req.call(el)).catch(() => d.body.classList.toggle('immersive')); }
+  else { d.body.classList.toggle('immersive'); toast(d.body.classList.contains('immersive') ? 'وضع العرض الكامل — اضغط مجدداً للخروج' : 'تم الخروج من وضع العرض'); }
+};
+let autoT = null;
+function stopAuto(){ if (autoT){ clearInterval(autoT); autoT = null; $('auto').setAttribute('aria-pressed','false'); } }
+$('auto').onclick = () => { if (autoT) return stopAuto(); $('auto').setAttribute('aria-pressed','true'); toast('عرض تلقائي للمراحل'); setStage((state.stage+1) % STAGES.length); autoT = setInterval(() => setStage((state.stage+1) % STAGES.length), 11000); };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'PageDown'){ $('bNext').click(); }
+  else if (k === 'ArrowRight' || k === 'PageUp'){ $('bPrev').click(); }
+  else if (k === ' '){ e.preventDefault(); $('bPlay').click(); }
+  else if (k === 'l' || k === 'L'){ $('bLabels').click(); }
+  else if (k === 'e' || k === 'E'){ $('bExplode').click(); }
+  else if (k === 'f' || k === 'F'){ $('bFull').click(); }
+  else if (k === 'r' || k === 'R'){ $('bReset').click(); }
+  else if (k === '+' || k === '='){ $('bIn').click(); }
+  else if (k === '-'){ $('bOut').click(); }
+  else if (/^[1-5]$/.test(k)){ stopAuto(); setStage(+k - 1); }
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+controls.addEventListener('start', () => { controls.autoRotate = false; });
+
+/* ============ الإقلاع ============ */
+(async () => {
+  try{
+    progress(.06, 'تهيئة WebGL…'); await frame();
+    await buildCell();
+    progress(.82, 'تهيئة الإضاءة والظلال…'); await frame();
+    await setupPost();
+    progress(.95, 'لحظات…'); await frame();
+    updateLayers();
+    renderer.compile(scene, camera);
+    requestAnimationFrame(loop);
+    loadSlots();
+    progress(1);
+    setTimeout(() => { $('loader').style.opacity = 0; setTimeout(() => $('loader').remove(), 650); }, 200);
+    const p = camPreset(0), T = new THREE.Vector3(...p.t), D = new THREE.Vector3(...p.d).normalize();
+    camera.position.copy(T).addScaledVector(new THREE.Vector3(.8,.35,.5).normalize(), fitDistance(p.h, p.w)*1.7); controls.target.copy(T);
+    setStage(0);
+    if (TIER !== 'high') toast('تم ضبط الجودة تلقائياً لهذا الجهاز');
+  } catch(err){
+    console.error(err);
+    const l = $('loader'); l.classList.add('err'); $('ldHead').textContent = 'تعذّر تشغيل المحاكاة'; $('ldTxt').textContent = String(err && err.message || err);
+  }
+})();
+</script>
+</body>
+</html>
