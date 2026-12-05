@@ -164,20 +164,20 @@ function drawP(){G8.p.forEach(p=>{const a=clamp(p.life/p.max,0,1);
   else if(p.k==='s'){ctx.fillStyle=hexA(p.c,.35*a);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill()}
   else{ctx.fillStyle=hexA(p.c,a);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill()}})}
 // لوحة الاختبارات المقسّمة بأقسام ملوّنة
-function drawPanel(qx,qy,groups,SECS,TOOLS,tl){const BW=port?125:110,BH=74,HD=port?42:34,R=port?38:28,CW=130,FS=port?22:15;
+function drawPanel(qx,qy,groups,SECS,TOOLS,tl){const Q=typeof PANEL==='undefined'?{}:PANEL,BW=port?(Q.bw||125):110,BH=Q.bh||74,HD=port?42:34,R=port?(Q.rp||38):(Q.r||28),CW=Q.cw||130,FS=port?22:15;
   groups.forEach((grp,gi)=>{const secs=grp.map(i=>SECS[i]);
-    if(!port){const colX=groups.length>1?qx+(gi===0?70:-70):qx,tot=secs.reduce((s,S)=>s+HD+S.items.length*BH+8,0)+12*(secs.length-1);let y=qy-tot/2;
+    if(!port){const colX=groups.length>1?qx+(gi===0?1:-1)*(CW/2+7):qx,tot=secs.reduce((s,S)=>s+HD+S.items.length*BH+8,0)+12*(secs.length-1);let y=qy-tot/2;
       secs.forEach(S=>{const h=HD+S.items.length*BH+8;secBox(colX-CW/2,y,CW,h,S,HD,FS);S.items.forEach((ti,k)=>tbtn(ti,colX,y+HD+BH/2+4+k*BH,R,S,TOOLS,tl));y+=h+12})}
     else{const RH=150,rowY=qy+(groups.length>1?(gi-.5)*(RH+14):0),tot=secs.reduce((s,S)=>s+S.items.length*BW+8,0)+12*(secs.length-1);let x=qx+tot/2;
       secs.forEach(S=>{const w=S.items.length*BW+8;secBox(x-w,rowY-RH/2,w,RH,S,HD,FS);S.items.forEach((ti,k)=>tbtn(ti,x-4-BW/2-k*BW,rowY+HD/2+2,R,S,TOOLS,tl));x-=w+12})}})}
 function secBox(x,y,w,h,S,HD,FS){ctx.fillStyle=hexA(S.c,.15);rr(x,y,w,h,14);ctx.fill();ctx.save();rr(x,y,w,h,14);ctx.clip();ctx.fillStyle=S.c;ctx.fillRect(x,y,w,HD);ctx.restore();ctx.strokeStyle=S.c;ctx.lineWidth=2.5;rr(x,y,w,h,14);ctx.stroke();
   let fs=FS;ctx.save();ctx.font=`800 ${fs}px system-ui,Tahoma,sans-serif`;while(ctx.measureText(S.n).width>w-12&&fs>10){fs--;ctx.font=`800 ${fs}px system-ui,Tahoma,sans-serif`}ctx.restore();txt(S.n,x+w/2,y+HD/2+1,fs,'#081429','rtl')}
 function tbtn(i,x,y,r,S,TOOLS,tl){const on=tl===i,ic=TOOLS[i].ic,k=r/27;ctx.fillStyle=on?S.c:hexA(S.c,.18);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.strokeStyle=S.c;ctx.lineWidth=2.5;ctx.stroke();if(on)glowAt(x,y,r*2.2,S.c,.45);
-  txt(ic,x,y+1,k*(ic.length>5?14:ic.length>3?18:ic.length>2?21:24),on?'#081429':S.c,/[\u0600-\u06FF]/.test(ic)?'rtl':'ltr');hitBox('t'+i,x-r-8,y-r-8,2*r+16,2*r+16)}
-function pickTool(i){resetG();G8.tool=i;hideChip();pulseDone.g=true;if(window.initTool)initTool(i)}
+  let fs=k*(ic.length>3?20:ic.length>2?22:24);ctx.font=`800 ${fs}px system-ui,Tahoma,sans-serif`;const mw=ctx.measureText(ic).width;if(mw>2*r-10)fs*=(2*r-10)/mw;txt(ic,x,y+1,fs,on?'#081429':S.c,/[\u0600-\u06FF]/.test(ic)?'rtl':'ltr');hitBox('t'+i,x-r-8,y-r-8,2*r+16,2*r+16)}
+function pickTool(i){resetG();G8.tool=i;hideChip();pulseDone.g=true;if(typeof initTool==='function')initTool(i)}
 function goTap(){pulseDone.g=true;if(!G8.go){G8.go=true;G8.tm=0}}
-function selC(){}
-function lay(){return port?{b:900,cx:450,panel:{x:450,y:1095}}:{b:700,cx:620,panel:{x:1350,y:420}}}
+function selC(i){if(typeof onSel==='function')onSel(i)}
+function lay(){return port?{b:900,cx:450,panel:{x:450,y:1120}}:{b:700,cx:620,panel:{x:1350,y:420}}}
 // أدوات زجاجية
 function erlen(x,b,s,liqH,cols,inner){const nw=22*s,top=b-270*s,sh=b-175*s,bw=105*s;
   const path=()=>{ctx.beginPath();ctx.moveTo(x-nw,top);ctx.lineTo(x-nw,sh);ctx.lineTo(x-bw,b-14);ctx.quadraticCurveTo(x-bw,b,x-bw+14,b);ctx.lineTo(x+bw-14,b);ctx.quadraticCurveTo(x+bw,b,x+bw,b-14);ctx.lineTo(x+nw,sh);ctx.lineTo(x+nw,top);};
@@ -189,7 +189,8 @@ function tripod(x,b,top){ctx.strokeStyle='#7c8599';ctx.lineWidth=7;ctx.beginPath
 /* ============ مركبات السليكون ============ */
 function resetG(){G8={tool:0,tm:0,go:false,shown:{},p:[],acc:0,drops:[],hum:85}}resetG();
 const TOOLS=[{ic:'SiH₄',n:'السيلان SiH₄'},{ic:'HF',n:'السليكا مع حامض الهيدروفلوريك'},{ic:'OH⁻',n:'السليكا مع هيدروكسيد الصوديوم'},{ic:'جل',n:'جل السليكا: عامل مجفف'},{ic:'CaO',n:'سيليكات الكالسيوم'},{ic:'Na₂CO₃',n:'سيليكات الصوديوم'},{ic:'SiC',n:'كاربيد السليكون'},{ic:'≋',n:'السيليكونات: مانعة للرطوبة'}];
-const SECS=[{n:'الهيدريدات',c:'#ffb86b',items:[0]},{n:'السليكا SiO₂',c:'#5cc8ff',items:[1,2,3]},{n:'السيليكات',c:'#c9a0ff',items:[4,5]},{n:'كاربيد السليكون',c:'#ff7a8a',items:[6]},{n:'السيليكونات',c:'#7ee07a',items:[7]}];
+const SECS=[{n:'الهيدريدات',c:'#ff9f43',items:[0]},{n:'السليكا SiO₂',c:'#4dc3ff',items:[1,2,3]},{n:'السيليكات',c:'#b98cff',items:[4,5]},{n:'كاربيد السليكون',c:'#ff5e6c',items:[6]},{n:'السيليكونات',c:'#2fe0b0',items:[7]}];
+const PANEL={r:34,rp:46,bh:84,cw:160,bw:140};
 const GROUPS=[[0,1],[2,3,4]];
 function initTool(i){const P=lay();if(i===3){G8.drops=[];for(let k=0;k<36;k++)G8.drops.push({x:P.cx-150+Math.random()*300,y:P.b-330+Math.random()*200,ph:Math.random()*TAU,a:1})}}
 function quartz(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const g=ctx.createLinearGradient(-26,0,26,0);g.addColorStop(0,'rgba(220,240,255,.55)');g.addColorStop(.5,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(190,215,240,.55)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(-26,-70);ctx.lineTo(0,-100);ctx.lineTo(26,-70);ctx.lineTo(26,0);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-100);ctx.stroke();ctx.restore()}
@@ -244,7 +245,7 @@ function sceneG(){const P=lay(),b=P.b,cx=P.cx,tl=G8.tool,go=G8.go,tm=G8.tm;bench
       else if(d.s===0){ctx.fillStyle=`rgba(60,80,110,${.55*clamp(d.w,0,1)})`;ctx.beginPath();ctx.ellipse(x+d.ox,b-161,12+18*clamp(d.w,0,1),7,0,0,TAU);ctx.fill()}
       else{ctx.fillStyle='rgba(120,200,255,.9)';ctx.beginPath();ctx.arc(x+d.ox,b-181,10,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(x+d.ox-3,b-185,3,0,TAU);ctx.fill()}});
     hitBox('go',cx-330,b-520,660,380);if(!go&&!pulseDone.g)pulse(cx,b-480,60)}
-  drawP();drawPanel(P.panel.x,P.panel.y,GROUPS,SECS,TOOLS,tl);if(showLabels)label(P.panel.x,port?P.panel.y-185:P.panel.y-255,TOOLS[tl].n,true)}
+  drawP();drawPanel(P.panel.x-(port?0:20),P.panel.y,GROUPS,SECS,TOOLS,tl)}
 function updG(dt){G8.tm+=dt;updP(dt);const tl=G8.tool,tm=G8.tm,go=G8.go,P=lay(),b=P.b,cx=P.cx;
   if(tl===3){G8.drops.forEach(d=>{d.ph+=dt*2;if(go){d.x+=(cx-135+((d.ph*40)%270)-d.x)*dt*.6;d.y+=(b-90-d.y)*dt*.8;if(d.y>b-110)d.a-=dt*1.5}else{d.x+=Math.cos(d.ph)*dt*20;d.y+=Math.sin(d.ph*1.3)*dt*15}});if(go)G8.hum=Math.max(15,G8.hum-dt*12)}
   if(!go)return;
