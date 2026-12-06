@@ -253,27 +253,47 @@ function spatula(x,y){rod(x,y,x+170,y-60,6,'#9aa3b3');ctx.fillStyle='#c9ccd3';ct
 function stand(x,b,top){ctx.fillStyle='#3a4558';rr(x-60,b-14,120,14,5);ctx.fill();rod(x,b-14,x,top,8,'#7c8599')}
 function feats(list,x,y,t0,size){list.forEach((l,i)=>{const a=clamp((G8.tm-t0-i*.5)/.4,0,1);if(a<=0)return;ctx.save();ctx.globalAlpha=a;txt('✓ '+l,x,y+i*42,size||19,'#2fe0b0','rtl');ctx.restore()})}
 function onOffGuide(T,pr){return{t:T.n,s:['اختر «'+T.s+'»',T.a,T.w,'إطفاء: المس مرة أخرى'],k:G8.on?(pr>.6?3:2):(pr>0?4:1)}}
+/* ============ أدوات إضافية ============ */
+function wrapTxt(s,x,y,maxW,size,col,lh,w=800){ctx.save();ctx.font=`${w} ${size}px system-ui,Tahoma,sans-serif`;const words=s.split(' ');let lines=[],cur='';words.forEach(wd=>{const ts=cur?cur+' '+wd:wd;if(ctx.measureText(ts).width>maxW&&cur){lines.push(cur);cur=wd}else cur=ts});if(cur)lines.push(cur);ctx.restore();const L=lh||size*1.3;lines.forEach((l,i)=>txt(l,x,y+(i-(lines.length-1)/2)*L,size,col,'rtl',w));return lines.length}
+function atomS(x,y,R0,sym,sh,k,opt={}){const n=sh.length,gap=Math.min(opt.gap||40,(R0-40)/n),nc=opt.nc||'#ffd27a';glowAt(x,y,50,nc,.35);const g=ctx.createRadialGradient(x-6,y-6,3,x,y,30);g.addColorStop(0,nc);g.addColorStop(1,'#c27a1a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,30,0,TAU);ctx.fill();
+  if(opt.pn){txt(opt.pn[0],x,y-8,13,'#3a2200');txt(opt.pn[1],x,y+9,13,'#3a2200')}else txt(sym,x,y+1,22,'#3a2200');
+  sh.forEach((c,i)=>{const r=40+gap*(i+1),last=i===n-1,f=clamp(k*n-i,0,1);if(f<=0)return;ctx.strokeStyle=last?'rgba(255,210,122,.55)':'rgba(127,211,255,.35)';ctx.lineWidth=last?2.5:1.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();
+    const sp=.6/(i+1);for(let j=0;j<Math.round(c*f);j++){const a=t*sp+j*TAU/c,ex=x+r*Math.cos(a),ey=y+r*Math.sin(a);if(last){glowAt(ex,ey,14,'#ffd27a',.8);ctx.fillStyle='#ffd27a'}else ctx.fillStyle='#7fd3ff';ctx.beginPath();ctx.arc(ex,ey,last?6:3.5,0,TAU);ctx.fill()}})}
+function shellTable(x,y,sh,k){const S='KLMNOPQ';txt('رمز الغلاف',x+70,y,15,'#a3b3cc','rtl',700);txt('عدد الإلكترونات',x-70,y,15,'#a3b3cc','rtl',700);
+  sh.forEach((c,i)=>{if(k*sh.length<i+.5)return;const yy=y+34+i*32;ctx.fillStyle='rgba(255,255,255,.05)';rr(x-140,yy-14,280,28,8);ctx.fill();txt(S[i],x+70,yy,18,'#7fd3ff');txt(c+'',x-70,yy,18,i===sh.length-1?'#ffd27a':'#eaf0fa')})}
+function cardsRow(items,cx,y,seen,w=150,h=210){const n=items.length,gap=w+18,x0=cx+(n-1)*gap/2;items.forEach(([tt,ic,c],i)=>{const x=x0-i*gap,s=seen[i],k=s===undefined?0:clamp((G8.tm-s)/.6,0,1);
+  ctx.fillStyle=s===undefined?'rgba(255,255,255,.05)':hexA(c,.14);rr(x-w/2,y-h/2,w,h,16);ctx.fill();ctx.strokeStyle=s===undefined?'rgba(255,255,255,.15)':hexA(c,.8);ctx.lineWidth=2;ctx.stroke();if(k>0)glowAt(x,y-40,60,c,.3*k);
+  drawIcon(ic,x,y-40,54,s===undefined?'#7c8599':c);wrapTxt(tt,x,y+50,w-18,15,s===undefined?'#a3b3cc':'#eaf0fa',20);hitBox('c'+i,x-w/2,y-h/2,w,h);if(s===undefined&&!pulseDone.g&&i===0)pulse(x,y-40,40)})}
+function cardsGuide(T,N){const n=Object.keys(G8.seen).length;return{t:T.n,s:['اختر «'+T.s+'»','المس البطاقات واحدة بعد الأخرى ('+n+'/'+N+')','اقرأ النتيجة في الأعلى'],k:n<N?1:Object.keys(G8.shown).length?3:2}}
+function seenAll(N,d=1){const v=Object.values(G8.seen);return v.length>=N&&G8.tm-Math.max(...v)>d}
+function rock(x,b,c1,c2,s,sc=1){ctx.save();ctx.translate(x,b);ctx.scale(sc,sc);const g=ctx.createLinearGradient(-80,-120,80,0);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();[[-95,0],[-85,-55],[-50,-100],[0,-120],[45,-95],[90,-60],[100,0]].forEach(([px,py],i)=>{const jx=px+Math.sin(s+i)*8,jy=py+Math.cos(s*2+i)*8;i?ctx.lineTo(jx,jy):ctx.moveTo(jx,jy)});ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.ellipse(-25,-80,25,10,-.5,0,TAU);ctx.fill();ctx.restore()}
+function wglass(x,y,inner){ctx.fillStyle='rgba(210,235,255,.25)';ctx.beginPath();ctx.ellipse(x,y-10,70,14,0,0,Math.PI);ctx.fill();if(inner)inner();ctx.strokeStyle='rgba(220,240,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-12,70,9,0,0,TAU);ctx.stroke()}
+function naPiece(x,y,s,shine,coat){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const g=ctx.createLinearGradient(-30,-20,30,20);g.addColorStop(0,'#c9ced8');g.addColorStop(.5,shine?'#ffffff':'#d9dce2');g.addColorStop(1,'#8a909c');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-30,10);ctx.lineTo(-24,-16);ctx.lineTo(22,-20);ctx.lineTo(32,8);ctx.lineTo(6,20);ctx.closePath();ctx.fill();if(coat>0){ctx.fillStyle=`rgba(245,245,240,${coat})`;ctx.fill()}ctx.restore()}
+function wireLoop(x,y){rod(x+150,y-70,x+6,y-4,3,'#c9ccd3');ctx.strokeStyle='#c9ccd3';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,7,0,TAU);ctx.stroke();rod(x+150,y-70,x+230,y-100,12,'#8a6a40')}
+function balanceS(px,b,a,L,R){const py=b-330,ca=Math.cos(a),sa=Math.sin(a);ctx.fillStyle='#3a4558';rr(px-90,b-16,180,16,6);ctx.fill();rod(px,b-16,px,py,10,'#7c8599');
+  ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle='#9aa3b3';rr(-220,-6,440,12,6);ctx.fill();rod(0,0,0,-80,4,'#ff9f43');ctx.restore();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(px,py,9,0,TAU);ctx.fill();
+  [[px-210*ca,py-210*sa,L],[px+210*ca,py+210*sa,R]].forEach(([x,y,o])=>{const p2=y+150;rod(x,y,x-50,p2,1.5,'#c9ccd3');rod(x,y,x+50,p2,1.5,'#c9ccd3');ctx.fillStyle='#7c8599';ctx.beginPath();ctx.ellipse(x,p2,64,10,0,0,TAU);ctx.fill();o.draw(x,p2);txt(o.lab,x,p2+34,18,o.c,'rtl')})}
+function bottleE(x,b,lab,col,h=150){const g=ctx.createLinearGradient(x-34,0,x+34,0);g.addColorStop(0,hexA(col,.55));g.addColorStop(.5,hexA(col,.25));g.addColorStop(1,hexA(col,.55));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-12,b-h-30);ctx.lineTo(x-12,b-h);ctx.quadraticCurveTo(x-34,b-h+15,x-34,b-h+40);ctx.lineTo(x-34,b-8);ctx.quadraticCurveTo(x-34,b,x-26,b);ctx.lineTo(x+26,b);ctx.quadraticCurveTo(x+34,b,x+34,b-8);ctx.lineTo(x+34,b-h+40);ctx.quadraticCurveTo(x+34,b-h+15,x+12,b-h);ctx.lineTo(x+12,b-h-30);ctx.closePath();ctx.fill();ctx.strokeStyle=hexA(col,.9);ctx.lineWidth=2;ctx.stroke();if(lab){ctx.fillStyle='#f4f4f0';rr(x-28,b-h+50,56,40,5);ctx.fill();txt(lab,x,b-h+70,lab.length>6?10:13,'#1d2433','rtl')}}
 //TITLE:عناصر الزمرة الثالثة IIIA
 //TOAST:اختر عنصراً من اللوحة
 /* ============ عناصر الزمرة الثالثة IIIA ============ */
 const SEEN={};
 function resetG(){G8={tool:0,tm:0,go:false,shown:{},p:[],acc:0,m:[]}}resetG();
 const ELS=[
- {sym:'B',n:'البورون',Z:5,sh:[2,3],st:'صلب',cls:'شبه فلز',per:2},
- {sym:'Al',n:'الألمنيوم',Z:13,sh:[2,8,3],st:'صلب',cls:'فلز',per:3},
- {sym:'Ga',n:'الغاليوم',Z:31,sh:[2,8,18,3],st:'صلب ينصهر بحرارة اليد',cls:'فلز',per:4},
- {sym:'In',n:'الإنديوم',Z:49,sh:[2,8,18,18,3],st:'صلب لين',cls:'فلز',per:5},
- {sym:'Tl',n:'الثاليوم',Z:81,sh:[2,8,18,32,18,3],st:'صلب سام',cls:'فلز',per:6}];
+ {sym:'B',n:'البورون',Z:5,sh:[2,3],st:'',cls:'شبه فلز',per:2},
+ {sym:'Al',n:'الألمنيوم',Z:13,sh:[2,8,3],st:'',cls:'فلز',per:3},
+ {sym:'Ga',n:'الكاليوم',Z:31,sh:[2,8,18,3],st:'',cls:'فلز',per:4},
+ {sym:'In',n:'الانديوم',Z:49,sh:[2,8,18,18,3],st:'',cls:'فلز',per:5},
+ {sym:'Tl',n:'الثاليوم',Z:81,sh:[2,8,18,32,18,3],st:'',cls:'فلز',per:6}];
 const TOOLS=ELS.map(e=>({ic:e.sym,s:e.n,n:e.n+' '+e.sym}));
 const SECS=[{n:'شبه فلز',c:'#ff9f43',items:[0]},{n:'فلزات',c:'#4dc3ff',items:[1,2,3,4]}];
 const GROUPS=[[0,1]];const PANEL={};
 function sample(e,x,b){ctx.fillStyle='rgba(210,235,255,.18)';ctx.beginPath();ctx.ellipse(x,b-8,110,14,0,0,TAU);ctx.fill();const s=e.sym;
-  if(s==='B'){for(let k=0;k<8;k++){ctx.save();ctx.translate(x-70+k*20,b-18-(k%3)*12);ctx.rotate(k*.7);ctx.fillStyle=k%2?'#3a2a22':'#5a4032';ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-5,-13);ctx.lineTo(11,-9);ctx.lineTo(13,6);ctx.lineTo(0,12);ctx.closePath();ctx.fill();ctx.restore()}return}
-  if(s==='Ga'){const g=ctx.createRadialGradient(x-20,b-24,4,x,b-16,80);g.addColorStop(0,'#ffffff');g.addColorStop(.4,'#c8d0dc');g.addColorStop(1,'#6b7486');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,b-16,80,14+3*Math.sin(t*2),0,0,TAU);ctx.fill();txt('ينصهر عند 30°C',x,b-60,17,'#7fd3ff','rtl',700);return}
-  const cols=s==='Tl'?['#4a5160','#9aa0ab']:['#7c8599','#eef2f8'],g=ctx.createLinearGradient(x-60,b-90,x+60,b);g.addColorStop(0,cols[1]);g.addColorStop(.5,cols[0]);g.addColorStop(1,cols[1]);ctx.fillStyle=g;
-  if(s==='Al'){ctx.beginPath();ctx.moveTo(x-70,b-10);ctx.lineTo(x-50,b-70);ctx.lineTo(x+70,b-70);ctx.lineTo(x+50,b-10);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(x-40,b-62,60,5)}
-  else if(s==='In'){rr(x-35,b-100,70,90,10);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10,b-90);ctx.lineTo(x-10,b-20);ctx.stroke();txt('لين يُقطع بالسكين',x,b-125,16,'#a3b3cc','rtl',700)}
-  else{rr(x-50,b-60,100,50,8);ctx.fill();txt('☠ سام',x,b-90,20,'#ff5e6c','rtl')}}
+  if(s==='B'){for(let k=0;k<8;k++){ctx.save();ctx.translate(x-70+k*20,b-18-(k%3)*12);ctx.rotate(k*.7);ctx.fillStyle=k%2?'#2a2f3a':'#3a4050';ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-5,-13);ctx.lineTo(11,-9);ctx.lineTo(13,6);ctx.lineTo(0,12);ctx.closePath();ctx.fill();ctx.restore()}return}
+  const g=ctx.createLinearGradient(x-60,b-90,x+60,b);g.addColorStop(0,'#eef2f8');g.addColorStop(.5,s==='Tl'?'#6a7080':'#8a93a3');g.addColorStop(1,'#eef2f8');ctx.fillStyle=g;
+  if(s==='Al'){for(let i=0;i<3;i++){rr(x-80,b-24-i*22,160,20,10);ctx.fill()}}
+  else if(s==='Ga'){ctx.beginPath();ctx.ellipse(x,b-22,40,16,0,0,TAU);ctx.fill()}
+  else{for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(x-60+i*30,b-18-(i%2)*8,12,9,i,0,TAU);ctx.fill()}}}
 function atomG(e,x,y,R0,k){const n=e.sh.length,gap=Math.min(28,(R0-40)/n);glowAt(x,y,50,'#ffd27a',.35);const g=ctx.createRadialGradient(x-6,y-6,3,x,y,30);g.addColorStop(0,'#ffd27a');g.addColorStop(1,'#c27a1a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,30,0,TAU);ctx.fill();txt(e.sym,x,y+1,22,'#3a2200');
   e.sh.forEach((c,i)=>{const r=40+gap*(i+1),last=i===n-1,f=clamp(k*n-i,0,1);if(f<=0)return;ctx.strokeStyle=last?'rgba(255,210,122,.55)':'rgba(127,211,255,.35)';ctx.lineWidth=last?2.5:1.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();
     const sp=.6/(i+1);for(let j=0;j<c*f;j++){const a=t*sp+j*TAU/c,ex=x+r*Math.cos(a),ey=y+r*Math.sin(a);if(last){glowAt(ex,ey,14,'#ffd27a',.8);ctx.fillStyle='#ffd27a'}else ctx.fillStyle='#7fd3ff';ctx.beginPath();ctx.arc(ex,ey,last?6:3.5,0,TAU);ctx.fill()}})}
@@ -282,13 +302,13 @@ function miniTable(x,y,cs,hl){for(let p=1;p<=6;p++)for(let g=1;g<=18;g++){const 
 function sceneG(){const P=lay(),b=P.b,cx=P.cx,tl=G8.tool,tm=G8.tm,e=ELS[tl],k=clamp(tm/2.2,0,1),cc=tl?'#4dc3ff':'#ff9f43';
   const L=port?{ax:450,ay:800,R:175,tx:450-9*25,ty:470,cs:25}:{ax:cx+170,ay:440,R:300,tx:cx-420,ty:170,cs:20,sx:cx-240,sb:700,nx:cx-240,ny:500};
   atomG(e,L.ax,L.ay,L.R,k);miniTable(L.tx,L.ty,L.cs,e.per);
-  if(!port){sample(e,L.sx,L.sb);txt(e.n,L.nx,L.ny-160,38,'#ffd27a','rtl');txt(e.sym+'  ·  Z = '+e.Z,L.nx,L.ny-112,24,'#eaf0fa');txt(e.cls+' — '+e.st,L.nx,L.ny-76,e.st.length>8?18:22,cc,'rtl');txt(e.sh.join(' , '),L.ax,L.ay+L.R-10,24,'#7fd3ff')}
+  if(!port){sample(e,L.sx,L.sb);txt(e.n,L.nx,L.ny-160,38,'#ffd27a','rtl');txt(e.sym+'  ·  Z = '+e.Z,L.nx,L.ny-112,24,'#eaf0fa');txt(e.cls,L.nx,L.ny-76,22,cc,'rtl');txt(e.sh.join(' , '),L.ax,L.ay+L.R-10,24,'#7fd3ff')}
   else{txt(e.n,450,375,36,'#ffd27a','rtl');txt(e.sym+'  ·  Z = '+e.Z+'  ·  '+e.cls,450,420,22,'#eaf0fa','rtl');txt(e.sh.join(' , '),450,L.ay+L.R+8,22,'#7fd3ff')}
   hitBox('go',L.ax-L.R,L.ay-L.R,2*L.R,2*L.R);
   drawPanel(P.panel.x-(port?0:20),P.panel.y,GROUPS,SECS,TOOLS,tl)}
 function updG(dt){G8.tm+=dt;if(G8.go){G8.go=false;G8.tm=0}const e=ELS[G8.tool];
   if(G8.tm>2.4){SEEN[G8.tool]=1;show('e',`<span>${e.n} (${e.sym}): العدد الذري ${e.Z}، وفي غلافه الخارجي 3 إلكترونات — ${e.cls}</span>`)}
-  if(Object.keys(SEEN).length>=5&&G8.tm>6)show('all','<span>جميع عناصر الزمرة الثالثة IIIA تمتلك 3 إلكترونات في غلافها الخارجي؛ البورون شبه فلز، والألمنيوم والغاليوم والإنديوم والثاليوم فلزات</span>')}
+  if(Object.keys(SEEN).length>=5&&G8.tm>6)show('all','<span>وُضعت عناصر الزمرة الثالثة في مجموعة واحدة لاحتواء الغلاف الخارجي لذراتها على ثلاثة إلكترونات رغم اختلافها بالأعداد الذرية؛ وهي البورون والألمنيوم والكاليوم والانديوم والثاليوم</span>')}
 function GUIDE(){const n=Object.keys(SEEN).length;return{t:'عناصر الزمرة الثالثة IIIA',s:['اختر عنصراً من اللوحة','شاهد ترتيب الإلكترونات في أغلفة الذرة','لاحظ: 3 إلكترونات في الغلاف الخارجي','افتح العناصر الخمسة كلها ('+n+'/5)'],k:G8.tm<2.2?1:n<5?3:4}}
 /* ============ الرسم والتفاعل ============ */
 function bg(){const g=ctx.createRadialGradient(W*.5,H*.42,0,W*.5,H*.42,Math.hypot(W,H)*.62);g.addColorStop(0,'#1d3d6e');g.addColorStop(.5,'#10264a');g.addColorStop(1,'#081429');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);

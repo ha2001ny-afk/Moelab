@@ -253,51 +253,70 @@ function spatula(x,y){rod(x,y,x+170,y-60,6,'#9aa3b3');ctx.fillStyle='#c9ccd3';ct
 function stand(x,b,top){ctx.fillStyle='#3a4558';rr(x-60,b-14,120,14,5);ctx.fill();rod(x,b-14,x,top,8,'#7c8599')}
 function feats(list,x,y,t0,size){list.forEach((l,i)=>{const a=clamp((G8.tm-t0-i*.5)/.4,0,1);if(a<=0)return;ctx.save();ctx.globalAlpha=a;txt('✓ '+l,x,y+i*42,size||19,'#2fe0b0','rtl');ctx.restore()})}
 function onOffGuide(T,pr){return{t:T.n,s:['اختر «'+T.s+'»',T.a,T.w,'إطفاء: المس مرة أخرى'],k:G8.on?(pr>.6?3:2):(pr>0?4:1)}}
+/* ============ أدوات إضافية ============ */
+function wrapTxt(s,x,y,maxW,size,col,lh,w=800){ctx.save();ctx.font=`${w} ${size}px system-ui,Tahoma,sans-serif`;const words=s.split(' ');let lines=[],cur='';words.forEach(wd=>{const ts=cur?cur+' '+wd:wd;if(ctx.measureText(ts).width>maxW&&cur){lines.push(cur);cur=wd}else cur=ts});if(cur)lines.push(cur);ctx.restore();const L=lh||size*1.3;lines.forEach((l,i)=>txt(l,x,y+(i-(lines.length-1)/2)*L,size,col,'rtl',w));return lines.length}
+function atomS(x,y,R0,sym,sh,k,opt={}){const n=sh.length,gap=Math.min(opt.gap||40,(R0-40)/n),nc=opt.nc||'#ffd27a';glowAt(x,y,50,nc,.35);const g=ctx.createRadialGradient(x-6,y-6,3,x,y,30);g.addColorStop(0,nc);g.addColorStop(1,'#c27a1a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,30,0,TAU);ctx.fill();
+  if(opt.pn){txt(opt.pn[0],x,y-8,13,'#3a2200');txt(opt.pn[1],x,y+9,13,'#3a2200')}else txt(sym,x,y+1,22,'#3a2200');
+  sh.forEach((c,i)=>{const r=40+gap*(i+1),last=i===n-1,f=clamp(k*n-i,0,1);if(f<=0)return;ctx.strokeStyle=last?'rgba(255,210,122,.55)':'rgba(127,211,255,.35)';ctx.lineWidth=last?2.5:1.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();
+    const sp=.6/(i+1);for(let j=0;j<Math.round(c*f);j++){const a=t*sp+j*TAU/c,ex=x+r*Math.cos(a),ey=y+r*Math.sin(a);if(last){glowAt(ex,ey,14,'#ffd27a',.8);ctx.fillStyle='#ffd27a'}else ctx.fillStyle='#7fd3ff';ctx.beginPath();ctx.arc(ex,ey,last?6:3.5,0,TAU);ctx.fill()}})}
+function shellTable(x,y,sh,k){const S='KLMNOPQ';txt('رمز الغلاف',x+70,y,15,'#a3b3cc','rtl',700);txt('عدد الإلكترونات',x-70,y,15,'#a3b3cc','rtl',700);
+  sh.forEach((c,i)=>{if(k*sh.length<i+.5)return;const yy=y+34+i*32;ctx.fillStyle='rgba(255,255,255,.05)';rr(x-140,yy-14,280,28,8);ctx.fill();txt(S[i],x+70,yy,18,'#7fd3ff');txt(c+'',x-70,yy,18,i===sh.length-1?'#ffd27a':'#eaf0fa')})}
+function cardsRow(items,cx,y,seen,w=150,h=210){const n=items.length,gap=w+18,x0=cx+(n-1)*gap/2;items.forEach(([tt,ic,c],i)=>{const x=x0-i*gap,s=seen[i],k=s===undefined?0:clamp((G8.tm-s)/.6,0,1);
+  ctx.fillStyle=s===undefined?'rgba(255,255,255,.05)':hexA(c,.14);rr(x-w/2,y-h/2,w,h,16);ctx.fill();ctx.strokeStyle=s===undefined?'rgba(255,255,255,.15)':hexA(c,.8);ctx.lineWidth=2;ctx.stroke();if(k>0)glowAt(x,y-40,60,c,.3*k);
+  drawIcon(ic,x,y-40,54,s===undefined?'#7c8599':c);wrapTxt(tt,x,y+50,w-18,15,s===undefined?'#a3b3cc':'#eaf0fa',20);hitBox('c'+i,x-w/2,y-h/2,w,h);if(s===undefined&&!pulseDone.g&&i===0)pulse(x,y-40,40)})}
+function cardsGuide(T,N){const n=Object.keys(G8.seen).length;return{t:T.n,s:['اختر «'+T.s+'»','المس البطاقات واحدة بعد الأخرى ('+n+'/'+N+')','اقرأ النتيجة في الأعلى'],k:n<N?1:Object.keys(G8.shown).length?3:2}}
+function seenAll(N,d=1){const v=Object.values(G8.seen);return v.length>=N&&G8.tm-Math.max(...v)>d}
+function rock(x,b,c1,c2,s,sc=1){ctx.save();ctx.translate(x,b);ctx.scale(sc,sc);const g=ctx.createLinearGradient(-80,-120,80,0);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();[[-95,0],[-85,-55],[-50,-100],[0,-120],[45,-95],[90,-60],[100,0]].forEach(([px,py],i)=>{const jx=px+Math.sin(s+i)*8,jy=py+Math.cos(s*2+i)*8;i?ctx.lineTo(jx,jy):ctx.moveTo(jx,jy)});ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.ellipse(-25,-80,25,10,-.5,0,TAU);ctx.fill();ctx.restore()}
+function wglass(x,y,inner){ctx.fillStyle='rgba(210,235,255,.25)';ctx.beginPath();ctx.ellipse(x,y-10,70,14,0,0,Math.PI);ctx.fill();if(inner)inner();ctx.strokeStyle='rgba(220,240,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-12,70,9,0,0,TAU);ctx.stroke()}
+function naPiece(x,y,s,shine,coat){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const g=ctx.createLinearGradient(-30,-20,30,20);g.addColorStop(0,'#c9ced8');g.addColorStop(.5,shine?'#ffffff':'#d9dce2');g.addColorStop(1,'#8a909c');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-30,10);ctx.lineTo(-24,-16);ctx.lineTo(22,-20);ctx.lineTo(32,8);ctx.lineTo(6,20);ctx.closePath();ctx.fill();if(coat>0){ctx.fillStyle=`rgba(245,245,240,${coat})`;ctx.fill()}ctx.restore()}
+function wireLoop(x,y){rod(x+150,y-70,x+6,y-4,3,'#c9ccd3');ctx.strokeStyle='#c9ccd3';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,7,0,TAU);ctx.stroke();rod(x+150,y-70,x+230,y-100,12,'#8a6a40')}
+function balanceS(px,b,a,L,R){const py=b-330,ca=Math.cos(a),sa=Math.sin(a);ctx.fillStyle='#3a4558';rr(px-90,b-16,180,16,6);ctx.fill();rod(px,b-16,px,py,10,'#7c8599');
+  ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle='#9aa3b3';rr(-220,-6,440,12,6);ctx.fill();rod(0,0,0,-80,4,'#ff9f43');ctx.restore();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(px,py,9,0,TAU);ctx.fill();
+  [[px-210*ca,py-210*sa,L],[px+210*ca,py+210*sa,R]].forEach(([x,y,o])=>{const p2=y+150;rod(x,y,x-50,p2,1.5,'#c9ccd3');rod(x,y,x+50,p2,1.5,'#c9ccd3');ctx.fillStyle='#7c8599';ctx.beginPath();ctx.ellipse(x,p2,64,10,0,0,TAU);ctx.fill();o.draw(x,p2);txt(o.lab,x,p2+34,18,o.c,'rtl')})}
+function bottleE(x,b,lab,col,h=150){const g=ctx.createLinearGradient(x-34,0,x+34,0);g.addColorStop(0,hexA(col,.55));g.addColorStop(.5,hexA(col,.25));g.addColorStop(1,hexA(col,.55));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-12,b-h-30);ctx.lineTo(x-12,b-h);ctx.quadraticCurveTo(x-34,b-h+15,x-34,b-h+40);ctx.lineTo(x-34,b-8);ctx.quadraticCurveTo(x-34,b,x-26,b);ctx.lineTo(x+26,b);ctx.quadraticCurveTo(x+34,b,x+34,b-8);ctx.lineTo(x+34,b-h+40);ctx.quadraticCurveTo(x+34,b-h+15,x+12,b-h);ctx.lineTo(x+12,b-h-30);ctx.closePath();ctx.fill();ctx.strokeStyle=hexA(col,.9);ctx.lineWidth=2;ctx.stroke();if(lab){ctx.fillStyle='#f4f4f0';rr(x-28,b-h+50,56,40,5);ctx.fill();txt(lab,x,b-h+70,lab.length>6?10:13,'#1d2433','rtl')}}
 //TITLE:الخواص الكيميائية للألمنيوم
 //TOAST:اختر البطاقة من اللوحة، ثم المس المشهد
 /* ============ الخواص الكيميائية للألمنيوم ============ */
 function resetG(){G8={tool:0,tm:0,go:false,shown:{},p:[],acc:0,m:[]}}resetG();
 const TOOLS=[
- {ic:'O₂',g:'flame',s:'مع الأوكسجين',n:'تفاعل الألمنيوم مع الأوكسجين',a:'المس الملعقة لنثر مسحوق الألمنيوم على اللهب',w:'لاحظ الشرر الساطع وتكوّن طبقة Al₂O₃'},
- {ic:'HCl',g:'testtube',s:'مع HCl المخفف',n:'التفاعل مع حامض الهيدروكلوريك المخفف',a:'المس القطّارة لإضافة الحامض',w:'لاحظ تحرر غاز الهيدروجين'},
- {ic:'HNO₃',g:'testtube',s:'مع HNO₃ المركز',n:'مع حامض النتريك المركز',a:'المس القطّارة لإضافة الحامض',w:'لاحظ عدم حدوث تفاعل'},
- {ic:'NaOH',g:'drop',s:'مع NaOH',n:'التفاعل مع هيدروكسيد الصوديوم',a:'المس القطّارة لإضافة المحلول',w:'لاحظ تحرر غاز الهيدروجين'},
- {ic:'Fe₂O₃',g:'flame',s:'الثرميت',n:'تفاعل الثرميت (الألمنيوم عامل مختزل)',a:'المس شريط المغنيسيوم لإشعاله',w:'شاهد انصهار الحديد الناتج ولحام القضبان'}];
-const SECS=[{n:'مع الأوكسجين',c:'#ffd27a',items:[0]},{n:'مع الحوامض والقواعد',c:'#4dc3ff',items:[1,2,3]},{n:'عامل مختزل',c:'#ff9f43',items:[4]}];
-const GROUPS=[[0,2],[1]];const PANEL={};
-const RX=[0,{lab:'HCl',col:'rgba(220,235,255,.4)',r:1,res:'يتحرر H₂ ويتكوّن AlCl₃',eq:'2Al + 6HCl → 2AlCl₃ + 3H₂↑'},{lab:'HNO₃ مركز',col:'rgba(250,240,200,.45)',r:0},{lab:'NaOH',col:'rgba(220,235,255,.4)',r:1,res:'يتحرر H₂ ويتكوّن NaAlO₂',eq:'2Al + 2NaOH + 2H₂O → 2NaAlO₂ + 3H₂↑'}];
+ {ic:'O₂',g:'eye',s:'تأثير الأوكسجين',n:'تأثير أوكسجين الهواء في الألمنيوم',a:'المس لتعريض الفلزين للهواء',w:'قارن طبقة أوكسيد الألمنيوم بصدأ الحديد'},
+ {ic:'🔥',g:'flame',s:'احتراق المسحوق',n:'احتراق مسحوق الألمنيوم',a:'المس الملعقة لنثر المسحوق على اللهب',w:'لاحظ اللهب الساطع'},
+ {ic:'Fe₂O₃',g:'flame',s:'الثرميت',n:'الألمنيوم عامل مختزل (تفاعل الثرميت)',a:'المس شريط المغنيسيوم لإشعاله',w:'لاحظ تكوّن منصهر الحديد'},
+ {ic:'HCl',g:'testtube',s:'مع HCl',n:'التفاعل مع حامض الهيدروكلوريك المخفف',a:'المس القطّارة لإضافة الحامض',w:'لاحظ تحرر غاز الهيدروجين'},
+ {ic:'HNO₃',g:'testtube',s:'مع HNO₃',n:'مع حامض النتريك المخفف والمركز',a:'المس القطّارة لإضافة الحامض',w:'لاحظ توقف التفاعل'},
+ {ic:'NaOH',g:'drop',s:'مع القواعد',n:'التفاعل مع محاليل القواعد',a:'المس القطّارة لإضافة محلول NaOH',w:'لاحظ تحرر غاز الهيدروجين'}];
+const SECS=[{n:'مع الأوكسجين',c:'#ffd27a',items:[0,1]},{n:'عامل مختزل',c:'#ff9f43',items:[2]},{n:'مع الحوامض والقواعد',c:'#4dc3ff',items:[3,4,5]}];
+const GROUPS=[[0,1],[2]];const PANEL={};
+const RX={3:{lab:'HCl مخفف',col:'rgba(220,235,255,.4)',r:1,res:'يتحرر H₂ ويتكوّن AlCl₃'},4:{lab:'HNO₃',col:'rgba(250,240,200,.45)',r:0},5:{lab:'NaOH',col:'rgba(220,235,255,.4)',r:1,res:'يتحرر H₂ ويتكوّن ملح الألمنيوم'}};
 function sceneG(){const P=lay(),b=P.b,cx=P.cx,tl=G8.tool,tm=G8.tm,go=G8.go;benchDraw(b);
-  if(tl===0){const bx=cx-200,mv=go?ease(clamp(tm/1,0,1)):0,burn=go&&tm>1&&tm<4.5;burnerDraw(bx,b,true,burn?'#fff6d0':null,.6);
-    const sx=lerp(bx+210,bx+10,mv),sy=lerp(b-560,b-530,mv);spatula(sx,sy);if(!go||tm<1)powder(sx,sy-4,26,'#c9ccd3',6);drawP();
-    const ix=cx+230,iy=b-330,R=120;ctx.save();ctx.beginPath();ctx.arc(ix,iy,R,0,TAU);ctx.clip();ctx.fillStyle='#0b1a33';ctx.fillRect(ix-R,iy-R,2*R,2*R);const g=ctx.createLinearGradient(0,iy,0,iy+R);g.addColorStop(0,'#eef2f8');g.addColorStop(1,'#8a93a3');ctx.fillStyle=g;ctx.fillRect(ix-R,iy+10,2*R,R);
-      const fk=go?clamp((tm-.5)/3,.15,1):.15;ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(ix-R,iy+10-16*fk,2*R,16*fk);
-      for(let n=0;n<8;n++){const q=(t*.5+n/8)%1,ox=ix-90+n*25,oy=lerp(iy-R,iy+2-16*fk,q);ctx.fillStyle='#ff5e6c';ctx.beginPath();ctx.arc(ox-5,oy,5,0,TAU);ctx.arc(ox+5,oy,5,0,TAU);ctx.fill()}ctx.restore();
-    ctx.strokeStyle='rgba(210,235,255,.7)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(ix,iy,R,0,TAU);ctx.stroke();txt('سطح الألمنيوم مكبَّراً',ix,iy-R-22,16,'#a3b3cc','rtl',700);txt('طبقة Al₂O₃ واقية',ix,iy+R+24,17,'#ffd27a','rtl');txt('● O₂',ix+R-10,iy-R+4,15,'#ff5e6c');
-    hitBox('go',sx-40,sy-80,230,130);if(!go&&!pulseDone.g)pulse(sx,sy,30)}
-  if(tl>=1&&tl<=3){const R=RX[tl],x=cx-160,lv=go?clamp((tm-.5)/.6,0,1):0,k=go?clamp((tm-1)/3.5,0,1):0;
-    rack(x-120,x+120,b);tubeFill(x,b,R.col,140*lv);alPieces(x,b-48,1-(R.r?k*.6:0));if(R.r&&lv>0&&k<1)fizz(x,b-50,9,40,140*lv-10);tubeOut(x,b);dropper(x,b,R.lab,go?0:undefined);
+  if(tl===0){const k=go?clamp((tm-.3)/3,0,1):0;[[cx-200,'الألمنيوم',0],[cx+200,'الحديد',1]].forEach(([ix,n,fe])=>{const iy=b-290,R=130;ctx.save();ctx.beginPath();ctx.arc(ix,iy,R,0,TAU);ctx.clip();ctx.fillStyle='#0b1a33';ctx.fillRect(ix-R,iy-R,2*R,2*R);const g=ctx.createLinearGradient(0,iy,0,iy+R);g.addColorStop(0,fe?'#8a8f99':'#eef2f8');g.addColorStop(1,fe?'#4a4f59':'#8a93a3');ctx.fillStyle=g;ctx.fillRect(ix-R,iy+10,2*R,R);
+      if(!fe){ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillRect(ix-R,iy+10-14*k,2*R,14*k)}else{for(let i=0;i<14;i++){const fx=ix-R+i*20,fall=clamp(k*2-i*.08,0,1);ctx.fillStyle='#b5582a';ctx.save();ctx.translate(fx+8,iy+4-30*fall*((i%3)+1)*.4);ctx.rotate(fall*i);ctx.fillRect(-9,-5,18*k,10);ctx.restore()}}
+      for(let n2=0;n2<7;n2++){const q=(t*.5+n2/7)%1,ox=ix-90+n2*30,oy=lerp(iy-R,iy+2,q);ctx.fillStyle='#ff5e6c';ctx.beginPath();ctx.arc(ox-5,oy,5,0,TAU);ctx.arc(ox+5,oy,5,0,TAU);ctx.fill()}ctx.restore();
+      ctx.strokeStyle='rgba(210,235,255,.7)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(ix,iy,R,0,TAU);ctx.stroke();txt(n,ix,iy-R-24,20,'#eaf0fa','rtl');if(k>=1)txt(fe?'صدأ هش يتفتت':'طبقة أوكسيد رقيقة ملتصقة',ix,iy+R+28,17,fe?'#ff9f43':'#2fe0b0','rtl')});
+    hitBox('go',cx-340,b-430,680,280);if(!go&&!pulseDone.g)pulse(cx,b-290,50)}
+  if(tl===1){const bx=cx-200,mv=go?ease(clamp(tm/1,0,1)):0,burn=go&&tm>1&&tm<4.5;burnerDraw(bx,b,true,burn?'#fff6d0':null,.6);const sx=lerp(bx+210,bx+10,mv),sy=lerp(b-560,b-530,mv);spatula(sx,sy);if(!go||tm<1)powder(sx,sy-4,26,'#c9ccd3',6);drawP();
+    if(go&&tm>2){txt('4Al + 3O₂ → 2Al₂O₃ + طاقة',cx+230,b-380,port?16:19,'#ffd27a');txt('لهب ساطع وطاقة عالية',cx+230,b-330,18,'#2fe0b0','rtl')}hitBox('go',sx-40,sy-80,230,130);if(!go&&!pulseDone.g)pulse(sx,sy,30)}
+  if(tl===2){const px=cx-60,ign=go?clamp(tm/1.2,0,1):0,re=go&&tm>1.2,rk=go?clamp((tm-1.2)/3,0,1):0;
+    ctx.fillStyle='#c9b48e';ctx.beginPath();ctx.moveTo(px-170,b-120);ctx.lineTo(px+170,b-120);ctx.lineTo(px+140,b);ctx.lineTo(px-140,b);ctx.closePath();ctx.fill();ctx.fillStyle='#d9c6a0';ctx.beginPath();ctx.ellipse(px,b-120,170,18,0,0,TAU);ctx.fill();txt('وعاء فيه رمل',px,b-50,16,'#5a4632','rtl',700);
+    ctx.fillStyle='#b5653a';ctx.beginPath();ctx.moveTo(px-75,b-260);ctx.lineTo(px+75,b-260);ctx.lineTo(px+40,b-130);ctx.lineTo(px-40,b-130);ctx.closePath();ctx.fill();ctx.fillStyle=re?(rk<1?'#fff2c0':'#c9763a'):'#7a5040';ctx.beginPath();ctx.ellipse(px,b-258,68,9,0,0,TAU);ctx.fill();
+    if(re&&rk<1)glowAt(px,b-260,230,'#fff0b0',.9*(1-rk*.5));if(rk>=1){glowAt(px,b-200,90,'#ff9a3a',.45);txt('منصهر الحديد',px,b-300,19,'#ff9a3a','rtl')}
+    const rl=1-ign;if(rl>0){rod(px,b-260,px+10,b-260-110*rl,4,'#d9dde4');if(go)glowAt(px+10,b-260-110*rl,40,'#ffffff',1)}drawP();
+    txt('Al + Fe₂O₃',px+160,b-230,18,'#ffd27a');txt('أشعل الشريط من مسافة لا تقل عن 3 أمتار',px,b-520,17,'#ff9f43','rtl');if(rk>=1)txt('2Al + Fe₂O₃ → Al₂O₃ + 2Fe + طاقة حرارية عالية',px,b-470,port?14:17,'#ffd27a');
+    hitBox('go',px-50,b-390,110,150);if(!go&&!pulseDone.g)pulse(px+10,b-340,30)}
+  if(tl>=3){const R=RX[tl],x=cx-160,lv=go?clamp((tm-.5)/.6,0,1):0,k=go?clamp((tm-1)/3.5,0,1):0;rack(x-120,x+120,b);tubeFill(x,b,R.col,140*lv);alPieces(x,b-48,1-(R.r?k*.6:0));if(R.r&&lv>0&&k<1)fizz(x,b-50,9,40,140*lv-10);tubeOut(x,b);dropper(x,b,R.lab,go?0:undefined);
     if(R.r&&k>.15){for(let n=0;n<4;n++){const q=(t*.7+n/4)%1;ctx.fillStyle=`rgba(230,240,255,${.35*(1-q)})`;ctx.beginPath();ctx.arc(x-10+n*7,b-300-q*80,6+q*6,0,TAU);ctx.fill()}txt('H₂ ↑',x+75,b-330,24,'#eaf0fa')}
     txt('قطع ألمنيوم',x,b+30,18,'#eaf0fa','rtl');const rx=cx+200;
-    if(k>=1){if(R.r){txt(R.res,rx,b-330,20,'#2fe0b0','rtl');txt(R.eq,rx,b-280,port?14:17,'#ffd27a')}else{txt('لا يحدث تفاعل',rx,b-330,24,'#ff5e6c','rtl');txt('طبقة الأوكسيد تحمي الفلز',rx,b-285,18,'#a3b3cc','rtl',700);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,b-48,26,0,TAU);ctx.stroke()}}
+    if(k>=1){if(R.r){txt(R.res,rx,b-330,port?17:20,'#2fe0b0','rtl');if(tl===3)txt('2Al + 6HCl → 2AlCl₃ + 3H₂',rx,b-280,port?15:18,'#ffd27a')}else{txt('يتوقف التفاعل',rx,b-330,24,'#ff5e6c','rtl');txt('طبقة Al₂O₃ تعزل الحامض عن الفلز',rx,b-285,port?15:18,'#a3b3cc','rtl',700);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,b-48,26,0,TAU);ctx.stroke()}}
     hitBox('go',x-60,b-460,120,460);if(!go&&!pulseDone.g)pulse(x,b-380,30)}
-  if(tl===4){const px=cx-120,ign=go?clamp(tm/1.2,0,1):0,re=go&&tm>1.2,rk=go?clamp((tm-1.2)/3,0,1):0,pour=go?clamp((tm-2)/2.5,0,1):0,cool=go?clamp((tm-5)/3,0,1):0;
-    ctx.fillStyle='#c9b48e';rr(px-340,b-10,680,10,3);ctx.fill();ctx.fillStyle='#4a5160';rr(px-330,b-40,300,30,4);ctx.fill();rr(px+30,b-40,300,30,4);ctx.fill();
-    if(pour>0){ctx.fillStyle=cool>0?`rgb(${lerp(255,100,cool)|0},${lerp(150,108,cool)|0},${lerp(60,122,cool)|0})`:'#ff9a3a';rr(px-30,b-40+30*(1-pour),60,30*pour,3);ctx.fill();if(cool<1)glowAt(px,b-30,70,'#ff9a3a',.5*(1-cool))}
-    stand(px-200,b,b-420);rod(px-200,b-380,px-70,b-380,8,'#7c8599');
-    ctx.fillStyle='#b5653a';ctx.beginPath();ctx.moveTo(px-85,b-400);ctx.lineTo(px+85,b-400);ctx.lineTo(px+40,b-280);ctx.lineTo(px-40,b-280);ctx.closePath();ctx.fill();ctx.fillStyle='#8a4a2a';ctx.beginPath();ctx.ellipse(px,b-400,85,12,0,0,TAU);ctx.fill();
-    ctx.fillStyle=re?(rk<1?'#fff2c0':'#6a6a70'):'#7a5040';ctx.beginPath();ctx.ellipse(px,b-398,75,9,0,0,TAU);ctx.fill();if(re&&rk<1)glowAt(px,b-400,220,'#fff0b0',.9*(1-rk*.6));
-    const rl=1-ign;if(rl>0){rod(px,b-400,px+10,b-400-110*rl,4,'#d9dde4');if(go)glowAt(px+10,b-400-110*rl,40,'#ffffff',1)}
-    if(pour>0&&pour<1){ctx.strokeStyle='#ffb04a';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(px,b-280);ctx.lineTo(px,b-40);ctx.stroke();glowAt(px,b-160,60,'#ff9a3a',.4)}drawP();
-    txt('Al + Fe₂O₃',px+170,b-360,19,'#ffd27a');txt(cool>=1?'تم لحام القضبان بالحديد المنصهر':'قضبان سكة حديد',px,b+30,18,cool>=1?'#2fe0b0':'#eaf0fa','rtl');if(showLabels)label(px+30,b-560,'شريط مغنيسيوم للإشعال',true);
-    hitBox('go',px-50,b-530,110,150);if(!go&&!pulseDone.g)pulse(px+10,b-480,30)}
   drawPanel(P.panel.x-(port?0:20),P.panel.y,GROUPS,SECS,TOOLS,tl)}
 function updG(dt){G8.tm+=dt;updP(dt);const tl=G8.tool,tm=G8.tm,go=G8.go,P=lay();
   const spark=(x,y,sx,sy)=>{G8.acc+=dt;while(G8.acc>.02){G8.acc-=.02;sp({x:x+rnd(-sx,sx),y:y-rnd(0,sy),vx:rnd(-150,150),vy:rnd(-220,60),r:rnd(1.5,3.5),life:rnd(.3,.8),max:.8,k:'d',c:Math.random()<.5?'#ffffff':'#fff0b0'})}};
-  if(tl===0){if(go&&tm>1&&tm<4.5)spark(P.cx-200,P.b-300,30,180);if(go&&tm>4)show('o','<span>يتحد الألمنيوم مع أوكسجين الهواء مكوّناً طبقة رقيقة من أوكسيد الألمنيوم تحميه من التآكل، ويحترق مسحوقه في اللهب بشرر ساطع</span><span dir="ltr">4Al + 3O₂ → 2Al₂O₃</span>')}
-  if(go&&tm>4.6){if(tl===1)show('a','<span>يتفاعل الألمنيوم مع حامض الهيدروكلوريك المخفف مكوّناً كلوريد الألمنيوم ومحرراً غاز الهيدروجين</span><span dir="ltr">2Al + 6HCl → 2AlCl₃ + 3H₂↑</span>');
-    if(tl===2)show('n','<span>لا يتفاعل الألمنيوم مع حامض النتريك المركز لتكوّن طبقة واقية من الأوكسيد على سطحه تمنع استمرار التفاعل، لذا يُنقل هذا الحامض في أوعية من الألمنيوم</span>');
-    if(tl===3)show('b','<span>يتفاعل الألمنيوم مع محاليل القواعد القوية محرراً الهيدروجين، فهو يتفاعل مع الحوامض والقواعد</span><span dir="ltr">2Al + 2NaOH + 2H₂O → 2NaAlO₂ + 3H₂↑</span>')}
-  if(tl===4){if(go&&tm>1.2&&tm<4.2)spark(P.cx-120,P.b-400,60,60);if(go&&tm>4.5)show('t','<span>الألمنيوم عامل مختزل قوي؛ يختزل أوكسيد الحديد بحرارة عالية جداً ينصهر عندها الحديد الناتج، ويُستعمل هذا التفاعل في لحام قضبان السكك الحديد</span><span dir="ltr">2Al + Fe₂O₃ → Al₂O₃ + 2Fe + حرارة</span>')}}
+  if(tl===0&&go&&tm>3.5)show('o','<span>عند تعرض الألمنيوم للهواء يتأكسد سطحه الخارجي فقط فيكتسي بطبقة رقيقة جداً من أوكسيده شديدة الالتصاق بسطح الفلز تقيه من استمرار التآكل، وهذا غير ما يحدث في الحديد الذي تتكون عليه طبقة صدأ هشة تتفتت بسهولة</span>');
+  if(tl===1){if(go&&tm>1&&tm<4.5)spark(P.cx-200,P.b-300,30,180);if(go&&tm>4)show('b','<span>يحترق مسحوق الألمنيوم بشدة وبلهب ساطع محرراً طاقة عالية</span><span dir="ltr">4Al + 3O₂ → 2Al₂O₃ + طاقة</span>')}
+  if(tl===2){if(go&&tm>1.2&&tm<4.2)spark(P.cx-60,P.b-260,60,60);if(go&&tm>4.5)show('t','<span>يختزل الألمنيوم أوكسيد الحديد (III) بتفاعل شديد مصحوب بحرارة كبيرة وبلهب ساطع مع تطاير شرر، فينتج منصهر الحديد. يُسمى تفاعل الثرميت ويُفاد منه في لحيم الأجهزة الحديدية الكبيرة وقضبان سكك الحديد، كما يُستعمل الألمنيوم لاستخلاص بعض الفلزات من أكاسيدها لكونه عاملاً مختزلاً</span>')}
+  if(go&&tm>4.6){if(tl===3)show('a','<span>يتفاعل الألمنيوم مع حامض الهيدروكلوريك المخفف بسهولة محرراً غاز الهيدروجين ومكوّناً كلوريد الألمنيوم</span><span dir="ltr">2Al + 6HCl → 2AlCl₃ + 3H₂</span>');
+    if(tl===4)show('n','<span>لا يستمر تفاعل الألمنيوم مع حامض النتريك المخفف والمركز بسبب تكوّن طبقة من أوكسيده Al₂O₃ تعزل الحامض عن الفلز فيتوقف التفاعل، ويُفاد من ذلك في حفظ حامض النتريك (التيزاب) ونقله بأوانٍ من الألمنيوم</span>');
+    if(tl===5)show('s','<span>يتفاعل الألمنيوم مع محاليل القواعد مثل هيدروكسيد الصوديوم أو البوتاسيوم محرراً غاز الهيدروجين وملح الألمنيوم، فهو يتفاعل مع الحوامض والقواعد ويُدعى هذا السلوك بالسلوك الأمفوتيري</span>')}}
 function GUIDE(){return null}
 /* ============ الرسم والتفاعل ============ */
 function bg(){const g=ctx.createRadialGradient(W*.5,H*.42,0,W*.5,H*.42,Math.hypot(W,H)*.62);g.addColorStop(0,'#1d3d6e');g.addColorStop(.5,'#10264a');g.addColorStop(1,'#081429');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);

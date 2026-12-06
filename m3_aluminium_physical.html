@@ -253,65 +253,59 @@ function spatula(x,y){rod(x,y,x+170,y-60,6,'#9aa3b3');ctx.fillStyle='#c9ccd3';ct
 function stand(x,b,top){ctx.fillStyle='#3a4558';rr(x-60,b-14,120,14,5);ctx.fill();rod(x,b-14,x,top,8,'#7c8599')}
 function feats(list,x,y,t0,size){list.forEach((l,i)=>{const a=clamp((G8.tm-t0-i*.5)/.4,0,1);if(a<=0)return;ctx.save();ctx.globalAlpha=a;txt('✓ '+l,x,y+i*42,size||19,'#2fe0b0','rtl');ctx.restore()})}
 function onOffGuide(T,pr){return{t:T.n,s:['اختر «'+T.s+'»',T.a,T.w,'إطفاء: المس مرة أخرى'],k:G8.on?(pr>.6?3:2):(pr>0?4:1)}}
+/* ============ أدوات إضافية ============ */
+function wrapTxt(s,x,y,maxW,size,col,lh,w=800){ctx.save();ctx.font=`${w} ${size}px system-ui,Tahoma,sans-serif`;const words=s.split(' ');let lines=[],cur='';words.forEach(wd=>{const ts=cur?cur+' '+wd:wd;if(ctx.measureText(ts).width>maxW&&cur){lines.push(cur);cur=wd}else cur=ts});if(cur)lines.push(cur);ctx.restore();const L=lh||size*1.3;lines.forEach((l,i)=>txt(l,x,y+(i-(lines.length-1)/2)*L,size,col,'rtl',w));return lines.length}
+function atomS(x,y,R0,sym,sh,k,opt={}){const n=sh.length,gap=Math.min(opt.gap||40,(R0-40)/n),nc=opt.nc||'#ffd27a';glowAt(x,y,50,nc,.35);const g=ctx.createRadialGradient(x-6,y-6,3,x,y,30);g.addColorStop(0,nc);g.addColorStop(1,'#c27a1a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,30,0,TAU);ctx.fill();
+  if(opt.pn){txt(opt.pn[0],x,y-8,13,'#3a2200');txt(opt.pn[1],x,y+9,13,'#3a2200')}else txt(sym,x,y+1,22,'#3a2200');
+  sh.forEach((c,i)=>{const r=40+gap*(i+1),last=i===n-1,f=clamp(k*n-i,0,1);if(f<=0)return;ctx.strokeStyle=last?'rgba(255,210,122,.55)':'rgba(127,211,255,.35)';ctx.lineWidth=last?2.5:1.6;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();
+    const sp=.6/(i+1);for(let j=0;j<Math.round(c*f);j++){const a=t*sp+j*TAU/c,ex=x+r*Math.cos(a),ey=y+r*Math.sin(a);if(last){glowAt(ex,ey,14,'#ffd27a',.8);ctx.fillStyle='#ffd27a'}else ctx.fillStyle='#7fd3ff';ctx.beginPath();ctx.arc(ex,ey,last?6:3.5,0,TAU);ctx.fill()}})}
+function shellTable(x,y,sh,k){const S='KLMNOPQ';txt('رمز الغلاف',x+70,y,15,'#a3b3cc','rtl',700);txt('عدد الإلكترونات',x-70,y,15,'#a3b3cc','rtl',700);
+  sh.forEach((c,i)=>{if(k*sh.length<i+.5)return;const yy=y+34+i*32;ctx.fillStyle='rgba(255,255,255,.05)';rr(x-140,yy-14,280,28,8);ctx.fill();txt(S[i],x+70,yy,18,'#7fd3ff');txt(c+'',x-70,yy,18,i===sh.length-1?'#ffd27a':'#eaf0fa')})}
+function cardsRow(items,cx,y,seen,w=150,h=210){const n=items.length,gap=w+18,x0=cx+(n-1)*gap/2;items.forEach(([tt,ic,c],i)=>{const x=x0-i*gap,s=seen[i],k=s===undefined?0:clamp((G8.tm-s)/.6,0,1);
+  ctx.fillStyle=s===undefined?'rgba(255,255,255,.05)':hexA(c,.14);rr(x-w/2,y-h/2,w,h,16);ctx.fill();ctx.strokeStyle=s===undefined?'rgba(255,255,255,.15)':hexA(c,.8);ctx.lineWidth=2;ctx.stroke();if(k>0)glowAt(x,y-40,60,c,.3*k);
+  drawIcon(ic,x,y-40,54,s===undefined?'#7c8599':c);wrapTxt(tt,x,y+50,w-18,15,s===undefined?'#a3b3cc':'#eaf0fa',20);hitBox('c'+i,x-w/2,y-h/2,w,h);if(s===undefined&&!pulseDone.g&&i===0)pulse(x,y-40,40)})}
+function cardsGuide(T,N){const n=Object.keys(G8.seen).length;return{t:T.n,s:['اختر «'+T.s+'»','المس البطاقات واحدة بعد الأخرى ('+n+'/'+N+')','اقرأ النتيجة في الأعلى'],k:n<N?1:Object.keys(G8.shown).length?3:2}}
+function seenAll(N,d=1){const v=Object.values(G8.seen);return v.length>=N&&G8.tm-Math.max(...v)>d}
+function rock(x,b,c1,c2,s,sc=1){ctx.save();ctx.translate(x,b);ctx.scale(sc,sc);const g=ctx.createLinearGradient(-80,-120,80,0);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();[[-95,0],[-85,-55],[-50,-100],[0,-120],[45,-95],[90,-60],[100,0]].forEach(([px,py],i)=>{const jx=px+Math.sin(s+i)*8,jy=py+Math.cos(s*2+i)*8;i?ctx.lineTo(jx,jy):ctx.moveTo(jx,jy)});ctx.closePath();ctx.fill();ctx.fillStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.ellipse(-25,-80,25,10,-.5,0,TAU);ctx.fill();ctx.restore()}
+function wglass(x,y,inner){ctx.fillStyle='rgba(210,235,255,.25)';ctx.beginPath();ctx.ellipse(x,y-10,70,14,0,0,Math.PI);ctx.fill();if(inner)inner();ctx.strokeStyle='rgba(220,240,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-12,70,9,0,0,TAU);ctx.stroke()}
+function naPiece(x,y,s,shine,coat){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const g=ctx.createLinearGradient(-30,-20,30,20);g.addColorStop(0,'#c9ced8');g.addColorStop(.5,shine?'#ffffff':'#d9dce2');g.addColorStop(1,'#8a909c');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-30,10);ctx.lineTo(-24,-16);ctx.lineTo(22,-20);ctx.lineTo(32,8);ctx.lineTo(6,20);ctx.closePath();ctx.fill();if(coat>0){ctx.fillStyle=`rgba(245,245,240,${coat})`;ctx.fill()}ctx.restore()}
+function wireLoop(x,y){rod(x+150,y-70,x+6,y-4,3,'#c9ccd3');ctx.strokeStyle='#c9ccd3';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,7,0,TAU);ctx.stroke();rod(x+150,y-70,x+230,y-100,12,'#8a6a40')}
+function balanceS(px,b,a,L,R){const py=b-330,ca=Math.cos(a),sa=Math.sin(a);ctx.fillStyle='#3a4558';rr(px-90,b-16,180,16,6);ctx.fill();rod(px,b-16,px,py,10,'#7c8599');
+  ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle='#9aa3b3';rr(-220,-6,440,12,6);ctx.fill();rod(0,0,0,-80,4,'#ff9f43');ctx.restore();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(px,py,9,0,TAU);ctx.fill();
+  [[px-210*ca,py-210*sa,L],[px+210*ca,py+210*sa,R]].forEach(([x,y,o])=>{const p2=y+150;rod(x,y,x-50,p2,1.5,'#c9ccd3');rod(x,y,x+50,p2,1.5,'#c9ccd3');ctx.fillStyle='#7c8599';ctx.beginPath();ctx.ellipse(x,p2,64,10,0,0,TAU);ctx.fill();o.draw(x,p2);txt(o.lab,x,p2+34,18,o.c,'rtl')})}
+function bottleE(x,b,lab,col,h=150){const g=ctx.createLinearGradient(x-34,0,x+34,0);g.addColorStop(0,hexA(col,.55));g.addColorStop(.5,hexA(col,.25));g.addColorStop(1,hexA(col,.55));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-12,b-h-30);ctx.lineTo(x-12,b-h);ctx.quadraticCurveTo(x-34,b-h+15,x-34,b-h+40);ctx.lineTo(x-34,b-8);ctx.quadraticCurveTo(x-34,b,x-26,b);ctx.lineTo(x+26,b);ctx.quadraticCurveTo(x+34,b,x+34,b-8);ctx.lineTo(x+34,b-h+40);ctx.quadraticCurveTo(x+34,b-h+15,x+12,b-h);ctx.lineTo(x+12,b-h-30);ctx.closePath();ctx.fill();ctx.strokeStyle=hexA(col,.9);ctx.lineWidth=2;ctx.stroke();if(lab){ctx.fillStyle='#f4f4f0';rr(x-28,b-h+50,56,40,5);ctx.fill();txt(lab,x,b-h+70,lab.length>6?10:13,'#1d2433','rtl')}}
 //TITLE:الخواص الفيزيائية للألمنيوم
 //TOAST:اختر البطاقة من اللوحة، ثم المس المشهد
 /* ============ الخواص الفيزيائية للألمنيوم ============ */
-function resetG(){G8={tool:0,tm:0,go:false,shown:{},p:[],acc:0,m:[],on:false,k:0,hits:0,hitT:-9,T:25,fall:{}}}resetG();
+function resetG(){G8={tool:0,tm:0,go:false,shown:{},p:[],acc:0,m:[],on:false,k:0,fall:{}}}resetG();
 const TOOLS=[
- {ic:'2.7',g:'cube',s:'خفيف الوزن',n:'الألمنيوم فلز خفيف',a:'المس الميزان لتحريره',w:'قارن كتلتي مكعّبين متساويين في الحجم'},
- {ic:'⚡',g:'chip',s:'توصيل الكهرباء',n:'توصيل التيار الكهربائي',a:'المس المفتاح لغلق الدائرة',w:'لاحظ توهّج المصباح'},
- {ic:'حرارة',g:'burner',s:'توصيل الحرارة',n:'توصيل الحرارة',a:'تشغيل: المس المصباح لتسخين طرف الساق',w:'راقب سقوط كرات الشمع بالتتابع'},
- {ic:'طرق',g:'ingot',s:'الطرق والسحب',n:'قابلية الطرق والسحب'},
- {ic:'660',g:'flame',s:'الانصهار',n:'درجة انصهار الألمنيوم',a:'تشغيل: المس المصباح لتسخين البوتقة',w:'راقب الحرارة حتى ينصهر عند 660°C'}];
-const SECS=[{n:'المظهر والكثافة',c:'#2fe0b0',items:[0]},{n:'التوصيل',c:'#ffd27a',items:[1,2]},{n:'خواص أخرى',c:'#d48cff',items:[3,4]}];
+ {ic:'فضي',g:'eye',s:'المظهر الفضي',n:'الألمنيوم فلز ذو مظهر فضي',a:'المس قطعة الألمنيوم',w:'لاحظ مظهرها الفضي'},
+ {ic:'حرارة',g:'burner',s:'توصيل الحرارة',n:'جيد التوصيل للحرارة',a:'تشغيل: المس المصباح لتسخين طرف الساق',w:'راقب سقوط كرات الشمع بالتتابع'},
+ {ic:'⚡',g:'chip',s:'توصيل الكهرباء',n:'جيد التوصيل للكهرباء',a:'المس المفتاح لغلق الدائرة',w:'لاحظ توهّج المصباح'},
+ {ic:'خفيف',g:'cube',s:'قليل الكثافة',n:'الألمنيوم قليل الكثافة',a:'المس الميزان لتعليق القطعة',w:'لاحظ صغر كتلتها نسبةً إلى حجمها'}];
+const SECS=[{n:'المظهر',c:'#c9d2e0',items:[0]},{n:'التوصيل',c:'#ffd27a',items:[1,2]},{n:'الكثافة',c:'#2fe0b0',items:[3]}];
 const GROUPS=[[0,2],[1]];const PANEL={};
 function rodGeo(cx){return{rx0:cx-330,rx1:cx+190,hx:cx+150}}
+function alBlock(x,y,w,h,sh){const g=ctx.createLinearGradient(x-w/2,y-h,x+w/2,y);g.addColorStop(0,'#eef2f8');g.addColorStop(.5,'#9aa3b3');g.addColorStop(1,'#dfe5ee');ctx.fillStyle=g;rr(x-w/2,y-h,w,h,6);ctx.fill();if(sh>0&&sh<1){ctx.save();rr(x-w/2,y-h,w,h,6);ctx.clip();const sx=lerp(x-w/2-60,x+w/2+60,sh),sg=ctx.createLinearGradient(sx-40,0,sx+40,0);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.5,'rgba(255,255,255,.85)');sg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sg;ctx.fillRect(sx-40,y-h,80,h);ctx.restore()}}
 function sceneG(){const P=lay(),b=P.b,cx=P.cx,tl=G8.tool,tm=G8.tm,go=G8.go;benchDraw(b);
-  if(tl===0){const px=cx-40,py=b-330,a=go?.16*ease(clamp(tm/1.4,0,1)):0,ca=Math.cos(a),sa=Math.sin(a);
-    ctx.fillStyle='#3a4558';rr(px-90,b-16,180,16,6);ctx.fill();rod(px,b-16,px,py,10,'#7c8599');
-    ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle='#9aa3b3';rr(-220,-6,440,12,6);ctx.fill();rod(0,0,0,-80,4,'#ff9f43');ctx.restore();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(px,py,9,0,TAU);ctx.fill();
-    [[px-210*ca,py-210*sa],[px+210*ca,py+210*sa]].forEach(([x,y],i)=>{const p2=y+150,al=i===0;rod(x,y,x-50,p2,1.5,'#c9ccd3');rod(x,y,x+50,p2,1.5,'#c9ccd3');ctx.fillStyle='#7c8599';ctx.beginPath();ctx.ellipse(x,p2,64,10,0,0,TAU);ctx.fill();
-      const g=ctx.createLinearGradient(x-34,0,x+34,0);g.addColorStop(0,al?'#9aa3b3':'#3d4250');g.addColorStop(.5,al?'#f4f6fa':'#7a808c');g.addColorStop(1,al?'#9aa3b3':'#3d4250');ctx.fillStyle=g;rr(x-34,p2-70,68,66,4);ctx.fill();txt(al?'Al':'Fe',x,p2-37,22,al?'#1d2433':'#eaf0fa');
-      txt(al?'2.7 g/cm³':'7.9 g/cm³',x,p2+34,18,al?'#2fe0b0':'#ff9f43')});
-    txt('مكعّبان متساويان في الحجم',px,b-480,18,'#a3b3cc','rtl',700);if(go&&tm>1.6)txt('الألمنيوم أخف من الحديد بنحو ثلاث مرات',px,b-440,19,'#2fe0b0','rtl');
-    hitBox('go',px-280,py-60,560,320);if(!go&&!pulseDone.g)pulse(px,py,40)}
-  if(tl===1){const on=G8.on,x0=cx-320,x1=cx+220,y0=b-440,y1=b-130,lx=cx-50,my=(y0+y1)/2;
-    ctx.strokeStyle=on?'#ffb347':'#c97a3a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y1);ctx.lineTo(x0,y1);ctx.closePath();ctx.stroke();
-    if(on){const L=2*(x1-x0)+2*(y1-y0);for(let n=0;n<16;n++){let d=((t*.12+n/16)%1)*L,px,py;if(d<x1-x0){px=x0+d;py=y0}else if((d-=x1-x0)<y1-y0){px=x1;py=y0+d}else if((d-=y1-y0)<x1-x0){px=x1-d;py=y1}else{d-=x1-x0;px=x0;py=y1-d}ctx.fillStyle='#7fd3ff';ctx.beginPath();ctx.arc(px,py,4,0,TAU);ctx.fill()}}
-    ctx.fillStyle='#2b3448';rr(x0-36,my-55,72,110,8);ctx.fill();ctx.fillStyle='#ffd27a';ctx.fillRect(x0-12,my-66,24,12);txt('+',x0,my-28,22,'#ff5e6c');txt('−',x0,my+28,26,'#7fd3ff');
-    if(on)glowAt(lx,y0-50,120,'#ffd27a',.75);ctx.fillStyle=on?'rgba(255,230,150,.95)':'rgba(210,235,255,.22)';ctx.beginPath();ctx.arc(lx,y0-50,36,0,TAU);ctx.fill();ctx.strokeStyle='rgba(210,235,255,.7)';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#9aa3b3';rr(lx-18,y0-18,36,24,4);ctx.fill();
-    ctx.fillStyle='#081429';ctx.fillRect(cx-170,y1-10,230,20);const g=ctx.createLinearGradient(0,y1-12,0,y1+12);g.addColorStop(0,'#eef2f8');g.addColorStop(1,'#8a93a3');ctx.fillStyle=g;rr(cx-160,y1-9,210,18,5);ctx.fill();ctx.fillStyle='#e0544a';rr(cx-178,y1-14,20,28,4);ctx.fill();rr(cx+44,y1-14,20,28,4);ctx.fill();txt('سلك ألمنيوم',cx-55,y1+36,18,'#eaf0fa','rtl');
-    ctx.fillStyle='#081429';ctx.fillRect(x1-10,my-50,20,100);ctx.fillStyle='#c9ccd3';ctx.beginPath();ctx.arc(x1,my+40,7,0,TAU);ctx.fill();ctx.beginPath();ctx.arc(x1,my-40,7,0,TAU);ctx.fill();rod(x1,my+40,on?x1:x1+60,on?my-40:my-25,6,'#ffd27a');txt('المفتاح',x1+70,my+50,16,'#a3b3cc','rtl',700);
-    hitBox('go',x1-60,my-70,150,140);if(!on&&!pulseDone.g)pulse(x1,my,40)}
-  if(tl===2){const on=G8.on,k=G8.k,{rx0,rx1,hx}=rodGeo(cx),ry=b-300;stand(rx0+20,b,ry-20);burnerDraw(hx,b,on,null,1);
-    const s=clamp(1-k,0,.94),g=ctx.createLinearGradient(rx0,0,rx1,0);g.addColorStop(0,'#c9d2e0');g.addColorStop(s,'#c9d2e0');g.addColorStop(Math.min(1,s+.06),k>0?'#ffb37a':'#c9d2e0');g.addColorStop(1,k>0?'#ff7a2a':'#c9d2e0');ctx.fillStyle=g;rr(rx0,ry-9,rx1-rx0,18,8);ctx.fill();rod(rx0+20,ry,rx0+20,ry-20,8,'#7c8599');
-    for(let i=0;i<5;i++){const x=hx-70-i*85,f=G8.fall[i];let y=ry+20;if(f!==undefined){const d=tm-f;y=Math.min(b-10,ry+20+400*d*d)}ctx.fillStyle='#f4ecc8';ctx.beginPath();ctx.arc(x,y,11,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(x-3,y-4,3,0,TAU);ctx.fill()}
+  if(tl===0){const x=cx-60;alBlock(x,b,320,140,go?(tm%2)/1.6:0);if(go)glowAt(x,b-70,180,'#ffffff',.12);txt('قطعة ألمنيوم',x,b+30,18,'#eaf0fa','rtl');if(go&&tm>1)txt('مظهر فضي',x,b-220,24,'#c9d2e0','rtl');hitBox('go',x-160,b-140,320,140);if(!go&&!pulseDone.g)pulse(x,b-70,60)}
+  if(tl===1){const on=G8.on,k=G8.k,{rx0,rx1,hx}=rodGeo(cx),ry=b-300;stand(rx0+20,b,ry-20);burnerDraw(hx,b,on,null,1);
+    const s=clamp(1-k,0,.94),g=ctx.createLinearGradient(rx0,0,rx1,0);g.addColorStop(0,'#c9d2e0');g.addColorStop(s,'#c9d2e0');g.addColorStop(Math.min(1,s+.06),k>0?'#ffb37a':'#c9d2e0');g.addColorStop(1,k>0?'#ff7a2a':'#c9d2e0');ctx.fillStyle=g;rr(rx0,ry-9,rx1-rx0,18,8);ctx.fill();
+    for(let i=0;i<5;i++){const x=hx-70-i*85,f=G8.fall[i];let y=ry+20;if(f!==undefined){const d=tm-f;y=Math.min(b-10,ry+20+400*d*d)}ctx.fillStyle='#f4ecc8';ctx.beginPath();ctx.arc(x,y,11,0,TAU);ctx.fill()}
     txt('ساق ألمنيوم عليها كرات شمع',cx-110,ry-40,17,'#a3b3cc','rtl',700);hitBox('go',hx-70,b-260,140,260);if(!on&&!pulseDone.g)pulse(hx,b-200,40)}
-  if(tl===3){const ax=cx-40,h=G8.hits,w=130+h*70,th=Math.max(5,40/(1+h*.8)),hm=tm-G8.hitT<.22;
-    ctx.fillStyle='#3d4656';ctx.beginPath();ctx.moveTo(ax-130,b-120);ctx.lineTo(ax+130,b-120);ctx.lineTo(ax+80,b-60);ctx.lineTo(ax+80,b);ctx.lineTo(ax-80,b);ctx.lineTo(ax-80,b-60);ctx.closePath();ctx.fill();
-    const g=ctx.createLinearGradient(0,b-120-th,0,b-120);g.addColorStop(0,'#f4f6fa');g.addColorStop(1,'#9aa3b3');ctx.fillStyle=g;rr(ax-w/2,b-120-th,w,th,3);ctx.fill();
-    const hy=hm?b-120-th:b-330;rod(ax+30,hy-20,ax+230,hy-130,14,'#8a6a40');ctx.fillStyle='#5a6070';rr(ax-50,hy-42,100,42,6);ctx.fill();ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(ax-44,hy-38,88,6);
-    if(hm)for(let i=0;i<6;i++){const a=-Math.PI*(i+.5)/6;rod(ax+Math.cos(a)*60,b-130-th+Math.sin(a)*20,ax+Math.cos(a)*90,b-130-th+Math.sin(a)*40,3,'#ffd27a')}
-    txt('عدد الطرقات: '+h+' / 5',ax,b-470,19,'#ffd27a','rtl');
-    if(h>=5&&tm-G8.hitT>.6){drawIcon('spool',ax+300,b-300,60,'#c9d2e0');txt('أسلاك',ax+300,b-240,17,'#2fe0b0','rtl');txt('رقيقة جداً',ax,b+30,19,'#2fe0b0','rtl')}else txt('قطعة ألمنيوم على السندان',ax,b+30,18,'#eaf0fa','rtl');
-    hitBox('c0',ax-150,b-380,320,380);if(h===0&&!pulseDone.g)pulse(ax,b-330,50)}
-  if(tl===4){const x=cx-120,on=G8.on,T=G8.T,m=T>=660;burnerDraw(x,b,on,null,1);tripod(x,b,b-250);
-    crucible(x,b-256,120,70,null,()=>{if(!m){for(let i=0;i<4;i++){ctx.save();ctx.translate(x-36+i*24,b-336+(i%2)*6);ctx.rotate(i*.7);ctx.fillStyle='#d9dee8';ctx.fillRect(-12,-8,24,16);ctx.restore()}}else{glowAt(x,b-326,60,'#ffd27a',.4);const g=ctx.createLinearGradient(x-55,0,x+55,0);g.addColorStop(0,'#9aa3b3');g.addColorStop(.5,'#ffffff');g.addColorStop(1,'#9aa3b3');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,b-324,52,8,0,0,TAU);ctx.fill()}});
-    const tx=cx+230;lcdBox(tx,b-430,170,46,Math.round(T)+' °C',26);const hh=clamp(T/720,0,1)*260;ctx.fillStyle='rgba(255,255,255,.08)';rr(tx-15,b-360,30,270,15);ctx.fill();ctx.fillStyle=m?'#ff5e6c':'#ff9f43';rr(tx-11,b-94-hh,22,hh,11);ctx.fill();ctx.beginPath();ctx.arc(tx,b-80,22,0,TAU);ctx.fill();
-    const my=b-94-660/720*260;rod(tx-40,my,tx+40,my,2,'#ffd27a');txt('660',tx+70,my,16,'#ffd27a');
-    txt(m?'انصهر الألمنيوم':'قطع ألمنيوم صلبة',x,b+30,19,m?'#ffd27a':'#eaf0fa','rtl');hitBox('go',x-70,b-120,140,120);if(!on&&!pulseDone.g)pulse(x,b-100,36)}
+  if(tl===2){const on=G8.on,x0=cx-320,x1=cx+220,y0=b-440,y1=b-130,lx=cx-50,my=(y0+y1)/2;ctx.strokeStyle=on?'#ffb347':'#c97a3a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y1);ctx.lineTo(x0,y1);ctx.closePath();ctx.stroke();
+    ctx.fillStyle='#2b3448';rr(x0-36,my-55,72,110,8);ctx.fill();txt('+',x0,my-28,22,'#ff5e6c');txt('−',x0,my+28,26,'#7fd3ff');
+    if(on)glowAt(lx,y0-50,120,'#ffd27a',.75);ctx.fillStyle=on?'rgba(255,230,150,.95)':'rgba(210,235,255,.22)';ctx.beginPath();ctx.arc(lx,y0-50,36,0,TAU);ctx.fill();ctx.fillStyle='#9aa3b3';rr(lx-18,y0-18,36,24,4);ctx.fill();
+    ctx.fillStyle='#081429';ctx.fillRect(cx-170,y1-10,230,20);const g=ctx.createLinearGradient(0,y1-12,0,y1+12);g.addColorStop(0,'#eef2f8');g.addColorStop(1,'#8a93a3');ctx.fillStyle=g;rr(cx-160,y1-9,210,18,5);ctx.fill();txt('سلك ألمنيوم',cx-55,y1+36,18,'#eaf0fa','rtl');
+    ctx.fillStyle='#081429';ctx.fillRect(x1-10,my-50,20,100);rod(x1,my+40,on?x1:x1+60,on?my-40:my-25,6,'#ffd27a');hitBox('go',x1-60,my-70,150,140);if(!on&&!pulseDone.g)pulse(x1,my,40)}
+  if(tl===3){const x=cx-60,k=go?ease(clamp(tm/1.2,0,1)):0,ext=20*k;rod(x,b-560,x,b-500,4,'#9aa3b3');ctx.fillStyle='#596379';rr(x-26,b-500,52,120,10);ctx.fill();ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=10;i++)ctx.lineTo(x+(i%2?-12:12),b-490+i*(9+ext/10));ctx.stroke();
+    const hy=b-380+ext,yb=lerp(b,hy+200,k);rod(x,hy,x,yb-160,3,'#c9ccd3');alBlock(x,yb,240,160,0);txt('قطعة ألمنيوم كبيرة الحجم',x,b+30,18,'#eaf0fa','rtl');if(k>=1)txt('كتلتها قليلة نسبةً إلى حجمها',cx+250,b-420,19,'#2fe0b0','rtl');hitBox('go',x-140,b-200,280,200);if(!go&&!pulseDone.g)pulse(x,b-80,60)}
   drawPanel(P.panel.x-(port?0:20),P.panel.y,GROUPS,SECS,TOOLS,tl)}
-function onSel(i){pulseDone.g=true;if(G8.tool===3&&G8.hits<5&&G8.tm-G8.hitT>.3){G8.hits++;G8.hitT=G8.tm}}
-function updG(dt){G8.tm+=dt;const tl=G8.tool,tm=G8.tm;if([1,2,4].includes(tl)&&G8.go){G8.go=false;G8.on=!G8.on}
-  if(tl===0&&G8.go&&tm>2.5)show('d','<span>الألمنيوم فلز أبيض فضي لامع خفيف، كثافته 2.7 g/cm³ أي نحو ثلث كثافة الحديد (7.9 g/cm³)</span>');
-  if(tl===1&&G8.on)show('e','<span>الألمنيوم موصل جيد للكهرباء، لذا تُصنع منه أسلاك نقل الضغط العالي</span>');
-  if(tl===2){if(G8.on)G8.k=Math.min(1,G8.k+dt/10);const {rx0,rx1,hx}=rodGeo(lay().cx);for(let i=0;i<5;i++){const x=hx-70-i*85;if(G8.fall[i]===undefined&&G8.k>(rx1-x)/(rx1-rx0)+.04)G8.fall[i]=tm}
-    const v=Object.values(G8.fall);if(v.length===5&&tm-Math.max(...v)>.8)show('h','<span>الألمنيوم موصل جيد للحرارة؛ تنتقل الحرارة خلاله فتنصهر كرات الشمع وتسقط بالتتابع، لذا تُصنع منه أواني الطبخ</span>')}
-  if(tl===3&&G8.hits>=5&&tm-G8.hitT>.6)show('m','<span>الألمنيوم قابل للطرق والسحب، فيُطرق إلى رقائق رقيقة جداً ويُسحب إلى أسلاك</span>');
-  if(tl===4){G8.T=G8.on?Math.min(720,G8.T+dt*110):Math.max(25,G8.T-dt*60);if(G8.T>=660)show('t','<span>ينصهر الألمنيوم عند 660°C</span>')}}
-function GUIDE(){const tl=G8.tool,T=TOOLS[tl];
-  if(tl===3)return{t:T.n,s:['اختر «'+T.s+'»','المس المطرقة عدة مرات ('+G8.hits+'/5)','لاحظ ترقّق الألمنيوم إلى رقائق'],k:G8.hits<5?1:Object.keys(G8.shown).length?3:2};
-  if(tl===2)return onOffGuide(T,G8.k);if(tl===4)return onOffGuide(T,(G8.T-25)/635);if(tl===1)return{t:T.n,s:['اختر «'+T.s+'»',T.a,T.w],k:G8.on?3:1};return null}
+function updG(dt){G8.tm+=dt;const tl=G8.tool,tm=G8.tm;if((tl===1||tl===2)&&G8.go){G8.go=false;G8.on=!G8.on}
+  const C='<span>الألمنيوم فلز ذو مظهر فضي، جيد التوصيل للحرارة والكهرباء، وقليل الكثافة</span>';
+  if(tl===0&&G8.go&&tm>2)show('a',C);if(tl===2&&G8.on)show('e',C);if(tl===3&&G8.go&&tm>2)show('d',C);
+  if(tl===1){if(G8.on)G8.k=Math.min(1,G8.k+dt/10);const {rx0,rx1,hx}=rodGeo(lay().cx);for(let i=0;i<5;i++){const x=hx-70-i*85;if(G8.fall[i]===undefined&&G8.k>(rx1-x)/(rx1-rx0)+.04)G8.fall[i]=tm}const v=Object.values(G8.fall);if(v.length===5&&tm-Math.max(...v)>.8)show('h',C)}}
+function GUIDE(){const tl=G8.tool,T=TOOLS[tl];if(tl===1)return onOffGuide(T,G8.k);if(tl===2)return{t:T.n,s:['اختر «'+T.s+'»',T.a,T.w],k:G8.on?3:1};return null}
 /* ============ الرسم والتفاعل ============ */
 function bg(){const g=ctx.createRadialGradient(W*.5,H*.42,0,W*.5,H*.42,Math.hypot(W,H)*.62);g.addColorStop(0,'#1d3d6e');g.addColorStop(.5,'#10264a');g.addColorStop(1,'#081429');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   ctx.strokeStyle='rgba(234,240,250,.035)';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<W;x+=32){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H)}for(let y=0;y<H;y+=32){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5)}ctx.stroke()}
